@@ -30,10 +30,17 @@ export type LlmModelStatus = {
   error: string | null,
 };
 
-// What GET /llm/status answers: is Ollama there, and each model's state (see llm_download.py).
+// The RAG inside the GET /llm/status answer: is it up, and its Ollama model (see rag_health.py).
+export type RagStatus = {
+  up: boolean,
+  model: string | null,
+};
+
+// What GET /llm/status answers: is Ollama there, each model's state, and the RAG (null without one).
 export type LlmStatusAnswer = {
   ollama: boolean,
   models: LlmModelStatus[],
+  rag: RagStatus | null,
 };
 
 export type JupyterEnsureAnswer = {

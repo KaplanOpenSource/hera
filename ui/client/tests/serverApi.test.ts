@@ -55,6 +55,7 @@ describe('serverApi.llmStatus', () => {
     const status = {
       ollama: true,
       models: [{ name: 'llama3', ready: true, downloading: false, total: 0, completed: 0, error: null }],
+      rag: { up: true, model: 'llama3' },
     };
     getJson.mockResolvedValueOnce(status);
 

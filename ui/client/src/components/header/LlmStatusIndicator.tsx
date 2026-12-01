@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmModelStatus, LlmStatusAnswer } from '../../api/ServerApi';
 
-// How often to ask while the LLM downloads.
+// How often to ask while the LLM downloads or the RAG is not up.
 export const LLM_POLL_MS = 2000;
 
 // What Settings shows for one model.
@@ -44,6 +44,44 @@ const anyDownloading = (answer: LlmStatusAnswer | null) => {
   return false;
 };
 
+// What Settings shows for the RAG.
+export enum RagView {
+  Hidden = 'hidden',
+  NotUp = 'not-up',
+  Ready = 'ready',
+  ModelMissing = 'model-missing',
+}
+
+// Ollama may list "llama3" as "llama3:latest".
+const sameModelName = (a: string, b: string) => {
+  return a === b || a === `${b}:latest` || `${a}:latest` === b;
+};
+
+const modelReady = (answer: LlmStatusAnswer, name: string | null) => {
+  if (!name) {
+    return false;
+  }
+  for (const model of shownModels(answer)) {
+    if (sameModelName(model.name, name) && model.ready) {
+      return true;
+    }
+  }
+  return false;
+};
+
+export const ragViewOf = (answer: LlmStatusAnswer | null) => {
+  if (!answer || !answer.rag) {
+    return RagView.Hidden;
+  }
+  if (!answer.rag.up) {
+    return RagView.NotUp;
+  }
+  if (modelReady(answer, answer.rag.model)) {
+    return RagView.Ready;
+  }
+  return RagView.ModelMissing;
+};
+
 export const llmPercent = (model: LlmModelStatus) => {
   if (!model.total) {
     return '0.000%';
@@ -63,9 +101,10 @@ export const llmDownloadText = (model: LlmModelStatus) => {
   return `LLM ${model.name}: downloading ${llmPercent(model)} (${gigabytes(model.completed)} of ${gigabytes(model.total)})`;
 };
 
-// One line per model: downloading, ready, or failed. Nothing without Ollama.
+// One line per model: downloading, ready, or failed. Nothing without Ollama. Then the RAG line.
 export const LlmStatusIndicator = () => {
   const [answer, setAnswer] = useState<LlmStatusAnswer | null>(null);
+  const ragView = ragViewOf(answer);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +115,7 @@ export const LlmStatusIndicator = () => {
         return;
       }
       setAnswer(latest);
-      if (anyDownloading(latest)) {
+      if (anyDownloading(latest) || ragViewOf(latest) === RagView.NotUp) {
         timer = setTimeout(poll, LLM_POLL_MS);
       }
     };
@@ -107,6 +146,17 @@ export const LlmStatusIndicator = () => {
           </Fragment>
         );
       })}
+      {ragView === RagView.NotUp && (
+        <Typography variant="body2">RAG: not running yet (it may still be building its index)</Typography>
+      )}
+      {ragView === RagView.Ready && (
+        <Typography variant="body2">{`RAG: ready, uses ${answer?.rag?.model}`}</Typography>
+      )}
+      {ragView === RagView.ModelMissing && (
+        <Typography variant="body2" sx={{ color: 'warning.main' }}>
+          {`RAG: ready, but its model ${answer?.rag?.model} is not downloaded`}
+        </Typography>
+      )}
     </>
   );
 };
