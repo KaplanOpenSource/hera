@@ -38,6 +38,7 @@ Done when: the user can fold and unfold the table.
    (`data: <word>` lines, then `[DONE]` or `[ERROR: ...]`) and sends each word on.
    It always streams, so the client reads every answer the same way.
 3. Known limit: if the LLM writes `[DONE]` as a word, the answer ends there. Words with line breaks are kept.
+   Phase 2.5 removes this limit.
 4. Client: show the pieces, then the answer as it comes in.
    The pieces table now starts folded.
 5. Client: a "Stop" button that ends the stream.
@@ -46,9 +47,15 @@ Done when: the answer shows up word by word under the pieces.
 
 ## Phase 2.5 - One RAG call for pieces and words
 
-1. RAG: a new `POST /stream`. It searches once, sends the pieces, then the LLM words, then done.
-   Each message is a small JSON. `GET /stream` stays as it is, for the docs page.
-2. Server: `/llm/chat` calls `POST /stream` instead of `/search` plus `GET /stream`.
+1. RAG: add a new `POST /chat`. Only add it; change nothing else in the RAG.
+   `GET /stream` stays exactly as it is, for the docs page.
+2. `POST /chat` searches once. It sends the pieces, then the LLM words, then done.
+   Each message is a small JSON on its own line, the same as `/llm/chat` sends:
+   `{"kind":"pieces"}`, `{"kind":"token","text":"..."}`, `{"kind":"done"}`, or `{"kind":"error"}`.
+3. The end is a JSON `done`, not the text `[DONE]`. So an LLM word `[DONE]` no longer ends the answer.
+   The `done` message stays: without it, a broken connection looks like a finished answer.
+4. Server: `/llm/chat` calls `POST /chat` instead of `/search` plus `GET /stream`.
+   It passes the messages on almost as they are. The SSE splitter is no longer needed.
 
 Done when: the RAG searches only once per question.
 

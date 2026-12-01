@@ -1,4 +1,4 @@
-"""POST /llm/chat, against a fake RAG POST /search and GET /stream (#543)."""
+"""POST /llm/chat, against a fake RAG POST /chat (#543)."""
 import json
 import socket
 
@@ -69,8 +69,7 @@ def test_sends_the_pieces_then_the_words_then_done(rag):
 
     messages = _messages(RagChat(url=rag.url + "/").stream("what is an agent?", True))
 
-    assert rag.searches == [{"query": "what is an agent?", "no_llm": True}]
-    assert rag.streams == [{"q": "what is an agent?"}]
+    assert rag.chats == [{"query": "what is an agent?", "llm": True}]
     assert messages == [
         PIECES,
         {"kind": "token", "text": "An "},
@@ -80,22 +79,39 @@ def test_sends_the_pieces_then_the_words_then_done(rag):
     ]
 
 
+def test_a_done_word_from_the_llm_is_only_text(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["[DONE]", "data: x\n\n", "[ERROR: no]"]
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [
+        PIECES,
+        {"kind": "token", "text": "[DONE]"},
+        {"kind": "token", "text": "data: x\n\n"},
+        {"kind": "token", "text": "[ERROR: no]"},
+        DONE,
+    ]
+
+
 def test_without_the_llm_sends_only_the_pieces(rag):
     rag.chunks = [CHUNK]
+    rag.tokens = ["unused"]
 
     assert _messages(RagChat(url=rag.url).stream("q", False)) == [PIECES, DONE]
-    assert rag.streams == []
+    assert rag.chats == [{"query": "q", "llm": False}]
 
 
-def test_no_pieces_found_skips_the_llm(rag):
+def test_no_pieces_found_sends_no_words(rag):
+    rag.tokens = ["unused"]
+
     assert _messages(RagChat(url=rag.url).stream("q", True)) == [{"kind": "pieces", "chunks": []}, DONE]
-    assert rag.streams == []
 
 
-def test_the_rag_error_becomes_an_error_message(rag):
+def test_the_rag_error_is_passed_on(rag):
     rag.chunks = [CHUNK]
     rag.tokens = ["An "]
-    rag.stream_end = "[ERROR: Ollama timed out]"
+    rag.chat_end = {"kind": "error", "error": "Ollama timed out"}
 
     messages = _messages(RagChat(url=rag.url).stream("q", True))
 
@@ -105,7 +121,7 @@ def test_the_rag_error_becomes_an_error_message(rag):
 def test_a_cut_stream_ends_with_an_error(rag):
     rag.chunks = [CHUNK]
     rag.tokens = ["An "]
-    rag.stream_end = None
+    rag.chat_end = None
 
     messages = _messages(RagChat(url=rag.url).stream("q", True))
 
@@ -116,7 +132,7 @@ def test_env_sets_the_url(monkeypatch, rag):
     monkeypatch.setenv("RAG_API_URL", rag.url)
 
     assert _messages(RagChat().stream("q", True))[-1] == DONE
-    assert len(rag.searches) == 1
+    assert len(rag.chats) == 1
 
 
 def test_route_streams_the_pieces_and_words(monkeypatch, rag):
