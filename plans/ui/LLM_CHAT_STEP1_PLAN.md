@@ -1,6 +1,6 @@
 # LLM chat - Step 1 plan (chat panel, answers only)
 
-Issue: #543. Main plan: `ui/LLM_CHAT_PLAN.md`.
+Issue: #543. Main plan: `plans/ui/LLM_CHAT_PLAN.md`.
 
 ## The chat tab
 

@@ -1,7 +1,7 @@
 """The project entrypoints: the list, folders, one project, its files, toolkits, create, delete, export, load, notebooks.
 
 Named routes replacing the project `/exec` calls the UI used to assemble in the
-browser. See ui/client/ENTRYPOINTS_PROJECTS_STEPS.md.
+browser. See plans/ui/client/ENTRYPOINTS_PROJECTS_STEPS.md.
 """
 import io
 

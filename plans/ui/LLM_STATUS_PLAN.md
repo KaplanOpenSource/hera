@@ -1,6 +1,6 @@
 # LLM status - plan
 
-Issue: #543 (part of the LLM chat panel, see `ui/LLM_CHAT_PLAN.md`)
+Issue: #543 (part of the LLM chat panel, see `plans/ui/LLM_CHAT_PLAN.md`)
 
 ## Goal
 

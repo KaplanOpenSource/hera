@@ -1,7 +1,7 @@
 """The document entrypoints: create, update, delete.
 
 Named routes replacing the document `/exec` calls the UI used to assemble in the
-browser. See ui/client/ENTRYPOINTS_DOCUMENTS_STEPS.md.
+browser. See plans/ui/client/ENTRYPOINTS_DOCUMENTS_STEPS.md.
 """
 from fastapi import APIRouter, HTTPException
 from fastapi.encoders import jsonable_encoder
