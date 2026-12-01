@@ -61,6 +61,8 @@ Done when: the RAG searches only once per question.
 
 ## Phase 3 - Add the project details
 
+The detailed plan: `plans/ui/LLM_CHAT_PHASE3_PLAN.md`.
+
 1. Server: build a short summary of the open project
    (toolkits, documents by type and name, settings). No document data.
 2. RAG: `/stream` accepts this summary and puts it in the prompt next to the question.

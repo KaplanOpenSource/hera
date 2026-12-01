@@ -4,6 +4,13 @@ import types
 import zipfile
 
 
+class FakeQuerySet(list):
+    """A list of documents that also answers only, like a mongoengine query."""
+
+    def only(self, *fields):
+        return self
+
+
 class FakeDatabase:
     """The little bit of hera the project entrypoints touch, in memory."""
 
@@ -88,7 +95,7 @@ class FakeDatabase:
 
     def _notebookDocuments(self, projectName, type):
         docs = [d for d in self.documents.get(projectName, []) if d.get("type") == type]
-        return [types.SimpleNamespace(resource=d.get("resource"), desc=d.get("desc")) for d in docs]
+        return FakeQuerySet(types.SimpleNamespace(resource=d.get("resource"), desc=d.get("desc")) for d in docs)
 
     def _addDocument(self, projectName, resource, dataFormat, type, desc):
         doc = {

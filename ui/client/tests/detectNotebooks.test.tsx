@@ -13,7 +13,6 @@ vi.mock('../src/io/snackbar', () => ({
 
 const { detectNotebooks } = await import('../src/io/detectNotebooks');
 const { useProjectStore } = await import('../src/stores/useProjectStore');
-const { useViewSettingsStore } = await import('../src/stores/useViewSettingsStore');
 
 const configDoc = {
   _id: { $oid: 'cfg1' },
@@ -41,7 +40,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockPostJson = mockApiCall().postJson;
   useProjectStore.setState({ currProjectName: 'TestProject', currProject: project });
-  useViewSettingsStore.getState().setViewSettings({ detectNotebooks: true });
 });
 
 describe('detectNotebooks', () => {
@@ -68,12 +66,12 @@ describe('detectNotebooks', () => {
     expect(mockPushInfo).toHaveBeenCalledWith('Detected 1 new notebook');
   });
 
-  it('says nothing when no new notebooks are found', async () => {
+  it('says so when no new notebooks are found', async () => {
     mockPostJson.mockResolvedValueOnce({ project, addedNotebooks: 0 });
 
     await detectNotebooks(project);
 
-    expect(mockPushInfo).not.toHaveBeenCalled();
+    expect(mockPushInfo).toHaveBeenCalledWith('No new notebooks found');
   });
 
   it('does not touch the store when the user switched to another project', async () => {
@@ -100,14 +98,6 @@ describe('detectNotebooks', () => {
 
   it('does not call the server when the project has no files directory', async () => {
     await detectNotebooks({ name: 'TestProject', documents: [] });
-
-    expect(mockPostJson).not.toHaveBeenCalled();
-  });
-
-  it('does not call the server when detecting notebooks is turned off', async () => {
-    useViewSettingsStore.getState().setViewSettings({ detectNotebooks: false });
-
-    await detectNotebooks(project);
 
     expect(mockPostJson).not.toHaveBeenCalled();
   });

@@ -1,12 +1,12 @@
 """One project, as the named project routes see it."""
 from __future__ import annotations
 
-import glob
 import io
 import os
 import zipfile
 from typing import IO, Any, Dict, List, Optional
 
+from project_api.find_new_notebooks import find_new_notebooks
 from project_api.folder_state import folder_state
 from project_api.project_files import ProjectFiles
 
@@ -141,20 +141,15 @@ class ProjectApi:
     def detect_notebooks(self, filesDirectory: str) -> int:
         """Register every notebook under the directory that is not tracked yet.
 
-        Answers how many were added. Jupyter's .ipynb_checkpoints copies are skipped.
+        Answers how many were added.
         """
         from hera.datalayer import Cache_Collection
         filesDir = os.path.expanduser(filesDirectory)
-        existing = set()
-        for doc in Cache_Collection().getDocuments(projectName=self.projectName, type="notebook"):
-            if doc.resource:
-                existing.add(os.path.abspath(os.path.expanduser(doc.resource)))
-        found = glob.glob(os.path.join(filesDir, "**", "*.ipynb"), recursive=True)
-        found = [f for f in found if ".ipynb_checkpoints" not in f]
-        addedCount = 0
-        for path in found:
-            if os.path.abspath(path) in existing:
-                continue
+        notebooks = Cache_Collection().getDocuments(projectName=self.projectName, type="notebook")
+        # Only the resource field is read from the database, one batch at a time.
+        known = (doc.resource for doc in notebooks.only("resource"))
+        newNotebooks = find_new_notebooks(filesDir, known)
+        for path in newNotebooks:
             Cache_Collection().addDocument(
                 projectName=self.projectName,
                 resource=path,
@@ -162,5 +157,4 @@ class ProjectApi:
                 type="notebook",
                 desc={"datasourceName": os.path.splitext(os.path.basename(path))[0]},
             )
-            addedCount += 1
-        return addedCount
+        return len(newNotebooks)
