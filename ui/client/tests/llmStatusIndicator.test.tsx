@@ -64,7 +64,7 @@ describe('LlmStatusIndicator', () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
     });
 
-    expect(screen.getByText('LLM llama3: ready')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, ready')).toBeTruthy();
     expect(getJson).toHaveBeenCalledTimes(1);
   });
 
@@ -76,17 +76,17 @@ describe('LlmStatusIndicator', () => {
 
     render(<LlmStatusIndicator />);
     await settle();
-    expect(screen.getByText('LLM llama3: downloading 25.000% (0.0 GB of 0.0 GB)')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, downloading 25.000% (0.0 GB of 0.0 GB)')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LLM_POLL_MS);
     });
-    expect(screen.getByText('LLM llama3: downloading 68.412% (0.0 GB of 0.0 GB)')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, downloading 68.412% (0.0 GB of 0.0 GB)')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LLM_POLL_MS);
     });
-    expect(screen.getByText('LLM llama3: ready')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, ready')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
@@ -100,7 +100,7 @@ describe('LlmStatusIndicator', () => {
     render(<LlmStatusIndicator />);
     await settle();
 
-    expect(screen.getByText('LLM llama3: downloading, size not known yet')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, downloading, size not known yet')).toBeTruthy();
   });
 
   it('shows a warning with the message on error and stops asking', async () => {
@@ -112,7 +112,7 @@ describe('LlmStatusIndicator', () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
     });
 
-    expect(screen.getByText('LLM llama3: download failed: pull model manifest: file does not exist')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, download failed: pull model manifest: file does not exist')).toBeTruthy();
     expect(getJson).toHaveBeenCalledTimes(1);
   });
 
@@ -122,7 +122,7 @@ describe('LlmStatusIndicator', () => {
     render(<LlmStatusIndicator />);
     await settle();
 
-    expect(screen.getByText('LLM llama3: downloading 68.085% (3.2 GB of 4.7 GB)')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, downloading 68.085% (3.2 GB of 4.7 GB)')).toBeTruthy();
   });
 
   it('shows one line per model and asks again while one downloads', async () => {
@@ -135,13 +135,13 @@ describe('LlmStatusIndicator', () => {
 
     render(<LlmStatusIndicator />);
     await settle();
-    expect(screen.getByText('LLM llama3: ready')).toBeTruthy();
-    expect(screen.getByText('LLM phi3: downloading 50.000% (1.0 GB of 2.0 GB)')).toBeTruthy();
+    expect(screen.getByText('LLM: llama3, ready')).toBeTruthy();
+    expect(screen.getByText('LLM: phi3, downloading 50.000% (1.0 GB of 2.0 GB)')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LLM_POLL_MS);
     });
-    expect(screen.getByText('LLM phi3: ready')).toBeTruthy();
+    expect(screen.getByText('LLM: phi3, ready')).toBeTruthy();
     expect(getJson).toHaveBeenCalledTimes(2);
   });
 

@@ -45,7 +45,7 @@ describe('LlmStatusIndicator RAG line', () => {
     await settle();
     await waitPolls(3);
 
-    expect(container.textContent).toBe('LLM llama3: ready');
+    expect(container.textContent).toBe('LLM: llama3, ready');
     expect(getJson).toHaveBeenCalledTimes(1);
   });
 
@@ -75,7 +75,7 @@ describe('LlmStatusIndicator RAG line', () => {
     const { container } = render(<LlmStatusIndicator />);
     await settle();
 
-    expect(container.textContent).toBe('LLM llama3: ready' + 'RAG: ready, uses llama3');
+    expect(container.textContent).toBe('LLM: llama3, ready' + 'RAG: ready, uses llama3');
   });
 
   it('matches a model Ollama names with ":latest"', async () => {

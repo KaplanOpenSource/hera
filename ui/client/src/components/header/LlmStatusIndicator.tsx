@@ -96,9 +96,9 @@ const gigabytes = (bytes: number) => {
 // The download line, with sizes once Ollama reports them.
 export const llmDownloadText = (model: LlmModelStatus) => {
   if (!model.total) {
-    return `LLM ${model.name}: downloading, size not known yet`;
+    return `LLM: ${model.name}, downloading, size not known yet`;
   }
-  return `LLM ${model.name}: downloading ${llmPercent(model)} (${gigabytes(model.completed)} of ${gigabytes(model.total)})`;
+  return `LLM: ${model.name}, downloading ${llmPercent(model)} (${gigabytes(model.completed)} of ${gigabytes(model.total)})`;
 };
 
 // One line per model: downloading, ready, or failed. Nothing without Ollama. Then the RAG line.
@@ -136,11 +136,11 @@ export const LlmStatusIndicator = () => {
               <Typography variant="body2">{llmDownloadText(model)}</Typography>
             )}
             {view === LlmView.Ready && (
-              <Typography variant="body2">{`LLM ${model.name}: ready`}</Typography>
+              <Typography variant="body2">{`LLM: ${model.name}, ready`}</Typography>
             )}
             {view === LlmView.Failed && (
               <Typography variant="body2" sx={{ color: 'warning.main' }}>
-                {`LLM ${model.name}: download failed: ${model.error}`}
+                {`LLM: ${model.name}, download failed: ${model.error}`}
               </Typography>
             )}
           </Fragment>
