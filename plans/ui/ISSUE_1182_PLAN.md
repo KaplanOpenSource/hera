@@ -14,7 +14,7 @@ Today it runs on every project open, so the cost comes back each time.
 ## Changes
 
 1. Server: the search moves to `project_api/find_new_notebooks.py`. It uses
-   `os.walk` instead of `glob`, skips hidden folders (as glob did), and drops
+   one `os.scandir` loop (one read per folder, no recursion) instead of `glob`, skips hidden folders (as glob did), and drops
    notebooks already tracked. `detect_notebooks` only adds what it returns.
 2. `src/io/detectNotebooks.ts`: drop the view setting check. Say
    "No new notebooks found" when none were added.

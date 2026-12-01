@@ -38,3 +38,22 @@ class TestFindNewNotebooks:
         known = (path for path in [str(tmp_path / "a.ipynb"), None])
 
         assert find_new_notebooks(str(tmp_path), known) == [str(tmp_path / "b.ipynb")]
+
+    def test_works_on_a_very_deep_tree(self, tmp_path):
+        folders = [tmp_path]
+        for _ in range(1200):
+            folders.append(folders[-1] / "d")
+            folders[-1].mkdir()
+        notebook = folders[-1] / "a.ipynb"
+        notebook.write_text("{}")
+
+        try:
+            assert find_new_notebooks(str(tmp_path), []) == [str(notebook)]
+        # pytest's own cleanup crashes on a tree this deep, so remove it from the bottom up.
+        finally:
+            notebook.unlink()
+            for folder in reversed(folders[1:]):
+                folder.rmdir()
+
+    def test_answers_nothing_for_a_missing_folder(self, tmp_path):
+        assert find_new_notebooks(str(tmp_path / "missing"), []) == []
