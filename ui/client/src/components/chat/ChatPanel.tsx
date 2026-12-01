@@ -14,6 +14,8 @@ export const ChatPanel = () => {
   const [answer, setAnswer] = useState<LlmSearchAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Counts the answers, so each new one gets a fresh, open pieces table.
+  const [answerCount, setAnswerCount] = useState(0);
 
   const ask = async () => {
     const asked = question.trim();
@@ -24,6 +26,7 @@ export const ChatPanel = () => {
     const latest = await serverApi.llmSearch(asked);
     setBusy(false);
     setAnswer(latest);
+    setAnswerCount((count) => count + 1);
     setFailed(latest === null);
   };
 
@@ -46,7 +49,7 @@ export const ChatPanel = () => {
         {answer && !error && chunks.length === 0 && (
           <Typography variant="body2">{NO_PIECES_TEXT}</Typography>
         )}
-        {chunks.length > 0 && <ChatPiecesTable chunks={chunks} />}
+        {chunks.length > 0 && <ChatPiecesTable key={answerCount} chunks={chunks} />}
       </Box>
       <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1 }}>
         <TextField

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { mockApiCall } from './helpers/mockApiCall';
 
 const { ChatPanel, SEARCH_FAILED_TEXT, NO_PIECES_TEXT } = await import('../src/components/chat/ChatPanel');
+const { PIECES_TITLE } = await import('../src/components/chat/ChatPiecesTable');
 
 let postJson: ReturnType<typeof vi.fn>;
 
@@ -44,6 +45,33 @@ describe('ChatPanel', () => {
     for (const text of ['Score', 'Source', 'Section', 'Type', 'Excerpt', '0.812', 'docs/toolkits/risk.md', 'Agents', 'doc', 'An agent is a gas.']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
+  });
+
+  it('folds and unfolds the pieces table, starting open', async () => {
+    postJson.mockResolvedValueOnce({ query: 'agents', chunks: [CHUNK], error: null });
+    render(<ChatPanel />);
+
+    await ask('agents');
+    const header = screen.getByRole('button', { name: `${PIECES_TITLE} (1)` });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(header);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(header);
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('opens the pieces table again for a new answer', async () => {
+    postJson.mockResolvedValue({ query: 'agents', chunks: [CHUNK], error: null });
+    render(<ChatPanel />);
+
+    await ask('agents');
+    fireEvent.click(screen.getByRole('button', { name: `${PIECES_TITLE} (1)` }));
+    await ask('agents');
+
+    const header = screen.getByRole('button', { name: `${PIECES_TITLE} (1)` });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('shows the server error when the RAG is down', async () => {
