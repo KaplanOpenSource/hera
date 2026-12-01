@@ -36,6 +36,8 @@ Each api class also has its own test file, one test per method:
 | `GET /geoshapes` | `ServerApi.geoShapes`, `GeoShapesPreview`, `ViewShapesLayer` (bbox) | yes | no | `fetchGeoShapes.test.ts`, `geoShapesPreview.test.tsx`, `viewShapesLayer.test.tsx`, `server/tests/test_geo_shapes.py` |
 | `GET /hgt` | `ServerApi.hgt`, `GeoTiffPreview` (`TiffSource.Hgt`) | yes | no | `serverApi.test.ts`, `geoTiffPreview.test.tsx`, `server/tests/test_hgt_file.py` |
 | `GET /cors` | `ServerApi.cors`, `CorsIndicator` | yes | no | `serverApi.test.ts`, `server/tests/test_server.py` |
+| `GET /llm/status` | `ServerApi.llmStatus`, `LlmStatusIndicator` | yes | no | `serverApi.test.ts`, `llmStatusIndicator.test.tsx`, `ragStatusLine.test.tsx`, `server/tests/test_llm_download.py`, `server/tests/test_rag_health.py` |
+| `POST /llm/chat` (streams JSON lines) | `ServerApi.llmChat`, `ChatPanel` | yes | no | `serverApi.test.ts`, `chatPanel.test.tsx`, `server/tests/test_rag_chat.py` |
 | `POST /jupyter/ensure` | `ServerApi.ensureJupyter`, `DetailsViewNotebook` | yes | no | `serverApi.test.ts`, `server/tests/test_jupyter.py` |
 | `GET /node-catalog` | `NodeApi.catalog`, `useNodeCatalog` | yes | no | `nodeApi.test.ts`, `useNodeCatalog.test.ts`, `server/tests/test_nodes.py` |
 | `POST /node-params/validate` | `NodeApi.validateParams`, `useNodeParamsValidation` | yes | no | `nodeApi.test.ts`, `nodeParamsValidation.test.tsx`, `server/tests/test_node_params.py` |
@@ -44,7 +46,7 @@ Each api class also has its own test file, one test per method:
 | `POST /stop_workflow/{token}` | `WorkflowApi.stop`, `RunWorkflowButton` | yes | no | `runWorkflow.test.tsx`, `server/tests/test_workflow_runner.py` |
 | `GET /workflow_runs` | `WorkflowApi.runs`, `WorkflowRunSelect` | yes | no | `workflowApi.test.ts`, `workflowRunSelect.test.tsx`, `server/tests/test_workflow_run_history.py` |
 | `GET /workflow_run` | `WorkflowApi.run`, `WorkflowRunSelect` | yes | no | `workflowApi.test.ts`, `workflowRunSelect.test.tsx`, `server/tests/test_workflow_run_history.py` |
-| `getJson` / `postJson` / `getBytes` / `postBytes` / `postBytesForJson` | `src/api/ApiCall.ts` | yes | no | `ApiCall.test.ts`, `apiPackageIsolation.test.ts` |
+| `getJson` / `postJson` / `getBytes` / `postBytes` / `postBytesForJson` / `postJsonLines` | `src/api/ApiCall.ts`, `src/api/JsonLinesSplitter.ts` | yes | no | `ApiCall.test.ts`, `apiCallJsonLines.test.ts`, `jsonLinesSplitter.test.ts`, `apiPackageIsolation.test.ts` |
 | `GET /project/names` | `fetchProjectsNames` | yes | yes | `FetchProjects.test.ts`, `server/tests/project_routes/test_project_list.py` |
 | `GET /project/folders` | `LoadProjectDialog`, `ManageProjectsDialog` | yes | no | `loadProjectChecks.test.tsx`, `manageProjects.test.tsx`, `projectApi.test.ts`, `server/tests/project_routes/test_project_folders.py`, `server/tests/project_routes/test_folder_state.py` |
 | `GET /project/documents` | `fetchProjectDetails`, `fetchProjectData` | yes | yes | `FetchProjects.test.ts`, `server/tests/project_routes/test_project_documents.py` |

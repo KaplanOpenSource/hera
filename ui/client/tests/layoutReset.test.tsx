@@ -86,6 +86,7 @@ describe('DashboardHeader reset button', () => {
         treeCollapsed={false}
         setTreeCollapsed={() => {}}
         onResetLayout={onResetLayout}
+        onOpenChat={() => {}}
       />
     );
     const button = screen.getByTestId('ViewQuiltIcon').closest('button');

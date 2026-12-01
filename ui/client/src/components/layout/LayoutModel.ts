@@ -1,6 +1,7 @@
 import { Actions, DockLocation, IJsonModel, IJsonTabNode, Model, TabNode, TabSetNode } from 'flexlayout-react';
 import { ProjectObj } from '../../objects/ProjectObj';
 import { canvasTab } from './tabs/CanvasTab';
+import { chatTab } from './tabs/ChatTab';
 import { detailsTab } from './tabs/DetailsTab';
 import { LayoutTab } from './tabs/LayoutTab';
 import { outputTab } from './tabs/OutputTab';
@@ -146,6 +147,15 @@ export class LayoutModel {
     } else {
       this._model.doAction(Actions.addTab(tab, DETAILS_TABSET_ID, DockLocation.BOTTOM, -1));
     }
+  }
+
+  // Open the single chat tab in the details panel, or select it if it is open.
+  openOrFocusChatTab(): void {
+    if (this._model.getNodeById(chatTab.tabId)) {
+      this._model.doAction(Actions.selectTab(chatTab.tabId));
+      return;
+    }
+    this._model.doAction(Actions.addTab(chatTab.node(), DETAILS_TABSET_ID, DockLocation.CENTER, -1));
   }
 
   // The details tab the user is looking at, or undefined when none is open. It is

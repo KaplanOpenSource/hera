@@ -79,7 +79,7 @@ describe('two open workflow canvases', () => {
   it('keeps the canvas the user picked when the project reloads', () => {
     const { rerender } = render(
       <MemoryRouter>
-        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} />
+        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} chatSignal={0} />
       </MemoryRouter>
     );
 
@@ -95,7 +95,7 @@ describe('two open workflow canvases', () => {
     // An auto-reload hands down a new project object holding the same documents.
     rerender(
       <MemoryRouter>
-        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} />
+        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} chatSignal={0} />
       </MemoryRouter>
     );
 

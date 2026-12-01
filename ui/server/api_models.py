@@ -11,6 +11,12 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
+class LlmChatPayload(BaseModel):
+    question: str
+    # False sends only the found doc pieces, with no LLM answer.
+    llm: bool
+
+
 class RunWorkflowPayload(BaseModel):
     projectName: str
     # The whole workflow document (desc.workflow, desc.workflowName, resource, ...).
