@@ -37,6 +37,14 @@ class TestDetectNotebooks:
 
         assert ProjectApi("Alpha").detect_notebooks(str(tmp_path)) == 0
 
+    def test_skips_hidden_folders(self, fake_hera, tmp_path):
+        hidden = tmp_path / ".cache"
+        hidden.mkdir()
+        (hidden / "a.ipynb").write_text("{}")
+        fake_hera(["Alpha"], {"Alpha": []})
+
+        assert ProjectApi("Alpha").detect_notebooks(str(tmp_path)) == 0
+
     def test_route_answers_the_project_and_the_count(self, fake_hera, warmed, tmp_path):
         fake_hera(["Alpha"], {"Alpha": []})
         (tmp_path / "a.ipynb").write_text("{}")
