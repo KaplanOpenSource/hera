@@ -20,6 +20,17 @@ export type CorsInfo = {
   origins?: string[],
 };
 
+// What GET /llm/status answers: Ollama, the model, and its download (see llm_download.py).
+export type LlmStatusAnswer = {
+  ollama: boolean,
+  model: string,
+  ready: boolean,
+  downloading: boolean,
+  total: number,
+  completed: number,
+  error: string | null,
+};
+
 export type JupyterEnsureAnswer = {
   port: number,
 };
@@ -37,7 +48,7 @@ export type GeoShapesAnswer = {
 // The FlatGeobuf title the server writes on dots, see geo_shapes.dots_title.
 const DOTS_TITLE = /^dots max=(\d+)$/;
 
-// Every call to /init, /cors, /jupyter/ensure, /geoshapes and /hgt. Each method
+// Every call to /init, /cors, /llm/status, /jupyter/ensure, /geoshapes and /hgt. Each method
 // answers data, or null when the call failed.
 export class ServerApi extends ApiCall {
   // Everything the UI needs to start. Not ready yet carries no data.
@@ -88,6 +99,11 @@ export class ServerApi extends ApiCall {
   // The origins the server's CORS setup allows, for the header indicator.
   async cors(): Promise<CorsInfo | null> {
     return await this.getJson('/cors', {}, { label: 'cors', silent: true });
+  }
+
+  // Is Ollama there, is the LLM downloaded, how far the download got. Quiet: it is polled.
+  async llmStatus(): Promise<LlmStatusAnswer | null> {
+    return await this.getJson('/llm/status', {}, { label: 'llm status', silent: true });
   }
 
   // Starts (or reuses) a Jupyter server for the given root directory.

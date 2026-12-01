@@ -167,38 +167,12 @@ services:
       timeout: 5s
       retries: 5
 
-  ollama-pull:
-    # Runs once at ai startup: pulls the LLM, printing its size and percent every 2 s.
-    <<: *locked-down
-    profiles: ["ai"]
-    image: python:3.11-slim
-    user: "1000:1000"
-    depends_on:
-      ollama:
-        condition: service_healthy
-    command:
-      - python
-      - -c
-      - |
-        import json, time, urllib.request
-        last = 0
-        for line in urllib.request.urlopen("http://ollama:11434/api/pull", json.dumps({"model": "${RAG_OLLAMA_MODEL:-llama3}"}).encode()):
-            m = json.loads(line)
-            if m.get("total") and time.time() - last > 2:
-                print(f"{m['total'] / 1e9:.1f} GB {100 * m.get('completed', 0) / m['total']:.3f}%", flush=True)
-                last = time.time()
-        print(m.get("status", m), flush=True)
-
   qdrant:
     # Vector store for the RAG. The unprivileged image runs as uid 1000.
     <<: *locked-down
     profiles: ["ai"]
     image: qdrant/qdrant:latest-unprivileged
     user: "1000:1000"
-    depends_on:
-      # Start after the model download, so its progress is not buried in logs.
-      ollama-pull:
-        condition: service_completed_successfully
     environment:
       # Keep snapshots in the mounted folder too.
       QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
@@ -216,10 +190,6 @@ services:
     profiles: ["ai"]
     image: cassandra:4
     user: "999:999"
-    depends_on:
-      # Start after the model download, so its progress is not buried in logs.
-      ollama-pull:
-        condition: service_completed_successfully
     environment:
       # Small heap; the default takes a quarter of the RAM.
       MAX_HEAP_SIZE: 512M
@@ -254,8 +224,6 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
-      ollama-pull:
-        condition: service_completed_successfully
     volumes:
       # Embedding model, downloaded once.
       - rag-models:/home/hera/rag-models

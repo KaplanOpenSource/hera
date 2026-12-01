@@ -56,8 +56,8 @@ How it differs from the list above:
 - Qdrant uses `qdrant/qdrant:latest-unprivileged` (made to run as uid 1000).
 - Qdrant, Cassandra and the embedding model use named volumes, so no folder setup is needed.
 - Cassandra runs as uid 999 (the image's own user). Heap is set to 512M. No capability was added back (not tested yet).
-- A one-shot `ollama-pull` service pulls the model into `./ollama-data` if it is missing.
-  `rag` waits for it. Model name: `RAG_OLLAMA_MODEL` (default llama3).
+- The Hera server pulls the model into `./ollama-data` if it is missing (see `ui/LLM_STATUS_PLAN.md`).
+  `rag` does not wait for it. Model name: `RAG_OLLAMA_MODEL` (default llama3).
 - `rag` has its own small image from `dockerfile.rag` (python:3.11-slim,
   CPU-only torch, the `rag` extra from `setup.py`, hera source + docs). The hera-server image has no torch.
   `import hera` loads only logging, so the RAG does not need Hera's other packages.
