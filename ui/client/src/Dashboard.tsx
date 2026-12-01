@@ -13,6 +13,7 @@ export const Dashboard = () => {
   const { getProject } = useProjectStore();
   const dark = useTheme().palette.mode === 'dark';
   const [layoutResetSignal, setLayoutResetSignal] = useState(0);
+  const [chatSignal, setChatSignal] = useState(0);
 
   const project = getProject();
 
@@ -28,6 +29,7 @@ export const Dashboard = () => {
     >
       <DashboardHeader
         onResetLayout={() => setLayoutResetSignal(s => s + 1)}
+        onOpenChat={() => setChatSignal(s => s + 1)}
       />
 
       <Box
@@ -46,6 +48,7 @@ export const Dashboard = () => {
                 project={project}
                 treeCollapsed={false}
                 resetSignal={layoutResetSignal}
+                chatSignal={chatSignal}
               />
             </Box>
           )

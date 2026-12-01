@@ -43,6 +43,23 @@ export type LlmStatusAnswer = {
   rag: RagStatus | null,
 };
 
+// One doc piece the RAG found, inside the POST /llm/search answer (see hera/utils/rag/serve.py).
+export type RagChunk = {
+  source: string,
+  section: string | null,
+  chunk_type: string | null,
+  metadata: { [key: string]: any },
+  score: number,
+  excerpt: string,
+};
+
+// What POST /llm/search answers: the found pieces, or an error when there is no RAG or it is down.
+export type LlmSearchAnswer = {
+  query: string,
+  chunks: RagChunk[],
+  error: string | null,
+};
+
 export type JupyterEnsureAnswer = {
   port: number,
 };
@@ -60,7 +77,7 @@ export type GeoShapesAnswer = {
 // The FlatGeobuf title the server writes on dots, see geo_shapes.dots_title.
 const DOTS_TITLE = /^dots max=(\d+)$/;
 
-// Every call to /init, /cors, /llm/status, /jupyter/ensure, /geoshapes and /hgt. Each method
+// Every call to /init, /cors, /llm/status, /llm/search, /jupyter/ensure, /geoshapes and /hgt. Each method
 // answers data, or null when the call failed.
 export class ServerApi extends ApiCall {
   // Everything the UI needs to start. Not ready yet carries no data.
@@ -116,6 +133,11 @@ export class ServerApi extends ApiCall {
   // Is Ollama there, is the LLM downloaded, how far the download got. Quiet: it is polled.
   async llmStatus(): Promise<LlmStatusAnswer | null> {
     return await this.getJson('/llm/status', {}, { label: 'llm status', silent: true });
+  }
+
+  // The doc pieces that match a question, from the RAG with no LLM.
+  async llmSearch(question: string): Promise<LlmSearchAnswer | null> {
+    return await this.postJson('/llm/search', { question }, { label: 'llm search' });
   }
 
   // Starts (or reuses) a Jupyter server for the given root directory.

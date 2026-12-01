@@ -1,4 +1,4 @@
-import { HelpOutline, ViewQuilt } from '@mui/icons-material';
+import { Chat, HelpOutline, ViewQuilt } from '@mui/icons-material';
 import { AppBar, Box, createTheme, Stack, ThemeProvider, Toolbar, Tooltip } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { ThemeModeSwitch } from '../../elements/ThemeModeSwitch';
@@ -32,20 +32,29 @@ const headerTheme = createTheme({
 
 export const DashboardHeader = ({
   onResetLayout,
+  onOpenChat,
 }: {
   onResetLayout: () => void,
+  onOpenChat: () => void,
 }) => {
   const { viewSettings, setViewSettings } = useViewSettingsStore();
   return (
     <ThemeProvider theme={headerTheme}>
       <AppBar position="static">
         <Toolbar>
-          {/* Left: title, project droplist, its actions menu, manage projects. */}
+          {/* Left: title, project droplist, its actions menu, manage projects, chat. */}
           <Stack direction="row" spacing={1} alignItems="center">
             <PageTitle />
             <ProjectChooser />
             <ProjectMenuButton />
             <ManageProjectsButton />
+            <ButtonTooltip
+              title="Chat"
+              onClick={onOpenChat}
+              color="inherit"
+            >
+              <Chat />
+            </ButtonTooltip>
           </Stack>
 
           <Box sx={{ flexGrow: 1 }} />

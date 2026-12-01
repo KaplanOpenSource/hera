@@ -11,6 +11,10 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
+class LlmSearchPayload(BaseModel):
+    question: str
+
+
 class RunWorkflowPayload(BaseModel):
     projectName: str
     # The whole workflow document (desc.workflow, desc.workflowName, resource, ...).

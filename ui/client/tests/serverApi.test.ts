@@ -64,6 +64,22 @@ describe('serverApi.llmStatus', () => {
   });
 });
 
+describe('serverApi.llmSearch', () => {
+  it('posts the question and returns the pieces', async () => {
+    const answer = { query: 'agents', chunks: [], error: null };
+    postJson.mockResolvedValueOnce(answer);
+
+    expect(await serverApi.llmSearch('agents')).toEqual(answer);
+    expect(postJson).toHaveBeenCalledWith('/llm/search', { question: 'agents' }, { label: 'llm search' });
+  });
+
+  it('returns null when the call failed', async () => {
+    postJson.mockResolvedValueOnce(null);
+
+    expect(await serverApi.llmSearch('agents')).toBeNull();
+  });
+});
+
 describe('serverApi.ensureJupyter', () => {
   it('sends the folder and the theme, and returns the port', async () => {
     postJson.mockResolvedValueOnce({ port: 8888, root_dir: '/data' });

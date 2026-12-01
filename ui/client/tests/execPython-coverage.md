@@ -37,6 +37,7 @@ Each api class also has its own test file, one test per method:
 | `GET /hgt` | `ServerApi.hgt`, `GeoTiffPreview` (`TiffSource.Hgt`) | yes | no | `serverApi.test.ts`, `geoTiffPreview.test.tsx`, `server/tests/test_hgt_file.py` |
 | `GET /cors` | `ServerApi.cors`, `CorsIndicator` | yes | no | `serverApi.test.ts`, `server/tests/test_server.py` |
 | `GET /llm/status` | `ServerApi.llmStatus`, `LlmStatusIndicator` | yes | no | `serverApi.test.ts`, `llmStatusIndicator.test.tsx`, `ragStatusLine.test.tsx`, `server/tests/test_llm_download.py`, `server/tests/test_rag_health.py` |
+| `POST /llm/search` | `ServerApi.llmSearch`, `ChatPanel` | yes | no | `serverApi.test.ts`, `chatPanel.test.tsx`, `server/tests/test_rag_search.py` |
 | `POST /jupyter/ensure` | `ServerApi.ensureJupyter`, `DetailsViewNotebook` | yes | no | `serverApi.test.ts`, `server/tests/test_jupyter.py` |
 | `GET /node-catalog` | `NodeApi.catalog`, `useNodeCatalog` | yes | no | `nodeApi.test.ts`, `useNodeCatalog.test.ts`, `server/tests/test_nodes.py` |
 | `POST /node-params/validate` | `NodeApi.validateParams`, `useNodeParamsValidation` | yes | no | `nodeApi.test.ts`, `nodeParamsValidation.test.tsx`, `server/tests/test_node_params.py` |
