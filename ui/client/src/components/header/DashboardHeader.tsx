@@ -6,7 +6,6 @@ import { ThemeMode, useViewSettingsStore } from '../../stores/useViewSettingsSto
 import { ProjectViewSettingsButton } from '../project/ProjectViewSettingsButton';
 import { PageTitle } from './PageTitle';
 import { ProjectChooser } from './ProjectChooser';
-import { LlmStatusIndicator } from './LlmStatusIndicator';
 import { ManageProjectsButton } from './ManageProjectsButton';
 import { ProjectMenuButton } from './ProjectMenuButton';
 
@@ -53,7 +52,6 @@ export const DashboardHeader = ({
 
           {/* Right: action buttons, theme switch, then settings. */}
           <Stack direction="row" spacing={1} alignItems="center">
-            <LlmStatusIndicator />
             <ButtonTooltip
               title="Reset panel layout"
               onClick={onResetLayout}

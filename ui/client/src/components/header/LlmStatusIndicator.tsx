@@ -1,5 +1,4 @@
-import { SmartToy, WarningAmber } from '@mui/icons-material';
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmStatusAnswer } from '../../api/ServerApi';
@@ -38,6 +37,18 @@ export const llmPercent = (answer: LlmStatusAnswer) => {
   return `${(100 * answer.completed / answer.total).toFixed(3)}%`;
 };
 
+const gigabytes = (bytes: number) => {
+  return `${(bytes / 1e9).toFixed(1)} GB`;
+};
+
+// The download line, with sizes once Ollama reports them.
+export const llmDownloadText = (answer: LlmStatusAnswer) => {
+  if (!answer.total) {
+    return `LLM ${answer.model}: downloading, size not known yet`;
+  }
+  return `LLM ${answer.model}: downloading ${llmPercent(answer)} (${gigabytes(answer.completed)} of ${gigabytes(answer.total)})`;
+};
+
 // Shows the LLM only when it applies: downloading, ready, or failed. Nothing without Ollama.
 export const LlmStatusIndicator = () => {
   const [answer, setAnswer] = useState<LlmStatusAnswer | null>(null);
@@ -66,26 +77,17 @@ export const LlmStatusIndicator = () => {
   return (
     <>
       {answer && view === LlmView.Downloading && (
-        <Tooltip title={`Downloading the LLM ${answer.model}`}>
-          <Typography variant="caption" sx={{ cursor: 'default', whiteSpace: 'nowrap' }}>
-            {`${answer.model} ${llmPercent(answer)}`}
-          </Typography>
-        </Tooltip>
+        <Typography variant="body2">
+          {llmDownloadText(answer)}
+        </Typography>
       )}
       {answer && view === LlmView.Ready && (
-        <Tooltip title={`LLM ready: ${answer.model}`}>
-          <SmartToy fontSize="small" sx={{ cursor: 'default' }} />
-        </Tooltip>
+        <Typography variant="body2">{`LLM ${answer.model}: ready`}</Typography>
       )}
       {answer && view === LlmView.Failed && (
-        <Tooltip title={`LLM ${answer.model}: ${answer.error}`}>
-          <Box sx={{ cursor: 'default', display: 'flex', alignItems: 'center', gap: 0.5, color: 'warning.main' }}>
-            <WarningAmber fontSize="small" />
-            <Typography variant="caption" noWrap sx={{ maxWidth: 240 }}>
-              {`LLM: ${answer.error}`}
-            </Typography>
-          </Box>
-        </Tooltip>
+        <Typography variant="body2" sx={{ color: 'warning.main' }}>
+          {`LLM ${answer.model}: download failed: ${answer.error}`}
+        </Typography>
       )}
     </>
   );

@@ -8,6 +8,7 @@ import { ThemeModeSwitch } from "../../elements/ThemeModeSwitch";
 import { ThemeMode, useViewSettingsStore } from "../../stores/useViewSettingsStore";
 import { useAppTheme } from "../../theme";
 import { CorsIndicator } from "../header/CorsIndicator";
+import { LlmStatusIndicator } from "../header/LlmStatusIndicator";
 import { UserIndicator } from "../header/UserIndicator";
 import { VersionShower } from "../header/VersionShower";
 
@@ -80,6 +81,7 @@ export const ProjectViewSettingsButton = ({ }) => {
                 <UserIndicator />
                 <CorsIndicator />
               </Stack>
+              <LlmStatusIndicator />
             </Stack>
           </DialogContent>
           <DialogActions>

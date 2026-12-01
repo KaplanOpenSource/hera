@@ -50,7 +50,7 @@ describe('LlmStatusIndicator', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('shows a ready icon and stops asking', async () => {
+  it('shows the model as ready and stops asking', async () => {
     getJson.mockResolvedValue({ ...base, ready: true });
 
     render(<LlmStatusIndicator />);
@@ -59,7 +59,7 @@ describe('LlmStatusIndicator', () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
     });
 
-    expect(screen.getByLabelText('LLM ready: llama3')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: ready')).toBeTruthy();
     expect(getJson).toHaveBeenCalledTimes(1);
   });
 
@@ -71,17 +71,17 @@ describe('LlmStatusIndicator', () => {
 
     render(<LlmStatusIndicator />);
     await settle();
-    expect(screen.getByText('llama3 25.000%')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: downloading 25.000% (0.0 GB of 0.0 GB)')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LLM_POLL_MS);
     });
-    expect(screen.getByText('llama3 68.412%')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: downloading 68.412% (0.0 GB of 0.0 GB)')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LLM_POLL_MS);
     });
-    expect(screen.getByLabelText('LLM ready: llama3')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: ready')).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
@@ -89,13 +89,13 @@ describe('LlmStatusIndicator', () => {
     expect(getJson).toHaveBeenCalledTimes(3);
   });
 
-  it('shows 0% before the size is known', async () => {
+  it('says the size is not known before Ollama reports it', async () => {
     getJson.mockResolvedValue({ ...base, downloading: true });
 
     render(<LlmStatusIndicator />);
     await settle();
 
-    expect(screen.getByText('llama3 0.000%')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: downloading, size not known yet')).toBeTruthy();
   });
 
   it('shows a warning with the message on error and stops asking', async () => {
@@ -107,8 +107,17 @@ describe('LlmStatusIndicator', () => {
       await vi.advanceTimersByTimeAsync(3 * LLM_POLL_MS);
     });
 
-    expect(screen.getByText('LLM: pull model manifest: file does not exist')).toBeTruthy();
+    expect(screen.getByText('LLM llama3: download failed: pull model manifest: file does not exist')).toBeTruthy();
     expect(getJson).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the downloaded and total size', async () => {
+    getJson.mockResolvedValue({ ...base, downloading: true, total: 4.7e9, completed: 3.2e9 });
+
+    render(<LlmStatusIndicator />);
+    await settle();
+
+    expect(screen.getByText('LLM llama3: downloading 68.085% (3.2 GB of 4.7 GB)')).toBeTruthy();
   });
 
   it('stops asking once unmounted', async () => {
