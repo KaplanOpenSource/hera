@@ -28,6 +28,10 @@ def _closed_port_url():
     return f"http://127.0.0.1:{port}"
 
 
+def _model(download):
+    return download.status()["models"][0]
+
+
 def _wait_until(check):
     deadline = time.time() + 5
     while not check():
@@ -41,8 +45,11 @@ def test_no_ollama_answers_nothing_to_show():
     download.refresh()
 
     assert download.status() == {
-        "ollama": False, "model": "llama3", "ready": False, "downloading": False,
-        "total": 0, "completed": 0, "error": None,
+        "ollama": False,
+        "models": [{
+            "name": "llama3", "ready": False, "downloading": False,
+            "total": 0, "completed": 0, "error": None,
+        }],
     }
 
 
@@ -52,8 +59,8 @@ def test_model_there_is_ready_without_a_pull(ollama):
 
     download.refresh()
 
-    status = download.status()
-    assert status["ollama"] and status["ready"] and not status["downloading"]
+    model = _model(download)
+    assert download.status()["ollama"] and model["ready"] and not model["downloading"]
     assert ollama.pulled == []
 
 
@@ -64,7 +71,7 @@ def test_a_tagged_model_must_match_its_tag(ollama):
 
     download.refresh()
 
-    _wait_until(lambda: download.status()["ready"])
+    _wait_until(lambda: _model(download)["ready"])
     assert ollama.pulled == [{"model": "llama3:70b"}]
 
 
@@ -77,11 +84,11 @@ def test_missing_model_downloads_and_shows_progress(ollama):
     download = LlmDownload(host=ollama.url, model="llama3")
 
     download.refresh()
-    _wait_until(lambda: download.status()["completed"] == 250)
+    _wait_until(lambda: _model(download)["completed"] == 250)
 
-    status = download.status()
-    assert status["ollama"] and status["downloading"] and not status["ready"]
-    assert status["total"] == 1000
+    model = _model(download)
+    assert download.status()["ollama"] and model["downloading"] and not model["ready"]
+    assert model["total"] == 1000
     assert ollama.pulled == [{"model": "llama3"}]
 
 
@@ -103,8 +110,8 @@ def test_finished_download_is_ready(ollama):
     download.refresh()
     _wait_until(lambda: not download.downloading)
 
-    status = download.status()
-    assert status["ready"] and status["error"] is None
+    model = _model(download)
+    assert model["ready"] and model["error"] is None
 
 
 def test_pull_error_is_kept_and_not_retried(ollama):
@@ -115,9 +122,9 @@ def test_pull_error_is_kept_and_not_retried(ollama):
     _wait_until(lambda: not download.downloading)
     download.refresh()
 
-    status = download.status()
-    assert status["error"] == "pull model manifest: file does not exist"
-    assert not status["ready"] and not status["downloading"]
+    model = _model(download)
+    assert model["error"] == "pull model manifest: file does not exist"
+    assert not model["ready"] and not model["downloading"]
     assert len(ollama.pulled) == 1
 
 
@@ -128,7 +135,7 @@ def test_pull_that_stops_early_is_an_error(ollama):
     download.refresh()
     _wait_until(lambda: not download.downloading)
 
-    assert download.status()["error"] == "the download stopped before it finished"
+    assert _model(download)["error"] == "the download stopped before it finished"
 
 
 def test_host_without_scheme_is_accepted(ollama):
@@ -137,7 +144,7 @@ def test_host_without_scheme_is_accepted(ollama):
 
     download.refresh()
 
-    assert download.status()["ready"]
+    assert _model(download)["ready"]
 
 
 def test_env_sets_host_and_model(monkeypatch, ollama):
@@ -148,8 +155,8 @@ def test_env_sets_host_and_model(monkeypatch, ollama):
 
     download.refresh()
 
-    assert download.status()["model"] == "mistral"
-    assert download.status()["ready"]
+    assert _model(download)["name"] == "mistral"
+    assert _model(download)["ready"]
 
 
 def test_route_answers_the_status(monkeypatch, ollama):
@@ -161,4 +168,7 @@ def test_route_answers_the_status(monkeypatch, ollama):
 
     answer = client.get("/llm/status").json()
 
-    assert answer["ollama"] is True and answer["ready"] is True and answer["model"] == "llama3"
+    assert answer["ollama"] is True
+    assert answer["models"] == [{
+        "name": "llama3", "ready": True, "downloading": False, "total": 0, "completed": 0, "error": None,
+    }]

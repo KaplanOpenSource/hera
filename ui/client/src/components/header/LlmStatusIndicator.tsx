@@ -1,12 +1,12 @@
 import { Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { serverApi } from '../../api/api';
-import { LlmStatusAnswer } from '../../api/ServerApi';
+import { LlmModelStatus, LlmStatusAnswer } from '../../api/ServerApi';
 
 // How often to ask while the LLM downloads.
 export const LLM_POLL_MS = 2000;
 
-// What the top bar shows for the LLM.
+// What Settings shows for one model.
 export enum LlmView {
   Hidden = 'hidden',
   Downloading = 'downloading',
@@ -14,27 +14,41 @@ export enum LlmView {
   Failed = 'failed',
 }
 
-export const llmViewOf = (answer: LlmStatusAnswer | null) => {
-  if (!answer || !answer.ollama) {
-    return LlmView.Hidden;
-  }
-  if (answer.error) {
+export const llmViewOf = (model: LlmModelStatus) => {
+  if (model.error) {
     return LlmView.Failed;
   }
-  if (answer.ready) {
+  if (model.ready) {
     return LlmView.Ready;
   }
-  if (answer.downloading) {
+  if (model.downloading) {
     return LlmView.Downloading;
   }
   return LlmView.Hidden;
 };
 
-export const llmPercent = (answer: LlmStatusAnswer) => {
-  if (!answer.total) {
+// The models to show: none without Ollama.
+const shownModels = (answer: LlmStatusAnswer | null) => {
+  if (!answer || !answer.ollama) {
+    return [];
+  }
+  return answer.models;
+};
+
+const anyDownloading = (answer: LlmStatusAnswer | null) => {
+  for (const model of shownModels(answer)) {
+    if (llmViewOf(model) === LlmView.Downloading) {
+      return true;
+    }
+  }
+  return false;
+};
+
+export const llmPercent = (model: LlmModelStatus) => {
+  if (!model.total) {
     return '0.000%';
   }
-  return `${(100 * answer.completed / answer.total).toFixed(3)}%`;
+  return `${(100 * model.completed / model.total).toFixed(3)}%`;
 };
 
 const gigabytes = (bytes: number) => {
@@ -42,14 +56,14 @@ const gigabytes = (bytes: number) => {
 };
 
 // The download line, with sizes once Ollama reports them.
-export const llmDownloadText = (answer: LlmStatusAnswer) => {
-  if (!answer.total) {
-    return `LLM ${answer.model}: downloading, size not known yet`;
+export const llmDownloadText = (model: LlmModelStatus) => {
+  if (!model.total) {
+    return `LLM ${model.name}: downloading, size not known yet`;
   }
-  return `LLM ${answer.model}: downloading ${llmPercent(answer)} (${gigabytes(answer.completed)} of ${gigabytes(answer.total)})`;
+  return `LLM ${model.name}: downloading ${llmPercent(model)} (${gigabytes(model.completed)} of ${gigabytes(model.total)})`;
 };
 
-// Shows the LLM only when it applies: downloading, ready, or failed. Nothing without Ollama.
+// One line per model: downloading, ready, or failed. Nothing without Ollama.
 export const LlmStatusIndicator = () => {
   const [answer, setAnswer] = useState<LlmStatusAnswer | null>(null);
 
@@ -62,7 +76,7 @@ export const LlmStatusIndicator = () => {
         return;
       }
       setAnswer(latest);
-      if (llmViewOf(latest) === LlmView.Downloading) {
+      if (anyDownloading(latest)) {
         timer = setTimeout(poll, LLM_POLL_MS);
       }
     };
@@ -73,22 +87,26 @@ export const LlmStatusIndicator = () => {
     };
   }, []);
 
-  const view = llmViewOf(answer);
   return (
     <>
-      {answer && view === LlmView.Downloading && (
-        <Typography variant="body2">
-          {llmDownloadText(answer)}
-        </Typography>
-      )}
-      {answer && view === LlmView.Ready && (
-        <Typography variant="body2">{`LLM ${answer.model}: ready`}</Typography>
-      )}
-      {answer && view === LlmView.Failed && (
-        <Typography variant="body2" sx={{ color: 'warning.main' }}>
-          {`LLM ${answer.model}: download failed: ${answer.error}`}
-        </Typography>
-      )}
+      {shownModels(answer).map((model) => {
+        const view = llmViewOf(model);
+        return (
+          <Fragment key={model.name}>
+            {view === LlmView.Downloading && (
+              <Typography variant="body2">{llmDownloadText(model)}</Typography>
+            )}
+            {view === LlmView.Ready && (
+              <Typography variant="body2">{`LLM ${model.name}: ready`}</Typography>
+            )}
+            {view === LlmView.Failed && (
+              <Typography variant="body2" sx={{ color: 'warning.main' }}>
+                {`LLM ${model.name}: download failed: ${model.error}`}
+              </Typography>
+            )}
+          </Fragment>
+        );
+      })}
     </>
   );
 };

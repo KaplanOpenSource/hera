@@ -62,15 +62,18 @@ class LlmDownload:
         return self._thread is not None and self._thread.is_alive()
 
     def status(self) -> dict:
+        # A list of models, so more can be shown later; today it holds the one model we track.
         with self._lock:
             return {
                 "ollama": self._ollama,
-                "model": self._model,
-                "ready": self._ready,
-                "downloading": self.downloading,
-                "total": self._total,
-                "completed": self._completed,
-                "error": self._error,
+                "models": [{
+                    "name": self._model,
+                    "ready": self._ready,
+                    "downloading": self.downloading,
+                    "total": self._total,
+                    "completed": self._completed,
+                    "error": self._error,
+                }],
             }
 
     def _wanted_name(self) -> str:

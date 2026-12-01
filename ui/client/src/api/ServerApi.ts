@@ -20,15 +20,20 @@ export type CorsInfo = {
   origins?: string[],
 };
 
-// What GET /llm/status answers: Ollama, the model, and its download (see llm_download.py).
-export type LlmStatusAnswer = {
-  ollama: boolean,
-  model: string,
+// One Ollama model and its download, inside the GET /llm/status answer.
+export type LlmModelStatus = {
+  name: string,
   ready: boolean,
   downloading: boolean,
   total: number,
   completed: number,
   error: string | null,
+};
+
+// What GET /llm/status answers: is Ollama there, and each model's state (see llm_download.py).
+export type LlmStatusAnswer = {
+  ollama: boolean,
+  models: LlmModelStatus[],
 };
 
 export type JupyterEnsureAnswer = {

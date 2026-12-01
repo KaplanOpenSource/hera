@@ -22,7 +22,8 @@ Issue: #543 (part of the LLM chat panel, see `ui/LLM_CHAT_PLAN.md`)
 3. Keep the download state in memory: total, completed, error.
    Only one download at a time.
 4. New endpoint, `GET /llm/status`, for example:
-   `{ "ollama": true, "model": "llama3", "ready": false, "downloading": true, "total": 4.7e9, "completed": 3.2e9, "error": null }`
+   `{ "ollama": true, "models": [{ "name": "llama3", "ready": false, "downloading": true, "total": 4.7e9, "completed": 3.2e9, "error": null }] }`
+   `models` is a list so more models can be shown later; today it holds the one model the server tracks.
    Each call checks Ollama again, unless the model is ready, downloading, or failed.
    So a server that started before Ollama still finds it.
 5. A failed download keeps its error. It is not tried again until the server restarts.

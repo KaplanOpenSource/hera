@@ -52,7 +52,10 @@ describe('serverApi.cors', () => {
 
 describe('serverApi.llmStatus', () => {
   it('asks quietly and returns the status', async () => {
-    const status = { ollama: true, model: 'llama3', ready: true, downloading: false, total: 0, completed: 0, error: null };
+    const status = {
+      ollama: true,
+      models: [{ name: 'llama3', ready: true, downloading: false, total: 0, completed: 0, error: null }],
+    };
     getJson.mockResolvedValueOnce(status);
 
     expect(await serverApi.llmStatus()).toEqual(status);
