@@ -11,7 +11,7 @@ Issue: #543. Main plan: `ui/LLM_CHAT_PLAN.md`.
 
 ## Phase 1 - Search only, no LLM
 
-1. Server: `POST /llm/search` with the question.
+1. Server: `POST /llm/chat` with the question (first named `/llm/search`).
    It calls the RAG `/search` with `no_llm=true` and returns the found pieces as JSON.
    The server reads the RAG address from `RAG_API_URL`.
 2. Client: a new chat tab kind, opened by the header button.
@@ -29,12 +29,17 @@ Done when: the user can fold and unfold the table.
 
 ## Phase 2 - LLM answer, word by word
 
-1. RAG: `/stream` first sends the found pieces, then the LLM words.
+1. RAG: `/stream` first sends the found pieces, then the LLM words, then "done".
    So one call gives both, and the search runs only once.
-2. Server: `POST /llm/chat` passes the stream on to the client.
-3. Client: show the pieces, then the answer as it comes in.
+   It takes a flag `llm`. When false, it sends only the pieces and "done".
+2. RAG: each message is a small JSON: pieces, a word, done, or an error.
+   Plain text breaks on words with line breaks, and on an answer that says `[DONE]`.
+3. Server: `POST /llm/chat` gets the `llm` flag, and streams instead of one JSON reply.
+   It calls the RAG `/stream` and passes the stream on.
+   It always streams, so the client reads every answer the same way.
+4. Client: show the pieces, then the answer as it comes in.
    The pieces table now starts folded.
-4. Client: a "Stop" button that ends the stream.
+5. Client: a "Stop" button that ends the stream.
 
 Done when: the answer shows up word by word under the pieces.
 

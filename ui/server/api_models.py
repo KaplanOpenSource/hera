@@ -11,7 +11,7 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
-class LlmSearchPayload(BaseModel):
+class LlmChatPayload(BaseModel):
     question: str
 
 

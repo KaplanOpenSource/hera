@@ -64,19 +64,19 @@ describe('serverApi.llmStatus', () => {
   });
 });
 
-describe('serverApi.llmSearch', () => {
+describe('serverApi.llmChat', () => {
   it('posts the question and returns the pieces', async () => {
     const answer = { query: 'agents', chunks: [], error: null };
     postJson.mockResolvedValueOnce(answer);
 
-    expect(await serverApi.llmSearch('agents')).toEqual(answer);
-    expect(postJson).toHaveBeenCalledWith('/llm/search', { question: 'agents' }, { label: 'llm search' });
+    expect(await serverApi.llmChat('agents')).toEqual(answer);
+    expect(postJson).toHaveBeenCalledWith('/llm/chat', { question: 'agents' }, { label: 'llm chat' });
   });
 
   it('returns null when the call failed', async () => {
     postJson.mockResolvedValueOnce(null);
 
-    expect(await serverApi.llmSearch('agents')).toBeNull();
+    expect(await serverApi.llmChat('agents')).toBeNull();
   });
 });
 

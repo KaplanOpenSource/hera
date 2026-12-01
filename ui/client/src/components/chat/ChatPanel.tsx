@@ -2,7 +2,7 @@ import { Send } from '@mui/icons-material';
 import { Alert, Box, IconButton, Paper, Stack, TextField, Typography } from '@mui/material';
 import { KeyboardEvent, useState } from 'react';
 import { serverApi } from '../../api/api';
-import { LlmSearchAnswer } from '../../api/ServerApi';
+import { LlmChatAnswer } from '../../api/ServerApi';
 import { ChatPiecesTable } from './ChatPiecesTable';
 
 export const SEARCH_FAILED_TEXT = 'The search failed. Check the server and the RAG in Settings.';
@@ -11,7 +11,7 @@ export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
 // The chat tab: the found doc pieces above, the prompt box at the bottom.
 export const ChatPanel = () => {
   const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState<LlmSearchAnswer | null>(null);
+  const [answer, setAnswer] = useState<LlmChatAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   // Counts the answers, so each new one gets a fresh, open pieces table.
@@ -23,7 +23,7 @@ export const ChatPanel = () => {
       return;
     }
     setBusy(true);
-    const latest = await serverApi.llmSearch(asked);
+    const latest = await serverApi.llmChat(asked);
     setBusy(false);
     setAnswer(latest);
     setAnswerCount((count) => count + 1);

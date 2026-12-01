@@ -41,7 +41,7 @@ describe('ChatPanel', () => {
 
     await ask('  agents ');
 
-    expect(postJson).toHaveBeenCalledWith('/llm/search', { question: 'agents' }, { label: 'llm search' });
+    expect(postJson).toHaveBeenCalledWith('/llm/chat', { question: 'agents' }, { label: 'llm chat' });
     for (const text of ['Score', 'Source', 'Section', 'Type', 'Excerpt', '0.812', 'docs/toolkits/risk.md', 'Agents', 'doc', 'An agent is a gas.']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
