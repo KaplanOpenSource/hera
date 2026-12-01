@@ -1,6 +1,6 @@
 # RAG status - plan
 
-Issue: #543 (follows `ui/LLM_STATUS_PLAN.md`)
+Issue: #543 (follows `plans/ui/LLM_STATUS_PLAN.md`)
 
 ## Goal
 

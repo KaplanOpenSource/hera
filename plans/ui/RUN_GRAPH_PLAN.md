@@ -1,7 +1,7 @@
 # Run graph plan (#1114 follow-up)
 
 Keep the workflow graph each run used, next to its log.
-Builds on `ui/RUN_HISTORY_PLAN.md`.
+Builds on `plans/ui/RUN_HISTORY_PLAN.md`.
 
 ## Why
 

@@ -113,4 +113,4 @@ To stub one method instead of the transport, spy on the instance:
   `fetch(url, { mode: 'no-cors' })`. That is not our server and it wants the
   raw answer, so it stays in the component.
 
-The move to this folder is written up in `../../../../API_CLASSES_PLAN.md`.
+The move to this folder is written up in `../../../../plans/API_CLASSES_PLAN.md`.

@@ -8,27 +8,27 @@
 >
 > The project calls no longer go through `/exec` either: six named routes under
 > `/project/*`, with the python in `ui/server/project_api/`. See
-> `ENTRYPOINTS_PROJECTS_STEPS.md`.
+> `plans/ui/client/ENTRYPOINTS_PROJECTS_STEPS.md`.
 >
 > Every server call now lives in `src/api/`, one class per route group, all on
 > the `ApiCall` base class. `src/io/entrypoint.ts` is gone. See
-> `API_CLASSES_PLAN.md`.
+> `plans/API_CLASSES_PLAN.md`.
 >
 > The document calls went the same way: three named routes under `/document/*`,
 > with the python in `ui/server/document_api/`. There is no per-document read:
 > `/project/documents` already brings them all, so the store is the only source.
-> See `ENTRYPOINTS_DOCUMENTS_STEPS.md`.
+> See `plans/ui/client/ENTRYPOINTS_DOCUMENTS_STEPS.md`.
 >
 > The repositories went last: four named routes under `/repository/*`, with the
 > python in `ui/server/repository_api/`. A repository name is only a nickname for
 > a file, so no name crosses the wire: every route takes a path. See
-> `ENTRYPOINTS_REPOSITORIES_STEPS.md`.
+> `plans/ui/client/ENTRYPOINTS_REPOSITORIES_STEPS.md`.
 
 ## Named entrypoints (no exec)
 
 Each api class also has its own test file, one test per method:
 `serverApi`, `projectApi`, `documentApi`, `repositoryApi`, `nodeApi` and
-`workflowApi` `.test.ts`. See `ui/ENTRYPOINT_TESTS_PLAN.md`.
+`workflowApi` `.test.ts`. See `plans/ui/ENTRYPOINT_TESTS_PLAN.md`.
 
 | Entrypoint | Caller | Unit test? | Integration? | Test file |
 |---|---|:---:|:---:|---|
@@ -67,7 +67,7 @@ Each api class also has its own test file, one test per method:
 
 A load answers `added` and `problems` as well as the project: hera skips what it
 cannot load without raising, so the route counts the documents before and after
-and reports the reason. See `ENTRYPOINTS_REPOSITORIES_STEPS.md`.
+and reports the reason. See `plans/ui/client/ENTRYPOINTS_REPOSITORIES_STEPS.md`.
 
 ## Gaps
 
