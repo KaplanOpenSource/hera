@@ -43,7 +43,7 @@ export type LlmStatusAnswer = {
   rag: RagStatus | null,
 };
 
-// One doc piece the RAG found, inside the POST /llm/chat answer (see hera/utils/rag/serve.py).
+// One doc piece the RAG found, inside the POST /llm/chat pieces message (see hera/utils/rag/serve.py).
 export type RagChunk = {
   source: string,
   section: string | null,
@@ -53,11 +53,20 @@ export type RagChunk = {
   excerpt: string,
 };
 
-// What POST /llm/chat answers: the found pieces, or an error when there is no RAG or it is down.
-export type LlmChatAnswer = {
-  query: string,
-  chunks: RagChunk[],
-  error: string | null,
+// The kind of one message on the POST /llm/chat stream (see ui/server/rag_chat.py).
+export enum LlmChatKind {
+  Pieces = 'pieces',
+  Token = 'token',
+  Done = 'done',
+  Error = 'error',
+}
+
+// One message on the POST /llm/chat stream: the pieces first, then words, then done; or an error.
+export type LlmChatMessage = {
+  kind: LlmChatKind,
+  chunks?: RagChunk[],
+  text?: string,
+  error?: string,
 };
 
 export type JupyterEnsureAnswer = {
@@ -78,7 +87,7 @@ export type GeoShapesAnswer = {
 const DOTS_TITLE = /^dots max=(\d+)$/;
 
 // Every call to /init, /cors, /llm/status, /llm/chat, /jupyter/ensure, /geoshapes and /hgt. Each method
-// answers data, or null when the call failed.
+// answers data, or null when the call failed; llmChat streams and answers false.
 export class ServerApi extends ApiCall {
   // Everything the UI needs to start. Not ready yet carries no data.
   async init(wantedProjectName?: string): Promise<InitData | null> {
@@ -135,9 +144,14 @@ export class ServerApi extends ApiCall {
     return await this.getJson('/llm/status', {}, { label: 'llm status', silent: true });
   }
 
-  // The doc pieces that match a question, from the RAG with no LLM.
-  async llmChat(question: string): Promise<LlmChatAnswer | null> {
-    return await this.postJson('/llm/chat', { question }, { label: 'llm chat' });
+  // Streams the doc pieces for a question, then the LLM answer word by word. False when the call failed.
+  async llmChat(
+    question: string,
+    llm: boolean,
+    onMessage: (message: LlmChatMessage) => void,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    return await this.postJsonLines('/llm/chat', { question, llm }, onMessage, signal, { label: 'llm chat' });
   }
 
   // Starts (or reuses) a Jupyter server for the given root directory.

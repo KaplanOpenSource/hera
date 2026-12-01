@@ -6,10 +6,11 @@ const { serverApi } = await import('../src/api/api');
 let getJson: ReturnType<typeof vi.fn>;
 let postJson: ReturnType<typeof vi.fn>;
 let getBytes: ReturnType<typeof vi.fn>;
+let postJsonLines: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  ({ getJson, postJson, getBytes } = mockApiCall());
+  ({ getJson, postJson, getBytes, postJsonLines } = mockApiCall());
 });
 
 describe('serverApi.init', () => {
@@ -65,18 +66,20 @@ describe('serverApi.llmStatus', () => {
 });
 
 describe('serverApi.llmChat', () => {
-  it('posts the question and returns the pieces', async () => {
-    const answer = { query: 'agents', chunks: [], error: null };
-    postJson.mockResolvedValueOnce(answer);
+  it('posts the question and the llm flag, and streams the messages', async () => {
+    const onMessage = vi.fn();
+    const signal = new AbortController().signal;
+    postJsonLines.mockResolvedValueOnce(true);
 
-    expect(await serverApi.llmChat('agents')).toEqual(answer);
-    expect(postJson).toHaveBeenCalledWith('/llm/chat', { question: 'agents' }, { label: 'llm chat' });
+    expect(await serverApi.llmChat('agents', true, onMessage, signal)).toBe(true);
+    expect(postJsonLines).toHaveBeenCalledWith('/llm/chat', { question: 'agents', llm: true }, onMessage, signal,
+      { label: 'llm chat' });
   });
 
-  it('returns null when the call failed', async () => {
-    postJson.mockResolvedValueOnce(null);
+  it('returns false when the call failed', async () => {
+    postJsonLines.mockResolvedValueOnce(false);
 
-    expect(await serverApi.llmChat('agents')).toBeNull();
+    expect(await serverApi.llmChat('agents', false, vi.fn(), new AbortController().signal)).toBe(false);
   });
 });
 

@@ -15,13 +15,13 @@ import { RagChunk } from '../../api/ServerApi';
 
 export const PIECES_TITLE = 'Doc pieces';
 
-// The doc pieces the RAG found, one row each, in a part that can be folded.
+// The doc pieces the RAG found, one row each, in a part that can be folded. It starts folded.
 export const ChatPiecesTable = ({
   chunks,
 }: {
   chunks: RagChunk[],
 }) => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <Accordion
       expanded={open}

@@ -1,0 +1,147 @@
+"""POST /llm/chat, against a fake RAG POST /search and GET /stream (#543)."""
+import json
+import socket
+
+import pytest
+from fastapi.testclient import TestClient
+
+from args_settings import parse_args_settings
+from rag_chat import NO_RAG_ERROR, RAG_CUT_ERROR, RAG_DOWN_ERROR, RagChat
+from routers import llm
+from server import create_app
+from fake_rag import FakeRag
+
+CHUNK = {
+    "source": "docs/toolkits/risk.md",
+    "section": "Agents",
+    "chunk_type": "doc",
+    "metadata": {},
+    "score": 0.81,
+    "excerpt": "An agent is ...",
+}
+
+PIECES = {"kind": "pieces", "chunks": [CHUNK]}
+DONE = {"kind": "done"}
+
+
+@pytest.fixture
+def rag():
+    fake = FakeRag()
+    yield fake
+    fake.stop()
+
+
+def _closed_port_url():
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+    return f"http://127.0.0.1:{port}"
+
+
+def _messages(lines) -> list[dict]:
+    """The stream's bytes, split back into its JSON messages."""
+    text = b"".join(lines).decode()
+    return [json.loads(line) for line in text.splitlines() if line]
+
+
+def test_no_url_streams_a_clear_error(monkeypatch):
+    monkeypatch.delenv("RAG_API_URL", raising=False)
+
+    assert _messages(RagChat().stream("q", True)) == [{"kind": "error", "error": NO_RAG_ERROR}]
+
+
+def test_rag_down_streams_a_clear_error():
+    messages = _messages(RagChat(url=_closed_port_url()).stream("q", True))
+
+    assert messages == [{"kind": "error", "error": RAG_DOWN_ERROR}]
+
+
+def test_rag_error_status_streams_an_error(rag):
+    messages = _messages(RagChat(url=rag.url + "/missing").stream("q", True))
+
+    assert messages == [{"kind": "error", "error": "The RAG answered 404."}]
+
+
+def test_sends_the_pieces_then_the_words_then_done(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["An ", "agent\nis", " a\n\ngas."]
+
+    messages = _messages(RagChat(url=rag.url + "/").stream("what is an agent?", True))
+
+    assert rag.searches == [{"query": "what is an agent?", "no_llm": True}]
+    assert rag.streams == [{"q": "what is an agent?"}]
+    assert messages == [
+        PIECES,
+        {"kind": "token", "text": "An "},
+        {"kind": "token", "text": "agent\nis"},
+        {"kind": "token", "text": " a\n\ngas."},
+        DONE,
+    ]
+
+
+def test_without_the_llm_sends_only_the_pieces(rag):
+    rag.chunks = [CHUNK]
+
+    assert _messages(RagChat(url=rag.url).stream("q", False)) == [PIECES, DONE]
+    assert rag.streams == []
+
+
+def test_no_pieces_found_skips_the_llm(rag):
+    assert _messages(RagChat(url=rag.url).stream("q", True)) == [{"kind": "pieces", "chunks": []}, DONE]
+    assert rag.streams == []
+
+
+def test_the_rag_error_becomes_an_error_message(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["An "]
+    rag.stream_end = "[ERROR: Ollama timed out]"
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [PIECES, {"kind": "token", "text": "An "}, {"kind": "error", "error": "Ollama timed out"}]
+
+
+def test_a_cut_stream_ends_with_an_error(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["An "]
+    rag.stream_end = None
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [PIECES, {"kind": "token", "text": "An "}, {"kind": "error", "error": RAG_CUT_ERROR}]
+
+
+def test_env_sets_the_url(monkeypatch, rag):
+    monkeypatch.setenv("RAG_API_URL", rag.url)
+
+    assert _messages(RagChat().stream("q", True))[-1] == DONE
+    assert len(rag.searches) == 1
+
+
+def test_route_streams_the_pieces_and_words(monkeypatch, rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["Hi"]
+    monkeypatch.setattr(llm, "rag_chat", RagChat(url=rag.url))
+    client = TestClient(create_app(parse_args_settings([])))
+
+    response = client.post("/llm/chat", json={"question": "agents", "llm": True})
+
+    assert response.headers["content-type"].startswith("application/x-ndjson")
+    assert _messages([response.content]) == [PIECES, {"kind": "token", "text": "Hi"}, DONE]
+
+
+def test_route_streams_the_error_without_a_rag(monkeypatch):
+    monkeypatch.delenv("RAG_API_URL", raising=False)
+    monkeypatch.setattr(llm, "rag_chat", RagChat(url=""))
+    client = TestClient(create_app(parse_args_settings([])))
+
+    response = client.post("/llm/chat", json={"question": "agents", "llm": True})
+
+    assert _messages([response.content]) == [{"kind": "error", "error": NO_RAG_ERROR}]
+
+
+def test_route_needs_the_llm_flag():
+    client = TestClient(create_app(parse_args_settings([])))
+
+    assert client.post("/llm/chat", json={"question": "agents"}).status_code == 422

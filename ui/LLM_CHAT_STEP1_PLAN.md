@@ -29,19 +29,28 @@ Done when: the user can fold and unfold the table.
 
 ## Phase 2 - LLM answer, word by word
 
-1. RAG: `/stream` first sends the found pieces, then the LLM words, then "done".
-   So one call gives both, and the search runs only once.
-   It takes a flag `llm`. When false, it sends only the pieces and "done".
-2. RAG: each message is a small JSON: pieces, a word, done, or an error.
-   Plain text breaks on words with line breaks, and on an answer that says `[DONE]`.
-3. Server: `POST /llm/chat` gets the `llm` flag, and streams instead of one JSON reply.
-   It calls the RAG `/stream` and passes the stream on.
+1. The RAG is not changed. The Hera server uses what it has today:
+   `POST /search` with `no_llm=true` for the pieces, then `GET /stream?q=...` for the words.
+   So the search runs twice. That is accepted for now.
+2. Server: `POST /llm/chat` gets the `llm` flag, and streams instead of one JSON reply.
+   Each message is a small JSON on its own line: pieces, a word, done, or an error.
+   It sends the pieces first. When `llm` is true and pieces were found, it reads the RAG `/stream`
+   (`data: <word>` lines, then `[DONE]` or `[ERROR: ...]`) and sends each word on.
    It always streams, so the client reads every answer the same way.
+3. Known limit: if the LLM writes `[DONE]` as a word, the answer ends there. Words with line breaks are kept.
 4. Client: show the pieces, then the answer as it comes in.
    The pieces table now starts folded.
 5. Client: a "Stop" button that ends the stream.
 
 Done when: the answer shows up word by word under the pieces.
+
+## Phase 2.5 - One RAG call for pieces and words
+
+1. RAG: a new `POST /stream`. It searches once, sends the pieces, then the LLM words, then done.
+   Each message is a small JSON. `GET /stream` stays as it is, for the docs page.
+2. Server: `/llm/chat` calls `POST /stream` instead of `/search` plus `GET /stream`.
+
+Done when: the RAG searches only once per question.
 
 ## Phase 3 - Add the project details
 

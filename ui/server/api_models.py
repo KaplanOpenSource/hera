@@ -13,6 +13,8 @@ class JupyterStartPayload(BaseModel):
 
 class LlmChatPayload(BaseModel):
     question: str
+    # False sends only the found doc pieces, with no LLM answer.
+    llm: bool
 
 
 class RunWorkflowPayload(BaseModel):
