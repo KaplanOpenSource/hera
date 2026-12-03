@@ -207,7 +207,9 @@ class presentation:
                                 landcover.wd.values.flatten()):
             itm_pp = convertCRS([[lon, lat]], inputCRS=WSG84, outputCRS=ITM)[0]
             arrow_x_index, arrow_y_index = itm_pp.x, itm_pp.y
-            arrow_direction = wd
+            # wd is meteorological (where the wind comes from, clockwise from north);
+            # the arrow is drawn downwind, in the mathematical convention.
+            arrow_direction = toMathematicalAngle(wd)
             arrow_dx = np.cos(np.radians(arrow_direction)) * arrow_length
             arrow_dy = np.sin(np.radians(arrow_direction)) * arrow_length
             ax.arrow(arrow_x_index, arrow_y_index, arrow_dx * arrow_length, arrow_dy * arrow_length,
