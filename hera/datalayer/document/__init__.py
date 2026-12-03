@@ -295,7 +295,8 @@ def getDBObject(objectName, connectionName=None):
         dbs = dbObjects[connectionName]
     except KeyError:
         allusers = ",".join([x for x in dbObjects.keys()])
-        raise KeyError(f"user {connectionName} not found. Must be one of: {allusers}")
+        reason = "" if _connections_error is None else f" The connections were not loaded: {_connections_error}"
+        raise KeyError(f"user {connectionName} not found. Must be one of: {allusers}.{reason}") from _connections_error
 
 
     try:
@@ -329,11 +330,12 @@ def parseConnectionString(conStr):
 
 
 _connections_initialized = False
+_connections_error = None
 
 
 def _ensure_connections():
     """Initialize default MongoDB connections on first use. Safe to call multiple times."""
-    global _connections_initialized
+    global _connections_initialized, _connections_error
     if _connections_initialized:
         return
     _connections_initialized = True
@@ -343,8 +345,8 @@ def _ensure_connections():
                 connectionName=user,
                 mongoConfig=getMongoConfigFromJson(connectionName=user),
             )
-    except Exception:
-        # Config file missing or malformed — callers will get a clear error
-        # when they actually attempt a query that requires a live connection.
-        pass
+    except Exception as error:
+        # Config file missing or malformed. Kept, so that getDBObject can say
+        # why there is no connection instead of only that there is none.
+        _connections_error = error
 

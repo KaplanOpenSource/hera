@@ -48,3 +48,22 @@ class TestConnectionsWithTheSameDatabaseName:
             assert hdoc.getDBObject("Metadata", "third")._meta["db_alias"] == "mine"
         finally:
             disconnect("mine")
+
+
+@pytest.mark.unit
+class TestMissingConfigFile:
+    def test_the_reason_the_connections_did_not_load_reaches_the_user(self, monkeypatch):
+        def _noConfig():
+            raise IOError("A default config data file was created. Please fill it and try again.")
+
+        monkeypatch.setattr(hdoc, "dbObjects", {})
+        monkeypatch.setattr(hdoc, "_connections_initialized", False)
+        monkeypatch.setattr(hdoc, "_connections_error", None)
+        monkeypatch.setattr(hdoc, "getDBNamesFromJSON", _noConfig)
+        with pytest.raises(KeyError, match="Please fill it and try again"):
+            hdoc.getDBObject("Measurements")
+
+    def test_an_unknown_connection_name_alone_gets_the_plain_message(self):
+        with pytest.raises(KeyError, match="user noSuchConnection not found") as error:
+            hdoc.getDBObject("Measurements", "noSuchConnection")
+        assert "were not loaded" not in str(error.value)
