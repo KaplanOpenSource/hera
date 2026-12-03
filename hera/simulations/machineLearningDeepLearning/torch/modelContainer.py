@@ -237,7 +237,13 @@ class torchLightingModelContainer(Project):
 
     def only_validate(self,continueTraining=True):
         """
-            Initializes all the object and returns the trainer.
+            Validates the model with the weights of its checkpoint, if it has one.
+
+        Parameters
+        ----------
+        continueTraining : bool
+            Not used; kept so that existing calls keep working.
+
         Returns
         -------
 
@@ -266,17 +272,11 @@ class torchLightingModelContainer(Project):
         trainer = self.getTrainer(max_epochs=1)
 
         ckpt_path_param = dict()
-        ckpt_path = None
 
         if len(self.state_other_models) == 0:
-            if continueTraining:
-                ckpt_path = self.checkpoint_path
-                if not os.path.exists(ckpt_path):
-                    ckpt_path = None
-            elif os.path.exists(self.checkpoint_path):
-                    os.remove(self.checkpoint_path)
-
-            ckpt_path_param['ckpt_path'] = ckpt_path
+            # Validation reads the trained weights; it never removes them.
+            if os.path.exists(self.checkpoint_path):
+                ckpt_path_param['ckpt_path'] = self.checkpoint_path
 
         else:
             # load the weights from another model.
@@ -289,8 +289,8 @@ class torchLightingModelContainer(Project):
                 otherChkpnt = self.machineLearningDeepLearning.getTorchModelContainerByID(otherState['otherModelID']).checkpoint_path
                 self.load_submodule_from_ckpt(component,otherChkpnt,prefix)
 
-        logger.info("Starting to train")
-        trainer.validate(model, dataloaders=validateDatasetLoader)
+        logger.info("Starting to validate")
+        trainer.validate(model, dataloaders=validateDatasetLoader, **ckpt_path_param)
 
     def getStatistics(self):
         if self.modelJSON is None:
