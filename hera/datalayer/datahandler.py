@@ -390,8 +390,10 @@ class DataHandler_netcdf_xarray(object):
     def saveData(resource, fileName,**kwargs):
         """Save an xarray dataset to NetCDF format."""
         flattened_attrs = ConfigurationToJSON(resource.attrs)
-        resource.attrs = {DataHandler_netcdf_xarray.SERIALIZED_ATTRS_KEY:json.dumps(flattened_attrs)}
-        resource.to_netcdf(fileName,**kwargs)
+        # Written from a shallow copy, so the attrs of the caller's object stay as they are.
+        toWrite = resource.copy(deep=False)
+        toWrite.attrs = {DataHandler_netcdf_xarray.SERIALIZED_ATTRS_KEY:json.dumps(flattened_attrs)}
+        toWrite.to_netcdf(fileName,**kwargs)
         return dict()
 
     @staticmethod
