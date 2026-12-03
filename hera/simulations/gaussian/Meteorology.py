@@ -266,7 +266,8 @@ class StandardMeteorolgyConstant_powerLaw:
 
     def getWindVelocity_hotSpot(self, height):
         facfor_dict = dict(A=0.07, B=0.07, C=0.1, D=0.15, E=0.35, F=0.55)
-        u_H = self.u10*(height/(10*ureg.m))**facfor_dict[self.stability]  # The value 10*m in the denominator is the reference height for u10.
+        # The measured wind is the one at refHeight, which is 10 m only when it was given as u10.
+        u_H = self.u_refHeight*(tonumber(height, ureg.m)/tonumber(self.refHeight, ureg.m))**facfor_dict[self.stability]
         # u_H_float = round(u_H.m_as(ureg.m/ureg.s), 2)
         # ret = u_H_float*ureg.m/ureg.s
         return u_H
