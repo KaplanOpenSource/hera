@@ -814,7 +814,18 @@ class ToolkitHome(abstractToolkit):
             # not just a hardcoded list.  The check runs before the path is added
             # so find_spec only sees the current (unmodified) sys.path.
             _existing_spec = importlib.util.find_spec(toolkitName)
-            if _existing_spec is not None:
+            # <path>/<toolkitName>.py or the package <path>/<toolkitName> is the
+            # toolkit itself, loaded earlier in this process, and shadows nothing.
+            _own_locations = {os.path.join(_toolkit_abs, f"{toolkitName}.py"),
+                              os.path.join(_toolkit_abs, toolkitName),
+                              os.path.join(_toolkit_abs, toolkitName, "__init__.py")}
+            _spec_locations = [] if _existing_spec is None else [
+                _existing_spec.origin, *(_existing_spec.submodule_search_locations or [])]
+            _is_this_toolkit = any(
+                location and os.path.abspath(location) in _own_locations
+                for location in _spec_locations
+            )
+            if _existing_spec is not None and not _is_this_toolkit:
                 raise ValueError(
                     f"Dynamic toolkit name '{toolkitName}' would shadow the already-importable "
                     f"module at {_existing_spec.origin!r}. Choose a unique package name."
