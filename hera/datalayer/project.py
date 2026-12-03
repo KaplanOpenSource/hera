@@ -729,6 +729,8 @@ class Project:
         addingDict = dict(documentDict)
         if 'projectName' in addingDict:
             del addingDict['projectName']
+        # A dump holds the id the document had where it came from; here it gets a new one.
+        addingDict.pop('_id', None)
         docType = addingDict['_cls'].split(".")[1]
         del addingDict['_cls']
 
