@@ -304,6 +304,21 @@ class TestOtherWindProfiles:
         expected = 5.0 * (100.0 / 10.0) ** exponent
         assert computed.to(ureg.m / ureg.s).magnitude == pytest.approx(expected)
 
+    def test_hot_spot_returns_the_measured_wind_at_its_own_reference_height(self, factory):
+        meteorology = factory.getMeteorologyFromURefHeight(
+            u=5 * ureg.m / ureg.s, inversion=1000 * ureg.m, refHeight=20 * ureg.m
+        )
+        assert meteorology.getWindVelocity_hotSpot(20 * ureg.m).to(
+            ureg.m / ureg.s
+        ).magnitude == pytest.approx(5.0)
+
+    def test_hot_spot_scales_from_the_reference_height(self, factory):
+        meteorology = factory.getMeteorologyFromURefHeight(
+            u=5 * ureg.m / ureg.s, inversion=1000 * ureg.m, refHeight=20 * ureg.m, stability="D"
+        )
+        computed = meteorology.getWindVelocity_hotSpot(100 * ureg.m)
+        assert computed.to(ureg.m / ureg.s).magnitude == pytest.approx(5.0 * (100.0 / 20.0) ** 0.15)
+
     def test_hot_spot_returns_u10_at_ten_metres(self, meteorology):
         assert meteorology.getWindVelocity_hotSpot(10 * ureg.m).to(
             ureg.m / ureg.s
