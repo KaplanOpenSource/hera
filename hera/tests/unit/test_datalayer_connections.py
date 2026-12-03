@@ -67,3 +67,15 @@ class TestMissingConfigFile:
         with pytest.raises(KeyError, match="user noSuchConnection not found") as error:
             hdoc.getDBObject("Measurements", "noSuchConnection")
         assert "were not loaded" not in str(error.value)
+
+
+@pytest.mark.unit
+class TestProjectOnANamedConnection:
+    def test_getMetadata_reads_the_connection_of_the_project(self, twoServers, unit_files_directory):
+        from hera import Project
+
+        project = Project(projectName="ON_SECOND", connectionName="second",
+                          filesDirectory=str(unit_files_directory))
+        project.addMeasurementsDocument(resource="r", dataFormat="string", type="t",
+                                        desc={"station": "A"})
+        assert "A" in list(project.getMetadata()["station"])
