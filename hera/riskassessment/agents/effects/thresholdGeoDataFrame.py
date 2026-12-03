@@ -77,7 +77,7 @@ class thresholdGeoDataFrame(geopandas.GeoDataFrame):
 		if isinstance(meteorological_angle,collections.abc.Iterable):
 			retList = []
 			for metangle in meteorological_angle:
-				projectedValue = self._project(demographic=demographic,loc=loc,meteorological_angle=metangle,geometry=geometry,projectName=projectName)
+				projectedValue = self._project(demographic=demographic,loc=loc,meteorological_angle=metangle,geometry=geometry,population=population,projectName=projectName)
 				if projectedValue is None:
 					continue
 				projectedValue["meteorological_angle"] 		= metangle
@@ -89,7 +89,7 @@ class thresholdGeoDataFrame(geopandas.GeoDataFrame):
 		elif isinstance(mathematical_angle,collections.abc.Iterable):
 			retList = []
 			for mathangle in mathematical_angle:
-				projectedValue=self._project(demographic=demographic,loc=loc,mathematical_angle=mathangle,geometry=geometry,projectName=projectName)
+				projectedValue=self._project(demographic=demographic,loc=loc,mathematical_angle=mathangle,geometry=geometry,population=population,projectName=projectName)
 				if projectedValue is None:
 					continue
 				projectedValue["meteorological_angle"] 		= toMeteorologicalAngle(mathangle)
