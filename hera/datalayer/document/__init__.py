@@ -208,7 +208,7 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
 
     saves DB objects for the user in a DBdict:
 
-        - connection: the connection to the db. has the alias [dbname]-alias
+        - connection: the connection to the db. has the alias [connectionName]-alias
                       or the given alias name.
 
         - Metadata: the meta data object that holds all the documets.
@@ -227,7 +227,7 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
     alias: str
             The name of the connection.
             Used to prevent two connections with the same name.
-            if None, use the user name.
+            if None, use [connectionName]-alias.
 
     Returns
     -------
@@ -239,11 +239,12 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
         mongoConfig = parseConnectionString(mongoConfig)
 
 
+    # One alias per connection name. Deriving it from the database name made two
+    # connections to the same database name on different servers share one alias.
+    alias = f"{connectionName}-alias" if alias is None else alias
     con = connectToDatabase(mongoConfig=mongoConfig,alias=alias)
 
-    dbName = mongoConfig['dbName']
-
-    new_Metadata = type('Metadata', (DynamicDocument, MetadataFrame), {'meta': {'db_alias': '%s-alias' % dbName,
+    new_Metadata = type('Metadata', (DynamicDocument, MetadataFrame), {'meta': {'db_alias': alias,
                                                                                 'allow_inheritance': True,
                                                                                 'auto_create_indexes': True,
                                                                                 'indexes': ['projectName']
