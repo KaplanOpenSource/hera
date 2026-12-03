@@ -34,6 +34,7 @@ passing characterisation of what actually happens):
     tries to write a DataFrame object to a text file (TypeError).
 """
 import json
+import subprocess
 import sys
 import types
 from argparse import Namespace
@@ -41,6 +42,7 @@ from argparse import Namespace
 import pandas
 import pytest
 
+from hera.simulations.hermesWorkflowToolkit import hermesWorkflowToolkit
 from hera.simulations.CLI import (
     WorkflowsGroup_list,
     batch_delete_workflows,
@@ -125,6 +127,8 @@ class _FakeWorkflowToolkit:
     """Records every call the CLI makes, and returns canned answers."""
 
     DESC_GROUPNAME = "groupName"
+    DESC_WORKFLOWNAME = "workflowName"
+    getWorkflowCaseDirectory = hermesWorkflowToolkit.getWorkflowCaseDirectory
 
     def __init__(self, documents=(), hermesWorkflow=None, localWorkflow=None,
                  comparison=None, workflows=()):
@@ -449,20 +453,33 @@ class TestWorkflowDelete:
         assert json.loads((in_tmp_cwd / "wf_0.json").read_text()) == {"workflow": {"nodes": {}}}
         assert document.deleted is True
 
-    def test_a_helper_script_with_one_rmtree_per_removed_resource_is_written(
+    def test_a_helper_script_with_one_rmtree_per_removed_case_is_written(
         self, install_toolkit, in_tmp_cwd
     ):
         toolkit = _FakeWorkflowToolkit(
-            documents=[_FakeDocument("wf_0", resource="/data/wf_0"),
-                       _FakeDocument("wf_1", resource="/data/wf_1")]
+            documents=[_FakeDocument("wf_0", resource="/data/wf_0.json"),
+                       _FakeDocument("wf_1", resource="/data/wf_1.json")]
         )
         install_toolkit(toolkit)
         workflow_delete(_deleteArgs(workflows=["wf_0", "wf_1"]))
         script = (in_tmp_cwd / "completeDelete.py").read_text()
         assert script.splitlines() == [
-            "shutil.rmtree('/data/wf_0')",
-            "shutil.rmtree('/data/wf_1')",
+            "import shutil",
+            "shutil.rmtree('/data/wf_0', ignore_errors=True)",
+            "shutil.rmtree('/data/wf_1', ignore_errors=True)",
         ]
+
+    def test_running_the_helper_script_removes_the_case_directory(
+        self, install_toolkit, in_tmp_cwd
+    ):
+        """The path is one a quote would have broken out of the old script."""
+        caseDirectory = in_tmp_cwd / "it's" / "wf_0"
+        (caseDirectory / "system").mkdir(parents=True)
+        document = _FakeDocument("wf_0", resource=str(in_tmp_cwd / "it's" / "wf_0.json"))
+        install_toolkit(_FakeWorkflowToolkit(documents=[document]))
+        workflow_delete(_deleteArgs())
+        subprocess.run([sys.executable, "completeDelete.py"], check=True)
+        assert not caseDirectory.exists()
 
     def test_a_workflow_whose_export_was_skipped_is_absent_from_the_helper_script(
         self, install_toolkit, in_tmp_cwd
@@ -471,7 +488,7 @@ class TestWorkflowDelete:
         toolkit = _FakeWorkflowToolkit(documents=[_FakeDocument("wf_0")])
         install_toolkit(toolkit)
         workflow_delete(_deleteArgs(Export=True))
-        assert (in_tmp_cwd / "completeDelete.py").read_text() == ""
+        assert (in_tmp_cwd / "completeDelete.py").read_text() == "import shutil"
 
     @pytest.mark.xfail(
         strict=True,
