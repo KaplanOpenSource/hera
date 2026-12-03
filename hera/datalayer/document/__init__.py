@@ -107,7 +107,8 @@ def removeConnection(connectionName):
     else:
         raise FileNotFoundError(f"{configFile} does not exis. Create it first by importing hera and filling up connection names")
 
-    deletedConnection = mongoConfig[connectionName]
+    # The password stays out of the log and the terminal.
+    deletedConnection = {key: value for key, value in mongoConfig[connectionName].items() if key != "password"}
     del mongoConfig[connectionName]
     logger.info(f"Removing the connection {connectionName}: {deletedConnection}")
 
