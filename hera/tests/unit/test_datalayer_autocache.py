@@ -36,12 +36,26 @@ class TestSerializationHelpers:
 
 @pytest.mark.unit
 class TestGetFullFuncName:
-    def test_plain_function_uses_qualname(self):
+    def test_plain_function_uses_module_and_qualname(self):
         def foo(x):
             pass
 
         cd = autocache.cacheDecorators(func=foo, dataFormat=None)
-        assert cd._get_full_func_name(foo) == foo.__qualname__
+        assert cd._get_full_func_name(foo) == f"{__name__}.{foo.__qualname__}"
+
+    def test_same_named_functions_of_two_modules_get_different_names(self):
+        namespaceA, namespaceB = {"__name__": "moduleA"}, {"__name__": "moduleB"}
+        exec("def compute(x):\n    return x", namespaceA)
+        exec("def compute(x):\n    return x", namespaceB)
+        cd = autocache.cacheDecorators(func=namespaceA["compute"], dataFormat=None)
+        assert (cd._get_full_func_name(namespaceA["compute"])
+                != cd._get_full_func_name(namespaceB["compute"]))
+
+    def test_a_function_of_the_main_script_keeps_its_bare_qualname(self):
+        namespace = {"__name__": "__main__"}
+        exec("def compute(x):\n    return x", namespace)
+        cd = autocache.cacheDecorators(func=namespace["compute"], dataFormat=None)
+        assert cd._get_full_func_name(namespace["compute"]) == "compute"
 
     def test_bound_method_includes_class_and_module(self):
         class C:
@@ -96,6 +110,38 @@ class TestCacheFunctionDecorator:
         autocache.clearFunctionCache(functionName=None, projectName="CACHE_TEST_3")
         compute(5)
         assert calls == [5, 5]
+
+    @staticmethod
+    def _moduleLevelFunction(moduleName, functionName, calls, projectName):
+        """A cached function as a module called `moduleName` would define it."""
+        namespace = {"__name__": moduleName, "calls": calls}
+        exec(f"def {functionName}(x):\n    calls.append(x)\n    return x * 2", namespace)
+        return autocache.cacheFunction(projectName=projectName)(namespace[functionName])
+
+    @pytest.mark.parametrize("nameGiven", ["compute", "pkg.moduleA.compute"])
+    def test_a_function_is_cleared_by_its_name_with_or_without_the_module(self, nameGiven):
+        calls = []
+        compute = self._moduleLevelFunction("pkg.moduleA", "compute", calls, "CACHE_TEST_5")
+        compute(5)
+        autocache.clearFunctionCache(nameGiven, projectName="CACHE_TEST_5")
+        compute(5)
+        assert calls == [5, 5]
+
+    def test_clearing_by_name_leaves_a_function_whose_name_only_ends_the_same(self):
+        calls = []
+        recompute = self._moduleLevelFunction("pkg.moduleA", "recompute", calls, "CACHE_TEST_6")
+        recompute(5)
+        autocache.clearFunctionCache("compute", projectName="CACHE_TEST_6")
+        recompute(5)
+        assert calls == [5]
+
+    def test_same_named_functions_of_two_modules_do_not_share_a_result(self):
+        callsA, callsB = [], []
+        computeA = self._moduleLevelFunction("pkg.moduleA", "compute", callsA, "CACHE_TEST_7")
+        computeB = self._moduleLevelFunction("pkg.moduleB", "compute", callsB, "CACHE_TEST_7")
+        computeA(5)
+        computeB(5)
+        assert (callsA, callsB) == ([5], [5])
 
     def test_clear_all_functions_cache_delegates_to_clear_function_cache(self):
         calls = []

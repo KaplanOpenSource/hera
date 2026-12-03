@@ -18,7 +18,7 @@ import os
 import pathlib
 
 UNIT_DB_NAME = "heraUnitTest"
-UNIT_DB_ALIAS = f"{UNIT_DB_NAME}-alias"
+UNIT_DB_ALIAS = f"{getpass.getuser()}-alias"
 
 _UNIT_MONGO_CONFIG = dict(
     dbIP="127.0.0.1",

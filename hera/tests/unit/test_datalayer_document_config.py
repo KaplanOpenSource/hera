@@ -61,6 +61,21 @@ class TestRemoveConnection:
         removeConnection("first")
         assert set(json.loads(config_path.read_text())) == {"second"}
 
+    def test_the_password_is_neither_printed_nor_logged(self, config_path, capsys, caplog):
+        addOrUpdateDatabase("myconn", "u", "s3cretValue", "1.2.3.4", "mydb")
+        capsys.readouterr()
+        caplog.clear()
+        with caplog.at_level("DEBUG"):
+            removeConnection("myconn")
+        assert "s3cretValue" not in capsys.readouterr().out
+        assert "s3cretValue" not in caplog.text
+
+    def test_the_rest_of_the_removed_connection_is_still_shown(self, config_path, capsys):
+        addOrUpdateDatabase("myconn", "u", "p", "1.2.3.4", "mydb")
+        capsys.readouterr()
+        removeConnection("myconn")
+        assert "1.2.3.4" in capsys.readouterr().out
+
     def test_a_missing_config_file_raises(self, tmp_path, monkeypatch):
         monkeypatch.setenv("HOME", str(tmp_path))
         with pytest.raises(FileNotFoundError):
