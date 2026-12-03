@@ -95,7 +95,7 @@ def workflow_delete(arguments):
     wftk = toolkitHome.getToolkit(toolkitName=toolkitHome.SIMULATIONS_WORKFLOWS, projectName=arguments.projectName)
 
     simulationList = wftk.getWorkflowListDocumentFromDB(list(arguments.workflows))
-    completeRemove = []
+    completeRemove = ["import shutil"]
     for sim in simulationList:
         shouldRemove = True
         logger.info(f" Deleting the workflow: {sim['desc']['workflowName']}")
@@ -112,8 +112,8 @@ def workflow_delete(arguments):
                 shouldRemove = False
 
         if shouldRemove:
-            res = sim.resource
-            completeRemove.append(f"shutil.rmtree('{res}')")
+            caseDirectory = wftk.getWorkflowCaseDirectory(sim)
+            completeRemove.append(f"shutil.rmtree({caseDirectory!r}, ignore_errors=True)")
             logger.debug("... remove from DB")
             sim.delete()
 

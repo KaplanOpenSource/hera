@@ -123,8 +123,7 @@ class OFToolkit(hermesWorkflowToolkit):
         docList = self.getWorkflowListDocumentFromDB(nameOrWorkflowFileOrJSONOrResource)
         for doc in docList:
             logger.info(f"Executing {doc.desc['workflowName']}")
-            os.chdir(doc.resource)
-            subprocess.run(["./Allrun"], check=True)
+            subprocess.run(["./Allrun"], check=True, cwd=self.getWorkflowCaseDirectory(doc))
 
     def prepareSlurmWorkflowExecution(self,baseConfiguration,
                               jsonVariations,
@@ -265,7 +264,7 @@ hera-workflows sync --force "$dir"; hera-workflows buildExecute "$dir"
         else:
             doc = docList[0]
 
-        return self.getMesh(doc.getData())
+        return self.getMesh(self.getWorkflowCaseDirectory(doc), readParallel=readParallel, time=time)
 
     def getMesh(self, caseDirectory, readParallel=True, time=0):
         """
@@ -368,7 +367,7 @@ hera-workflows sync --force "$dir"; hera-workflows buildExecute "$dir"
         else:
             doc = docList[0]
 
-        return self.getMeshExtent(doc.getData())
+        return self.getMeshExtent(self.getWorkflowCaseDirectory(doc))
 
     def read_points_file(self,path):
         """Parse an OpenFOAM points file and return coordinates as a numpy array."""
@@ -996,7 +995,7 @@ hera-workflows sync --force "$dir"; hera-workflows buildExecute "$dir"
                 logger.error(err)
                 raise ValueError(err)
         else:
-            casePathList = [(x.desc['workflowName'],x.getData()) for x in docList]
+            casePathList = [(x.desc['workflowName'],self.getWorkflowCaseDirectory(x)) for x in docList]
 
         ret = dict()
         for name,case in casePathList:

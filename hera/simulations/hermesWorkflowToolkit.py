@@ -949,6 +949,28 @@ class hermesWorkflowToolkit(abstractToolkit):
 
         return ret
 
+    def getWorkflowCaseDirectory(self, doc):
+        """
+            The directory in which the workflow of the document builds and runs its case.
+
+            The resource of a workflow document is its JSON file, and the case is the
+            directory named after the workflow next to it. Documents written before the
+            resource became the JSON file hold the case directory itself.
+
+        Parameters
+        ----------
+        doc : Simulations document
+            A saved-workflow document.
+
+        Returns
+        -------
+            str
+        """
+        resource = doc.resource
+        if not resource.endswith(".json"):
+            return resource
+        return os.path.join(os.path.dirname(resource), doc.desc[self.DESC_WORKFLOWNAME])
+
     def deleteWorkflowInGroup(self,workflowGroup,deepDelete=False,resetCounter=True, exclude=[]):
         """
             Deletes all the workflows in the group.
@@ -971,8 +993,12 @@ class hermesWorkflowToolkit(abstractToolkit):
         for doc in simulationList:
             if doc['desc']['workflowName'] in exclude:
                 continue
-            if os.path.exists(doc.resource) and deepDelete:
-                shutil.rmtree(doc.resource)
+            if deepDelete:
+                caseDirectory = self.getWorkflowCaseDirectory(doc)
+                if os.path.isdir(caseDirectory):
+                    shutil.rmtree(caseDirectory)
+                if os.path.isfile(doc.resource):
+                    os.remove(doc.resource)
 
             doc.delete()
 
