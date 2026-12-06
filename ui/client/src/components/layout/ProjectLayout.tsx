@@ -24,10 +24,12 @@ export const ProjectLayout = ({
   project,
   treeCollapsed,
   resetSignal,
+  chatSignal,
 }: {
   project: ProjectObj,
   treeCollapsed: boolean,
   resetSignal: number,
+  chatSignal: number,
 }) => {
   useFlexlayoutTheme();
   const dark = useTheme().palette.mode === 'dark';
@@ -51,6 +53,12 @@ export const ProjectLayout = ({
     if (resetSignal === 0) return;
     setLayout(layout.resetKeepingDetails(!treeCollapsed, activeShowItemId));
   }, [resetSignal]);
+
+  // The chat button in the header opens the chat tab, or selects it.
+  useEffect(() => {
+    if (chatSignal === 0) return;
+    layout.openOrFocusChatTab();
+  }, [chatSignal, layout]);
 
   useEffect(() => {
     layout.setTreeVisible(!treeCollapsed);

@@ -19,6 +19,7 @@ def test_every_router_is_included():
         "/start_workflow",
         "/workflow_status/{token}",
         "/jupyter/ensure",
+        "/llm/status",
         "/node-catalog",
         "/node-params/validate",
         "/file/{file_path}",

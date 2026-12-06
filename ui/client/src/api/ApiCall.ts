@@ -1,5 +1,6 @@
 import { BASEURL } from '../shared/baseurl';
 import { WARMING_UP } from '../shared/constants';
+import { JsonLinesSplitter } from './JsonLinesSplitter';
 import { Reporter, Ticket } from './Reporter';
 
 const SHORT_ERROR_MAX = 120;
@@ -17,6 +18,7 @@ export type QueryParams = { [key: string]: string };
 enum AnswerKind {
   Json = 'application/json',
   Bytes = 'application/octet-stream',
+  JsonLines = 'application/x-ndjson',
 }
 
 const shorten = (text: string) => {
@@ -102,6 +104,77 @@ export class ApiCall {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+    }, options);
+  }
+
+  // A POST whose answer is raw bytes, not JSON.
+  protected async postBytes(path: string, body: object, options: CallOptions): Promise<ArrayBuffer | null> {
+    return await this.call(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }, options, AnswerKind.Bytes);
+  }
+
+  // A POST whose answer is JSON lines, each given to onMessage as it arrives. False when the call failed; a stop is not.
+  protected async postJsonLines(
+    path: string,
+    body: object,
+    onMessage: (message: any) => void,
+    signal: AbortSignal,
+    options: CallOptions,
+  ): Promise<boolean> {
+    try {
+      const response = await fetch(`${BASEURL}${path}`, {
+        cache: 'no-store',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      });
+      const contentType = response.headers.get('content-type');
+      if (!response.ok && contentType?.includes(AnswerKind.Json)) {
+        const answer = await response.json();
+        this.report(options, String(answer?.detail ?? answer?.error ?? response.status));
+        return false;
+      }
+      if (!response.ok || !response.body || !contentType?.includes(AnswerKind.JsonLines)) {
+        this.report(options, `${response.status} ${contentType}`);
+        return false;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      const splitter = new JsonLinesSplitter();
+      let read = await reader.read();
+      while (!read.done) {
+        for (const message of splitter.push(decoder.decode(read.value, { stream: true }))) {
+          onMessage(message);
+        }
+        read = await reader.read();
+      }
+      for (const message of splitter.push(decoder.decode())) {
+        onMessage(message);
+      }
+      for (const message of splitter.end()) {
+        onMessage(message);
+      }
+      return true;
+    } catch (e: any) {
+      // Stop aborts the fetch on purpose; anything else is reported like any failed call.
+      if (signal.aborted) {
+        return true;
+      }
+      this.report(options, `stream error: ${e?.message ?? e}`);
+      return false;
+    }
+  }
+
+  // A POST of raw bytes, such as a file, whose answer is JSON; params go in the URL query.
+  protected async postBytesForJson(path: string, params: QueryParams, bytes: ArrayBuffer, options: CallOptions): Promise<any | null> {
+    return await this.call(this.withQuery(path, params), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: bytes,
     }, options);
   }
 }

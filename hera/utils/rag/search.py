@@ -56,12 +56,23 @@ def retrieve(
         conditions.append(FieldCondition(key="chunk_type", match=MatchValue(value=chunk_type)))
     f = Filter(must=conditions) if conditions else None
 
-    hits = _qdrant().search(
-        settings.qdrant_collection,
-        query_vector=q_vec,
-        limit=k * 3 if source_prefix else k,
-        query_filter=f,
-    )
+    client = _qdrant()
+    limit = k * 3 if source_prefix else k
+    # qdrant-client 1.10 added query_points; later versions removed search.
+    if hasattr(client, "query_points"):
+        hits = client.query_points(
+            settings.qdrant_collection,
+            query=q_vec,
+            limit=limit,
+            query_filter=f,
+        ).points
+    else:
+        hits = client.search(
+            settings.qdrant_collection,
+            query_vector=q_vec,
+            limit=limit,
+            query_filter=f,
+        )
 
     results = []
     select = _cass().prepare(

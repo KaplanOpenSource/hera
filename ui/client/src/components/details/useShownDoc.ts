@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { documentApi } from '../../api/api';
+import { detectNotebooks } from '../../io/detectNotebooks';
 import { DocumentObj } from '../../objects/ProjectObj';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { ProjectDocument, WorkflowDesc } from '../../shared/types';
@@ -32,11 +33,16 @@ export const useShownDoc = (doc: DocumentObj) => {
     if (!editedDoc) {
       return;
     }
+    const folderChanged = doc.isConfig && editedDoc.desc.filesDirectory !== doc.data.desc.filesDirectory;
     const saved = await documentApi.update(editedDoc);
     if (saved) {
       useProjectStore.getState().setCurrentProject(saved.project);
       // Dropped only now, so the view never falls back to the pre-save document.
       setEditedDoc(doc.docid, null);
+      if (folderChanged) {
+        // Not awaited, so the save ends before the scan does.
+        detectNotebooks(saved.project);
+      }
     }
   };
 

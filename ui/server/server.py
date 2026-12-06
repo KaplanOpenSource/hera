@@ -13,8 +13,8 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from args_settings import ArgsSettings, parse_args_settings, set_args_settings
-from dependencies import warmup
-from routers import (cors_info, documents, files, geoshapes, health, hgt, jupyter, nodes,
+from dependencies import llm_download, warmup
+from routers import (cors_info, documents, files, geoshapes, health, hgt, jupyter, llm, nodes,
                      projects, repositories, startup, workflow)
 from server_address import find_available_port, print_ui_urls
 
@@ -23,6 +23,7 @@ from server_address import find_available_port, print_ui_urls
 async def lifespan(app: FastAPI):
     # Server is up and /init answers (ready=false) before warming begins.
     warmup.start()
+    llm_download.start()
     yield
 
 
@@ -65,6 +66,7 @@ def create_app(settings: ArgsSettings) -> FastAPI:
     app.include_router(startup.router)
     app.include_router(workflow.router)
     app.include_router(jupyter.router)
+    app.include_router(llm.router)
     app.include_router(nodes.router)
     app.include_router(geoshapes.router)
     app.include_router(hgt.router)

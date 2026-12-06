@@ -3,6 +3,12 @@ import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testi
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
 
+const mockPushInfo = vi.fn();
+vi.mock('../src/io/snackbar', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/io/snackbar')>()),
+  pushInfo: (...args: any[]) => mockPushInfo(...args),
+}));
+
 import { mockApiCall } from './helpers/mockApiCall';
 
 let mockPostJson: ReturnType<typeof vi.fn>;
@@ -141,6 +147,10 @@ describe('ProjectActionsButton', () => {
     expect(screen.getByText('Actions')).toBeTruthy();
     expect(screen.getByRole('button', { name: /add document/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /delete selected/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toBeTruthy();
+    // Project actions live in the header menu now.
+    expect(screen.queryByRole('button', { name: /export project/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull();
   });
 
   it('clears the selection after a successful bulk delete', async () => {
@@ -157,5 +167,28 @@ describe('ProjectActionsButton', () => {
     await waitFor(() => {
       expect(onSelectDocument).toHaveBeenCalledWith(undefined);
     });
+  });
+
+  it('detects notebooks in the files folder', async () => {
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] }, addedNotebooks: 0 });
+    render(<ProjectActionsButton />);
+
+    await openActions();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /detect notebooks/i }));
+    });
+
+    expect(mockPostJson.mock.calls[0][0]).toBe('/project/detectNotebooks');
+    expect(mockPostJson.mock.calls[0][1]).toEqual({ projectName: 'TestProject', filesDirectory: '/tmp/testproject' });
+    expect(mockPushInfo).toHaveBeenCalledWith('No new notebooks found');
+  });
+
+  it('disables Detect notebooks when the project has no files folder', async () => {
+    useProjectStore.setState({ currProject: { name: 'TestProject', documents: [doc('doc1')] } });
+    render(<ProjectActionsButton />);
+
+    await openActions();
+
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toHaveProperty('disabled', true);
   });
 });
