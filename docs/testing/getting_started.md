@@ -138,7 +138,7 @@ verifies its SHA-256.
 
 The toolkit, datalayer and repository tests require a running MongoDB instance reachable through
 `~/.pyhera/config.json` (see [MongoDB setup](../user_guide/installation.md#step-5-mongodb-setup)).
-Locally, `make mongo-up` starts a `mongo:5.0` container on `127.0.0.1:27017`.
+Locally, `make mongo-up` starts a `mongo:9.0` container on `127.0.0.1:27017`.
 
 The session-scoped project fixture loads data into MongoDB at startup and purges it on teardown.
 `test_datalayer.py` and `test_experiment.py` probe MongoDB at import time and skip their DB tests when it is unreachable.
