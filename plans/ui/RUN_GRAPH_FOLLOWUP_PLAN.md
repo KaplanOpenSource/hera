@@ -1,6 +1,6 @@
 # Run graph follow-up plan (#1114)
 
-One small change on top of `ui/RUN_GRAPH_PLAN.md`.
+One small change on top of `plans/ui/RUN_GRAPH_PLAN.md`.
 
 ## A Restore button for a past run's graph
 
@@ -12,7 +12,7 @@ Size: small.
   stay as today. `parameters` gets rebuilt from the workflow by the normal save step.
 - It is not saved yet. The user sees the graph, then saves with "Update Document" as usual.
 - If the shown doc has unsaved edits, Restore throws them away. Advised: ask first in that case.
-- Note: `ui/RUN_GRAPH_PLAN.md` said restore comes later. This plan is that later.
+- Note: `plans/ui/RUN_GRAPH_PLAN.md` said restore comes later. This plan is that later.
 - Tests: Restore puts the old workflow in the shown doc and leaves read-only mode.
 
 ## Where the code is

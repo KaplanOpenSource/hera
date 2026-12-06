@@ -237,6 +237,13 @@ mkdocs gh-deploy --force
 
 ---
 
+## Plans
+
+Design and work plans live in [plans/](plans/). The folders inside it match the repo:
+a plan about `ui/client` is in `plans/ui/client`. Add new plans there too.
+
+---
+
 ## Hera UI
 Refer to [ui/README.md](https://github.com/KaplanOpenSource/hera/blob/master/ui/README.md)
 

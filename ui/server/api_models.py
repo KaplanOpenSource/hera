@@ -11,6 +11,12 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
+class LlmChatPayload(BaseModel):
+    question: str
+    # False sends only the found doc pieces, with no LLM answer.
+    llm: bool
+
+
 class RunWorkflowPayload(BaseModel):
     projectName: str
     # The whole workflow document (desc.workflow, desc.workflowName, resource, ...).
@@ -81,6 +87,10 @@ class DeleteProjectPayload(BaseModel):
     projectName: str
     # Also remove the files under the project's own files directory.
     deleteFiles: bool = False
+
+
+class ExportProjectPayload(BaseModel):
+    projectName: str
 
 
 class DetectNotebooksPayload(BaseModel):

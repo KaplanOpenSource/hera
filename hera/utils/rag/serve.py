@@ -9,6 +9,7 @@ Start with:
     python -m hera.utils.rag.serve
 """
 from __future__ import annotations
+import json
 import threading
 import time
 from pathlib import Path
@@ -21,6 +22,7 @@ from pydantic import BaseModel
 
 from .config import settings
 from .search import RAGSearch, retrieve
+from .search import _build_prompt, _ollama_generate
 from .indexer import build_index, update_file, delete_file, SUPPORTED_EXTENSIONS
 
 app = FastAPI(
@@ -51,6 +53,13 @@ class SearchRequest(BaseModel):
     query: str
     top_k: int = settings.top_k
     no_llm: bool = False
+    chunk_type: Optional[str] = None
+
+class ChatRequest(BaseModel):
+    """Request body for the /chat POST endpoint."""
+    query: str
+    llm: bool
+    top_k: int = settings.top_k
     chunk_type: Optional[str] = None
 
 class DeleteRequest(BaseModel):
@@ -113,6 +122,24 @@ def search_stream(q: str = Query(...), k: int = Query(settings.top_k), chunk_typ
         except Exception as e:
             yield f"data: [ERROR: {e}]\n\n"
     return StreamingResponse(_gen(), media_type="text/event-stream")
+
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+    """Searches once, then streams JSON lines: the pieces, the LLM tokens (if llm), then done."""
+    def _gen():
+        try:
+            chunks = retrieve(req.query, top_k=req.top_k, chunk_type=req.chunk_type)
+            pieces = [{k: v for k, v in c.items() if k != "text"} | {"excerpt": c["text"][:300]} for c in chunks]
+            yield json.dumps({"kind": "pieces", "chunks": pieces}) + "\n"
+            if req.llm and chunks:
+                for token in _ollama_generate(_build_prompt(req.query, chunks), stream=True):
+                    yield json.dumps({"kind": "token", "text": token}) + "\n"
+            yield json.dumps({"kind": "done"}) + "\n"
+        except Exception as e:
+            # The status is already sent, so the error goes in the stream.
+            yield json.dumps({"kind": "error", "error": str(e)}) + "\n"
+    return StreamingResponse(_gen(), media_type="application/x-ndjson")
 
 
 @app.delete("/source")
