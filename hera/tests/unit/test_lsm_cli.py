@@ -48,6 +48,7 @@ import json
 import logging as stdlib_logging
 import os
 from argparse import Namespace
+from types import SimpleNamespace
 
 import pytest
 
@@ -106,6 +107,7 @@ class FakeTemplate:
         self.version = version
         self.dirPath = dirPath
         self.modelFolder = modelFolder
+        self._document = SimpleNamespace(resource=dirPath)
 
 
 class FakeLSMToolkit:
@@ -191,6 +193,11 @@ def codeDir(tmp_path):
     (root / "LSM" / "tozaot" / "Meteorology").mkdir(parents=True)
     (root / "LSM" / "a.out").write_text("#!/bin/false\n")
     return root
+
+
+def _templateDir(codeDir):
+    """A template resource whose ../../code is codeDir (setup_template's layout)."""
+    return str(codeDir.parent / "repository" / "LSM")
 
 
 def _setupArguments(codeDir, templateName="LSM-v1", templateVersion="1",
@@ -585,7 +592,7 @@ class TestSetupTemplateHappyPath:
                 FakeLSMToolkit(
                     byName={
                         templateName: FakeTemplate(
-                            templateName, "1", "/dir", str(modelFolder)
+                            templateName, "1", _templateDir(codeDir), str(modelFolder)
                         )
                     }
                 )
@@ -605,7 +612,7 @@ class TestSetupTemplateHappyPath:
         run()
         link = modelFolder / "a.out"
         assert link.is_symlink()
-        assert os.readlink(link) == str(codeDir / "LSM" / "a.out")
+        assert os.path.normpath(os.readlink(link)) == str(codeDir / "LSM" / "a.out")
 
     def test_the_meteorology_directory_is_symlinked_from_the_code_directory(
         self, run, modelFolder, codeDir
@@ -613,7 +620,7 @@ class TestSetupTemplateHappyPath:
         run()
         link = modelFolder / "tozaot" / "Meteorology"
         assert link.is_symlink()
-        assert os.readlink(link) == str(codeDir / "LSM" / "tozaot" / "Meteorology")
+        assert os.path.normpath(os.readlink(link)) == str(codeDir / "LSM" / "tozaot" / "Meteorology")
 
     def test_the_code_subdirectory_is_the_template_name_before_the_first_dash(
         self, wiring, codeDir, modelFolder
@@ -623,13 +630,13 @@ class TestSetupTemplateHappyPath:
             FakeLSMToolkit(
                 byName={
                     "LSM-v4-general": FakeTemplate(
-                        "LSM-v4-general", "4", "/dir", str(modelFolder)
+                        "LSM-v4-general", "4", _templateDir(codeDir), str(modelFolder)
                     )
                 }
             )
         )
         CLI.setup_template(_setupArguments(codeDir, templateName="LSM-v4-general"))
-        assert os.readlink(modelFolder / "a.out") == str(codeDir / "LSM" / "a.out")
+        assert os.path.normpath(os.readlink(modelFolder / "a.out")) == str(codeDir / "LSM" / "a.out")
 
     def test_the_links_resolve_to_the_real_files(self, run, modelFolder):
         run()
@@ -660,13 +667,13 @@ class TestSetupTemplateGuardsAreDead:
     """Both symlink destinations are os.unlink'ed before the guards run."""
 
     @pytest.fixture()
-    def install(self, wiring, modelFolder):
+    def install(self, wiring, codeDir, modelFolder):
         def _install(templateName="LSM-v1"):
             wiring.install(
                 FakeLSMToolkit(
                     byName={
                         templateName: FakeTemplate(
-                            templateName, "1", "/dir", str(modelFolder)
+                            templateName, "1", _templateDir(codeDir), str(modelFolder)
                         )
                     }
                 )
@@ -709,7 +716,7 @@ class TestSetupTemplateGuardsAreDead:
 
         CLI.setup_template(_setupArguments(codeDir))
 
-        assert os.readlink(modelFolder / "a.out") == str(codeDir / "LSM" / "a.out")
+        assert os.path.normpath(os.readlink(modelFolder / "a.out")) == str(codeDir / "LSM" / "a.out")
         assert "pointing to a different file" not in " ".join(
             wiring.logger.messages()
         )
@@ -754,30 +761,14 @@ class TestSetupTemplateGuardsAreDead:
 @pytest.mark.unit
 class TestSetupTemplateLogsErrorsOnSuccess:
     @pytest.fixture()
-    def install(self, wiring, modelFolder):
+    def install(self, wiring, codeDir, modelFolder):
         wiring.install(
             FakeLSMToolkit(
-                byName={"LSM-v1": FakeTemplate("LSM-v1", "1", "/dir", str(modelFolder))}
+                byName={"LSM-v1": FakeTemplate("LSM-v1", "1", _templateDir(codeDir), str(modelFolder))}
             )
         )
         return wiring
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="B270: the first-ever setup of a template necessarily has "
-               "no tozaot/Meteorology link and no a.out to unlink, yet both "
-               "FileNotFoundError handlers call logger.error('file ... not "
-               "found'). A completely successful run reports two errors, "
-               "which makes the log useless for spotting real ones. See the "
-               "consolidated findings issue.",
-    )
     def test_a_clean_successful_setup_should_log_no_errors(self, install, codeDir):
         CLI.setup_template(_setupArguments(codeDir))
         assert install.logger.messages("error") == []
-
-    def test_a_clean_successful_setup_currently_logs_two_errors(self, install, codeDir):
-        """Characterisation of B270."""
-        CLI.setup_template(_setupArguments(codeDir))
-        errors = install.logger.messages("error")
-        assert len(errors) == 2
-        assert all("not found" in message for message in errors)

@@ -99,10 +99,13 @@ def lsm(unit_toolkit_factory):
 
 @pytest.fixture()
 def modelFolder(tmp_path):
-    folder = tmp_path / "model"
+    """The template's code: run() copies <resource>/../../code/<name prefix>."""
+    folder = tmp_path / "code" / TEMPLATE_NAME.split("-")[0]
     (folder / "tozaot" / "machsan").mkdir(parents=True)
     (folder / "tozaot" / "Meteorology").mkdir(parents=True)
     (folder / "modelData.txt").write_text("shipped with the template\n")
+    # The template's own directory must exist for its ../../code to resolve.
+    (tmp_path / "repository" / "templateDir").mkdir(parents=True)
     return folder
 
 
@@ -112,7 +115,7 @@ def template(lsm, tmp_path, modelFolder):
         params = dict(BASE_PARAMS)
         params.update(paramOverrides)
         document = {
-            "resource": str(tmp_path / "templateDir"),
+            "resource": str(tmp_path / "repository" / "templateDir"),
             "desc": dict(
                 params=params,
                 version=TEMPLATE_VERSION,
@@ -285,7 +288,7 @@ class TestRunFileLayout:
         self, template, ifmc, solver, cwd, tmp_path
     ):
         self._run(template)
-        assert ifmc.instances[0].templatesDir == str(tmp_path / "templateDir")
+        assert ifmc.instances[0].templatesDir == str(tmp_path / "repository" / "templateDir")
 
     def test_the_input_template_is_chosen_by_the_template_version(
         self, template, ifmc, solver, cwd
@@ -301,7 +304,7 @@ class TestRunFileLayout:
             os.path.join(self._saveDir(lsm), "INPUT")
         ]
 
-    def test_the_model_folder_contents_are_copied(
+    def test_the_template_code_is_copied(
         self, template, ifmc, solver, cwd, lsm
     ):
         self._run(template)
@@ -315,12 +318,6 @@ class TestRunFileLayout:
         self._run(template)
         with open(os.path.join(self._saveDir(lsm), "modelData.txt")) as copied:
             assert copied.read() == "shipped with the template\n"
-
-    def test_the_model_folder_listing_is_printed(
-        self, template, ifmc, solver, cwd, capsys
-    ):
-        self._run(template)
-        assert "modelData.txt" in capsys.readouterr().out
 
     def test_the_solver_is_launched_from_the_simulation_directory(
         self, template, ifmc, solver, cwd, lsm
