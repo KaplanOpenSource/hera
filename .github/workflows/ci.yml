@@ -307,6 +307,21 @@ jobs:
           # Raise it in the same PR that raises coverage; never lower it.
           coverage report --fail-under="$(head -n 1 coverage_floor.txt)"
 
+  lint:
+    name: Undefined names and redefinitions (ruff)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout hera
+        uses: actions/checkout@v6
+
+      # Only F821 and F811 for now; the files that already had such errors
+      # are listed under per-file-ignores in pyproject.toml.
+      - name: Run ruff
+        run: |
+          pip install ruff==0.14.0
+          ruff check --select F821,F811 hera
+
   ui-client:
     name: UI client checks
     runs-on: ubuntu-latest
