@@ -74,7 +74,9 @@ RUN mkdir -p /root/.pyhera/log && \
 # RUN echo 'mongod --fork --logpath /var/log/mongodb.log --dbpath /data/db' >> /root/.bashrc
 
 # Normal user for compose; uid 1000 matches the host user who owns the data folders.
-RUN useradd -m -u 1000 -s /bin/bash hera && \
+# Ubuntu 24.04+ images already own uid 1000 as "ubuntu", so drop it first.
+RUN (userdel -r ubuntu 2>/dev/null || true) && \
+    useradd -m -u 1000 -s /bin/bash hera && \
     mkdir -p /home/hera/.pyhera/log /client && \
     chown -R hera:hera /home/hera /client
 
