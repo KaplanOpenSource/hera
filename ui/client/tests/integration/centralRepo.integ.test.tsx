@@ -146,8 +146,10 @@ describe('Central Repo isRepoJson integration', () => {
     localStorage.setItem('hera-central-repo-folder', REPO_DIR);
     renderApp('/CentralTestProject');
 
-    // "Repositories" is a plain section heading now, not a tree node, so the
-    // central repo folder is visible without expanding anything first.
+    // Repositories starts folded, so open it once the app has loaded.
+    const expandRepos = await screen.findByRole('button', { name: 'Expand Repositories' }, { timeout: 15000 });
+    await act(async () => { fireEvent.click(expandRepos); });
+
     const folderLabel = await screen.findByText(REPO_DIR, {}, { timeout: 15000 });
     const folderItem = folderLabel.closest('.MuiTreeItem-root')!;
     const expandIcon = folderItem.querySelector('.MuiTreeItem-iconContainer')!;

@@ -97,12 +97,28 @@ def retrieve(
     return results
 
 
-def _build_prompt(query: str, chunks: list[dict]) -> str:
-    """Build the LLM prompt from query and retrieved chunks."""
-    context = "\n\n---\n\n".join(
+def _pieces_text(chunks: list[dict]) -> str:
+    """The retrieved chunks joined as they sit in the prompt."""
+    return "\n\n---\n\n".join(
         f"[{c['source']} § {c['section']}]\n{c['text']}"
         for c in chunks
     )
+
+
+def _history_text(history: list[dict]) -> str:
+    """The earlier question and answer pairs, oldest first, as they sit in the prompt."""
+    return "\n\n".join(f"Question: {pair['question']}\nAnswer: {pair['answer']}" for pair in history)
+
+
+def _build_prompt(query: str, chunks: list[dict], project: str | None = None,
+                  history: list[dict] | None = None) -> str:
+    """Build the LLM prompt from query and retrieved chunks, the open project and the earlier chat when given."""
+    context = _pieces_text(chunks)
+    if project:
+        # The template puts the context right before the question, so the project lands between them.
+        context += f"\n\n---\n\nThe open project in the Hera UI (JSON):\n{project}"
+    if history:
+        context += f"\n\n---\n\nEarlier chat (oldest first):\n{_history_text(history)}"
     return settings.rag_prompt_template.format(context=context, question=query)
 
 
@@ -130,6 +146,35 @@ def _ollama_generate(prompt: str, stream: bool = False):
                         yield data.get("response", "")
                         if data.get("done"):
                             break
+
+
+def _ollama_stream_with_usage(prompt: str, num_ctx: int | None = None):
+    """Stream Ollama's answer as chat messages: each token, then the counts from its last message."""
+    import json as _json
+    body = {"model": settings.ollama_model, "prompt": prompt, "stream": True}
+    if num_ctx is not None:
+        # Without it Ollama uses its small default and cuts the start of a long prompt.
+        body["options"] = {"num_ctx": num_ctx}
+    with httpx.Client(timeout=settings.ollama_timeout) as client:
+        with client.stream(
+            "POST",
+            f"{settings.ollama_base_url}/api/generate",
+            json=body,
+        ) as resp:
+            resp.raise_for_status()
+            for line in resp.iter_lines():
+                if not line:
+                    continue
+                data = _json.loads(line)
+                yield {"kind": "token", "text": data.get("response", "")}
+                if data.get("done"):
+                    # Ollama skips prompt_eval_count when the prompt is cached, so it may be None.
+                    yield {
+                        "kind": "usage",
+                        "prompt_tokens": data.get("prompt_eval_count"),
+                        "answer_tokens": data.get("eval_count"),
+                    }
+                    break
 
 
 class RAGSearch:

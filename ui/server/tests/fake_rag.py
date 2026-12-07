@@ -3,15 +3,23 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+TOO_BIG_ERROR = "The prompt is too big for this model."
+
 
 class FakeRag:
-    """Serves on a free port. Set model, chunks, tokens and chat_end first; chats keeps what was asked."""
+    """Serves on a free port. Set model, chunks, tokens, estimate, usage, too_big and chat_end first; chats keeps what was asked."""
 
     def __init__(self) -> None:
         self.model = "llama3"
         self.chunks: list[dict] = []
         self.tokens: list[str] = []
         self.chats: list[dict] = []
+        # Sent before the tokens, like the real prompt_estimate line; None sends none.
+        self.estimate: dict | None = None
+        # Sent after the tokens, like the real usage line; None sends none.
+        self.usage: dict | None = None
+        # True sends the too-big error instead of the tokens, like the real size check.
+        self.too_big = False
         # The last /chat message, like the real one; None ends the stream without it.
         self.chat_end: dict | None = {"kind": "done"}
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), _handler_for(self))
@@ -50,9 +58,21 @@ def _handler_for(fake: FakeRag):
             """The JSON lines the real POST /chat sends, written a few bytes at a time."""
             messages = [{"kind": "pieces", "chunks": fake.chunks}]
             if asked["llm"] and fake.chunks:
+                if fake.estimate is not None:
+                    messages.append(fake.estimate)
+                if fake.too_big:
+                    # Like the real RAG: the error instead of the answer, and nothing after it.
+                    messages.append({"kind": "error", "error": TOO_BIG_ERROR})
+                    self._send(messages)
+                    return
                 messages += [{"kind": "token", "text": token} for token in fake.tokens]
+                if fake.usage is not None:
+                    messages.append(fake.usage)
             if fake.chat_end is not None:
                 messages.append(fake.chat_end)
+            self._send(messages)
+
+        def _send(self, messages: list[dict]):
             body = "".join(json.dumps(message) + "\n" for message in messages).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson")

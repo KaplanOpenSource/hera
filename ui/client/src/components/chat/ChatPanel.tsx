@@ -1,116 +1,118 @@
-import { Send, StopCircle } from '@mui/icons-material';
-import { Alert, Box, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
-import { KeyboardEvent, useRef, useState } from 'react';
+import { Box, Paper } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import { serverApi } from '../../api/api';
-import { LlmChatKind, LlmChatMessage, RagChunk } from '../../api/ServerApi';
-import { ChatPiecesTable } from './ChatPiecesTable';
+import { useConfirm } from '../../elements/useConfirm';
+import { deleteChat, loadSavedChat } from '../../io/savedChats';
+import { LlmChatMessage } from '../../api/ServerApi';
+import { ChatObj } from '../../objects/ChatObj';
+import { turnsOf, useChatStore } from '../../stores/useChatStore';
+import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
+import { ChatAnswerStateEnum } from './ChatAnswerStateEnum';
+import { ChatPromptBox } from './ChatPromptBox';
+import { ChatTurnView } from './ChatTurnView';
 
-export const SEARCH_FAILED_TEXT = 'The search failed. Check the server and the RAG in Settings.';
-export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
-export const CUT_TEXT = 'The answer stopped early. Check the server and the RAG in Settings.';
-export const STOPPED_TEXT = 'Stopped.';
-export const RAG_ERROR_TEXT = 'The RAG sent an error.';
-
-// The chat tab: the found doc pieces, the answer growing word by word, the prompt box at the bottom.
-export const ChatPanel = () => {
-  const [question, setQuestion] = useState('');
-  // Null until the pieces message came.
-  const [chunks, setChunks] = useState<RagChunk[] | null>(null);
-  const [answerText, setAnswerText] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [cut, setCut] = useState(false);
-  const [stopped, setStopped] = useState(false);
-  const [busy, setBusy] = useState(false);
-  // Counts the questions, so each new answer gets a fresh, folded pieces table.
-  const [answerCount, setAnswerCount] = useState(0);
+// One chat tab: every turn, the last one with its answer growing word by word.
+export const ChatPanel = ({
+  chatId,
+}: {
+  chatId: string,
+}) => {
+  const currProjectName = useProjectStore((state) => state.currProjectName);
+  const turns = useChatStore((state) => turnsOf(state.chats[chatId]));
+  const canSave = useChatStore((state) => state.canSave);
+  const updateChat = useChatStore((state) => state.updateChat);
   const abortRef = useRef<AbortController | null>(null);
+  const { confirmOpen, ConfirmDialog } = useConfirm();
 
-  const ask = async () => {
-    const asked = question.trim();
-    if (!asked || busy) {
+  // A new chat joins the list; a saved chat whose turns are not here loads them.
+  useEffect(() => {
+    const { projectName, chats, addChat } = useChatStore.getState();
+    const item = chats[chatId];
+    if (!item) {
+      addChat(chatId);
       return;
     }
+    if (!item.turns) {
+      loadSavedChat(projectName, chatId);
+    }
+  }, [chatId]);
+
+  // Closing the tab stops its answer.
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      useChatStore.getState().updateChat(chatId, (chat) => chat.withStopped());
+    };
+  }, [chatId]);
+
+  const chat = new ChatObj(turns);
+
+  const ask = async (question: string, sendProject: boolean) => {
+    const asked = question.trim();
+    if (!asked || chat.busy) {
+      return;
+    }
+    const history = new ChatObj(turnsOf(useChatStore.getState().chats[chatId])).historyToSend();
     const controller = new AbortController();
     abortRef.current = controller;
-    setBusy(true);
-    setChunks(null);
-    setAnswerText('');
-    setError(null);
-    setFailed(false);
-    setCut(false);
-    setStopped(false);
-    setAnswerCount((count) => count + 1);
-    let ended = false;
+    updateChat(chatId, (current) => current.withQuestion(asked, history.length));
     const onMessage = (message: LlmChatMessage) => {
-      if (message.kind === LlmChatKind.Pieces) {
-        setChunks(message.chunks ?? []);
-      } else if (message.kind === LlmChatKind.Token) {
-        setAnswerText((text) => text + (message.text ?? ''));
-      } else if (message.kind === LlmChatKind.Done) {
-        ended = true;
-      } else if (message.kind === LlmChatKind.Error) {
-        ended = true;
-        setError(message.error || RAG_ERROR_TEXT);
+      // A newer question owns the last turn now; this older stream must not write into it.
+      if (abortRef.current !== controller) {
+        return;
       }
+      updateChat(chatId, (current) => current.withMessage(message));
     };
-    const ok = await serverApi.llmChat(asked, true, onMessage, controller.signal);
+    let projectName: string | undefined = undefined;
+    if (sendProject && currProjectName && currProjectName !== NO_PROJECT) {
+      projectName = currProjectName;
+    }
+    const ok = await serverApi.llmChat(asked, true, onMessage, controller.signal, projectName, history);
+    // The end of an older answer, after Stop and a new question, changes nothing.
+    if (abortRef.current !== controller) {
+      return;
+    }
     abortRef.current = null;
-    setBusy(false);
-    setFailed(!ok);
-    setCut(ok && !ended && !controller.signal.aborted);
+    // Stop already set Stopped; closing the tab needs nothing.
+    if (controller.signal.aborted) {
+      return;
+    }
+    updateChat(chatId, (current) => current.withStreamEnd(ok));
   };
 
   const stop = () => {
     abortRef.current?.abort();
-    setStopped(true);
+    updateChat(chatId, (current) => current.withStopped());
   };
 
-  // Enter asks; Shift+Enter starts a new line.
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      ask();
+  // Asks first, then deletes the file and takes the chat off the list; the layout closes its tab.
+  const removeChat = async () => {
+    const { confirmed } = await confirmOpen({ title: 'Delete this chat?', message: 'Its saved file is removed.' });
+    if (!confirmed) {
+      return;
     }
+    await deleteChat(chatId);
   };
 
+  let answerState = ChatAnswerStateEnum.Idle;
+  if (chat.lastTurn) {
+    answerState = chat.lastTurn.answerState;
+  }
   return (
     <Paper sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 1 }}>
-        {failed && <Alert severity="error">{SEARCH_FAILED_TEXT}</Alert>}
-        {error && <Alert severity="warning">{error}</Alert>}
-        {chunks && chunks.length === 0 && <Typography variant="body2">{NO_PIECES_TEXT}</Typography>}
-        {chunks && chunks.length > 0 && <ChatPiecesTable key={answerCount} chunks={chunks} />}
-        {answerText && (
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>{answerText}</Typography>
-        )}
-        {cut && <Alert severity="warning">{CUT_TEXT}</Alert>}
-        {stopped && <Typography variant="body2" color="text.secondary">{STOPPED_TEXT}</Typography>}
-        {busy && <LinearProgress sx={{ mt: 1 }} />}
+        {chat.turns.map((turn, index) => (
+          <ChatTurnView key={index} turn={turn} />
+        ))}
       </Box>
-      <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1 }}>
-        <TextField
-          fullWidth
-          multiline
-          maxRows={6}
-          size="small"
-          placeholder="Ask about Hera"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          onKeyDown={onKeyDown}
-          disabled={busy}
-        />
-        {busy && (
-          <IconButton aria-label="Stop" onClick={stop}>
-            <StopCircle />
-          </IconButton>
-        )}
-        {!busy && (
-          <IconButton aria-label="Ask" onClick={ask} disabled={!question.trim()}>
-            <Send />
-          </IconButton>
-        )}
-      </Stack>
+      <ChatPromptBox
+        answerState={answerState}
+        canSave={canSave}
+        onAsk={ask}
+        onStop={stop}
+        onDelete={removeChat}
+      />
+      {ConfirmDialog}
     </Paper>
   );
 };
