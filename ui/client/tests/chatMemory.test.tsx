@@ -69,7 +69,7 @@ describe('ChatPanel chat memory', () => {
     for (const text of ['what is an agent?', 'A gas.', 'and after that?', 'It spreads.']) {
       screen.getByText(text);
     }
-    expect(useChatStore.getState().pairs).toEqual([
+    expect(useChatStore.getState().pairs).toMatchObject([
       { question: 'what is an agent?', answer: 'A gas.' },
       { question: 'and after that?', answer: 'It spreads.' },
     ]);
@@ -192,5 +192,28 @@ describe('ChatPanel chat memory', () => {
 
     const cells = screen.getByText(GUESS_HEADER).closest('tr')!.querySelectorAll('td');
     expect([cells[1].textContent, cells[2].textContent, cells[3].textContent, cells[4].textContent]).toEqual(['180', '100', '-', '20']);
+  });
+
+  it('an earlier pair keeps its own token line after the next question', async () => {
+    streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 200, pieces_tokens: 100, project_tokens: null, history_tokens: null }, { kind: 'token', text: 'A gas.' }, DONE]);
+    streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 300, pieces_tokens: 100, project_tokens: null, history_tokens: 20, history_pairs: 1 }, { kind: 'token', text: 'Hi' }, { kind: 'token', text: '!' }, DONE]);
+    render(<ChatPanel />);
+    await ask('one');
+
+    await ask('two');
+
+    screen.getByText(`${GUESS_LINE_TITLE}: 200 (100 + 100) + 1 = 201`);
+    screen.getByText(`${GUESS_LINE_TITLE}: 300 (180 + 100 + 20) + 2 = 302`);
+  });
+
+  it('does not send the token numbers to the server', async () => {
+    streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 200, pieces_tokens: 100, project_tokens: null, history_tokens: null }, { kind: 'token', text: 'A gas.' }, DONE]);
+    answers('Hi.');
+    render(<ChatPanel />);
+    await ask('one');
+
+    await ask('two');
+
+    expect(sentBody(1).history).toEqual([{ question: 'one', answer: 'A gas.' }]);
   });
 });

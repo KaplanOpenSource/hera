@@ -3,10 +3,10 @@ import { Alert, Box, Button, FormControlLabel, IconButton, LinearProgress, Paper
 import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmChatKind, LlmChatMessage, LlmChatPair, RagChunk } from '../../api/ServerApi';
-import { useChatStore } from '../../stores/useChatStore';
+import { ChatTurn, ChatTurnTokens, useChatStore } from '../../stores/useChatStore';
 import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
 import { ChatPiecesTable } from './ChatPiecesTable';
-import { ChatTokens, OllamaTokenCounts } from './ChatTokens';
+import { ChatTokens } from './ChatTokens';
 
 export const SEARCH_FAILED_TEXT = 'The search failed. Check the server and the RAG in Settings.';
 export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
@@ -21,6 +21,28 @@ export const OLDER_NOT_SENT_TEXT = 'Older messages not sent. They do not fit the
 const QUESTION_SX = { fontWeight: 'bold', whiteSpace: 'pre-wrap', mt: 1 };
 const ANSWER_SX = { whiteSpace: 'pre-wrap', mt: 1 };
 
+// One pair's token line; nothing until a token number came.
+const TurnTokenLine = ({
+  tokens,
+}: {
+  tokens: ChatTurnTokens,
+}) => {
+  return (
+    <>
+      {(tokens.promptEstimate !== null || tokens.liveCount > 0 || tokens.ollamaCounts) && (
+        <ChatTokens
+          promptEstimate={tokens.promptEstimate}
+          piecesEstimate={tokens.piecesEstimate}
+          projectEstimate={tokens.projectEstimate}
+          historyEstimate={tokens.historyEstimate}
+          liveCount={tokens.liveCount}
+          ollamaCounts={tokens.ollamaCounts}
+        />
+      )}
+    </>
+  );
+};
+
 // The chat tab: the earlier pairs, then the last question with its doc pieces and answer growing word by word.
 export const ChatPanel = () => {
   const currProjectName = useProjectStore((state) => state.currProjectName);
@@ -28,26 +50,15 @@ export const ChatPanel = () => {
   const startChat = useChatStore((state) => state.startChat);
   const addQuestion = useChatStore((state) => state.addQuestion);
   const addAnswerText = useChatStore((state) => state.addAnswerText);
+  const setLastTokens = useChatStore((state) => state.setLastTokens);
   const [question, setQuestion] = useState('');
   // On: the open project's details go in the prompt.
   const [sendProject, setSendProject] = useState(true);
   // Null until the pieces message came.
   const [chunks, setChunks] = useState<RagChunk[] | null>(null);
-  // The RAG's prompt size guess; null until it came.
-  const [promptEstimate, setPromptEstimate] = useState<number | null>(null);
-  // The RAG's guess for the doc pieces part; null until it came.
-  const [piecesEstimate, setPiecesEstimate] = useState<number | null>(null);
-  // The RAG's guess for the project part; null without a project.
-  const [projectEstimate, setProjectEstimate] = useState<number | null>(null);
-  // The RAG's guess for the earlier chat part; null when no pair went in the prompt.
-  const [historyEstimate, setHistoryEstimate] = useState<number | null>(null);
   // How many earlier pairs were sent, and how many the RAG put in the prompt (null until it said).
   const [sentPairs, setSentPairs] = useState(0);
   const [promptPairs, setPromptPairs] = useState<number | null>(null);
-  // About one token per word message, so this live count is close, not exact.
-  const [liveTokenCount, setLiveTokenCount] = useState(0);
-  // Null until Ollama's usage message came.
-  const [ollamaCounts, setOllamaCounts] = useState<OllamaTokenCounts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [cut, setCut] = useState(false);
@@ -83,14 +94,8 @@ export const ChatPanel = () => {
     setQuestion('');
     setBusy(true);
     setChunks(null);
-    setPromptEstimate(null);
-    setPiecesEstimate(null);
-    setProjectEstimate(null);
-    setHistoryEstimate(null);
     setSentPairs(history.length);
     setPromptPairs(null);
-    setLiveTokenCount(0);
-    setOllamaCounts(null);
     setError(null);
     setFailed(false);
     setCut(false);
@@ -101,16 +106,17 @@ export const ChatPanel = () => {
       if (message.kind === LlmChatKind.Pieces) {
         setChunks(message.chunks ?? []);
       } else if (message.kind === LlmChatKind.PromptEstimate) {
-        setPromptEstimate(message.prompt_tokens ?? null);
-        setPiecesEstimate(message.pieces_tokens ?? null);
-        setProjectEstimate(message.project_tokens ?? null);
-        setHistoryEstimate(message.history_tokens ?? null);
+        setLastTokens({
+          promptEstimate: message.prompt_tokens ?? null,
+          piecesEstimate: message.pieces_tokens ?? null,
+          projectEstimate: message.project_tokens ?? null,
+          historyEstimate: message.history_tokens ?? null,
+        });
         setPromptPairs(message.history_pairs ?? null);
       } else if (message.kind === LlmChatKind.Token) {
         addAnswerText(message.text ?? '');
-        setLiveTokenCount((count) => count + 1);
       } else if (message.kind === LlmChatKind.Usage) {
-        setOllamaCounts({ promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 });
+        setLastTokens({ ollamaCounts: { promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 } });
       } else if (message.kind === LlmChatKind.Done) {
         ended = true;
       } else if (message.kind === LlmChatKind.Error) {
@@ -147,7 +153,7 @@ export const ChatPanel = () => {
   };
 
   const earlierPairs = pairs.slice(0, -1);
-  let lastPair: LlmChatPair | null = null;
+  let lastPair: ChatTurn | null = null;
   if (pairs.length > 0) {
     lastPair = pairs[pairs.length - 1];
   }
@@ -159,6 +165,7 @@ export const ChatPanel = () => {
           <Box key={index}>
             <Typography variant="body2" sx={QUESTION_SX}>{pair.question}</Typography>
             {pair.answer && <Typography variant="body2" sx={ANSWER_SX}>{pair.answer}</Typography>}
+            <TurnTokenLine tokens={pair.tokens} />
           </Box>
         ))}
         {lastPair && (
@@ -170,16 +177,7 @@ export const ChatPanel = () => {
             {chunks && chunks.length === 0 && <Typography variant="body2">{NO_PIECES_TEXT}</Typography>}
             {chunks && chunks.length > 0 && <ChatPiecesTable key={answerCount} chunks={chunks} />}
             {lastPair.answer && <Typography variant="body2" sx={ANSWER_SX}>{lastPair.answer}</Typography>}
-            {(promptEstimate !== null || liveTokenCount > 0 || ollamaCounts) && (
-              <ChatTokens
-                promptEstimate={promptEstimate}
-                piecesEstimate={piecesEstimate}
-                projectEstimate={projectEstimate}
-                historyEstimate={historyEstimate}
-                liveCount={liveTokenCount}
-                ollamaCounts={ollamaCounts}
-              />
-            )}
+            <TurnTokenLine tokens={lastPair.tokens} />
             {cut && <Alert severity="warning">{CUT_TEXT}</Alert>}
             {stopped && <Typography variant="body2" color="text.secondary">{STOPPED_TEXT}</Typography>}
             {busy && <LinearProgress sx={{ mt: 1 }} />}

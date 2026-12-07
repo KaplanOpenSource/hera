@@ -284,7 +284,7 @@ describe('ChatPanel token counts', () => {
     expect(noTokens()).toBe(true);
   });
 
-  it('resets all numbers on a new question', async () => {
+  it('a new question starts with no numbers; the earlier pair keeps its line', async () => {
     streams([PIECES, ESTIMATE, { kind: 'token', text: 'Hi' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
     const stream = openStream();
     render(<ChatPanel />);
@@ -294,7 +294,7 @@ describe('ChatPanel token counts', () => {
     await ask('agents again');
     act(() => stream.send(PIECES));
 
-    expect(noTokens()).toBe(true);
+    expect(screen.getAllByText(/^Token usage/).map((line) => line.textContent)).toEqual([lineOf(REAL_LINE_TITLE, '120', '1', '121')]);
     await act(async () => {
       stream.end();
     });

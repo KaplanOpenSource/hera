@@ -14,6 +14,8 @@ Follow-up questions like "and after that?" work.
 3. A "New chat" button clears the chat.
 4. Opening another project starts a new chat.
 5. Send the earlier pairs with each new question. Old answers go as text only.
+6. Each pair in the chat keeps its own token numbers (guesses, live count, Ollama counts) and shows its token line.
+   They live in the store next to the pair, but are not sent to the server.
 
 ## Server
 
