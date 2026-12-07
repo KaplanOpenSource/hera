@@ -7,6 +7,7 @@ import { classifyItemId, idFromDocId, ItemKind } from '../../shared/idDocId';
 import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
+import { useChatStore } from '../../stores/useChatStore';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
 import { useFlexlayoutTheme } from '../../theme';
@@ -14,6 +15,7 @@ import { hasPreview } from '../details/PreviewPanel';
 import { isWorkflowDoc } from '../../shared/workflow';
 import { LayoutModel } from './LayoutModel';
 import { canvasTab } from './tabs/CanvasTab';
+import { chatTab } from './tabs/ChatTab';
 import { detailsTab } from './tabs/DetailsTab';
 import { LayoutPanel } from './LayoutPanel';
 
@@ -54,11 +56,28 @@ export const ProjectLayout = ({
     setLayout(layout.resetKeepingDetails(!treeCollapsed, activeShowItemId));
   }, [resetSignal]);
 
-  // The chat button in the header opens the chat tab, or selects it.
+  // The chat button in the header selects the last chat tab used, or opens a new one.
   useEffect(() => {
     if (chatSignal === 0) return;
     layout.openOrFocusChatTab();
   }, [chatSignal, layout]);
+
+  // Opening another project closes all chat tabs and empties the chat store.
+  useEffect(() => {
+    layout.closeChatTabs();
+    useChatStore.getState().clearChats();
+  }, [project.name]);
+
+  // A chat tab takes the name of its first question; read from the store without a re-render per word.
+  useEffect(() => {
+    return useChatStore.subscribe((state) => {
+      layout.syncChatTabNames(state.chats);
+    });
+  }, [layout]);
+
+  const openNewChat = useCallback(() => {
+    layout.openNewChatTab();
+  }, [layout]);
 
   useEffect(() => {
     layout.setTreeVisible(!treeCollapsed);
@@ -127,6 +146,11 @@ export const ProjectLayout = ({
     // Closing the last tab of a document drops its edits, after the dispatch.
     if (action.type === Actions.DELETE_TAB) {
       const tabId = action.data.node as string;
+      if (chatTab.owns(tabId)) {
+        queueMicrotask(() => {
+          useChatStore.getState().dropChat(tabId);
+        });
+      }
       const docid = layout.docIdOfTab(tabId);
       if (docid) {
         if (detailsTab.owns(tabId) || canvasTab.owns(tabId)) {
@@ -149,6 +173,9 @@ export const ProjectLayout = ({
     }
     if (action.type === Actions.SELECT_TAB) {
       const tabId = action.data.tabNode as string;
+      if (tabId) {
+        layout.noteTabSelected(tabId);
+      }
       if (tabId && detailsTab.owns(tabId)) {
         const node = layout.getTab(tabId);
         if (node) {
@@ -175,6 +202,7 @@ export const ProjectLayout = ({
       config={node.getConfig()}
       project={project}
       onSelectItem={handleSelectItem}
+      onNewChat={openNewChat}
     />
   );
 

@@ -2,7 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Model, TabNode } from 'flexlayout-react';
 import { LayoutModel } from '../src/components/layout/LayoutModel';
+import { CHAT_TAB_NAME, chatTab } from '../src/components/layout/tabs/ChatTab';
 import { DashboardHeader } from '../src/components/header/DashboardHeader';
+import { ChatTurn, useChatStore } from '../src/stores/useChatStore';
 
 vi.mock('../src/components/header/PageTitle', () => ({
   PageTitle: () => null,
@@ -23,49 +25,149 @@ vi.mock('../src/components/project/ProjectViewSettingsButton', () => ({
 const chatTabs = (model: Model): TabNode[] => {
   const tabs: TabNode[] = [];
   model.visitNodes((node) => {
-    if (node.getType() === 'tab' && node.getId() === 'chat') {
+    if (node.getType() === 'tab' && node.getComponent() === 'chat') {
       tabs.push(node as TabNode);
     }
   });
   return tabs;
 };
 
+const selectedChatIds = (model: Model): string[] => {
+  const ids: string[] = [];
+  for (const tab of chatTabs(model)) {
+    if (tab.isSelected()) {
+      ids.push(tab.getId());
+    }
+  }
+  return ids;
+};
+
+const pairOf = (question: string): ChatTurn => {
+  return { question, answer: '', tokens: {} as ChatTurn['tokens'] };
+};
+
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ chats: {} });
 });
 
-describe('LayoutModel.openOrFocusChatTab', () => {
-  it('opens the chat tab in the details tabset', () => {
+describe('LayoutModel chat tabs', () => {
+  it('opens a new chat tab in the details tabset, with the chat id as tab id', () => {
     const layout = LayoutModel.create(true);
-    layout.openOrFocusChatTab();
+    const chatId = layout.openNewChatTab();
 
     const tabs = chatTabs(layout.model);
     expect(tabs).toHaveLength(1);
+    expect(tabs[0].getId()).toBe(chatId);
+    expect(chatId).toMatch(/^chat-/);
+    expect(tabs[0].getConfig()).toEqual({ chatId });
+    expect(tabs[0].getName()).toBe(CHAT_TAB_NAME);
     expect(tabs[0].getParent()!.getId()).toBe('details-tabset');
-    expect(tabs[0].getComponent()).toBe('chat');
   });
 
-  it('keeps one chat tab and selects it when opened again', () => {
+  it('keeps many chat tabs open, each with its own id', () => {
     const layout = LayoutModel.create(true);
-    layout.openOrFocusChatTab();
-    layout.openOrFocusDetailsTab('config', { allDocuments: [] } as any);
-    expect(chatTabs(layout.model)[0].isSelected()).toBe(false);
+    const first = layout.openNewChatTab();
+    const second = layout.openNewChatTab();
 
-    layout.openOrFocusChatTab();
-
-    const tabs = chatTabs(layout.model);
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0].isSelected()).toBe(true);
+    expect(chatTabs(layout.model).map((tab) => tab.getId())).toEqual([first, second]);
+    expect(first).not.toBe(second);
   });
 
-  it('opens the tab again after it was closed', () => {
+  it('the header button opens a chat tab when none is open', () => {
     const layout = LayoutModel.create(true);
     layout.openOrFocusChatTab();
-    layout.model.doAction({ type: 'FlexLayout_DeleteTab', data: { node: 'chat' } } as any);
-    expect(chatTabs(layout.model)).toHaveLength(0);
 
-    layout.openOrFocusChatTab();
     expect(chatTabs(layout.model)).toHaveLength(1);
+  });
+
+  it('the header button selects the last chat tab used, and opens no new one', () => {
+    const layout = LayoutModel.create(true);
+    const first = layout.openNewChatTab();
+    layout.openNewChatTab();
+    layout.noteTabSelected(first);
+    layout.openOrFocusDetailsTab('config', { allDocuments: [] } as any);
+    expect(selectedChatIds(layout.model)).toEqual([]);
+
+    layout.openOrFocusChatTab();
+
+    expect(chatTabs(layout.model)).toHaveLength(2);
+    expect(selectedChatIds(layout.model)).toEqual([first]);
+  });
+
+  it('the header button selects another chat tab when the last one used was closed', () => {
+    const layout = LayoutModel.create(true);
+    const first = layout.openNewChatTab();
+    const second = layout.openNewChatTab();
+    layout.model.doAction({ type: 'FlexLayout_DeleteTab', data: { node: second } } as any);
+    layout.openOrFocusDetailsTab('config', { allDocuments: [] } as any);
+
+    layout.openOrFocusChatTab();
+
+    expect(chatTabs(layout.model).map((tab) => tab.getId())).toEqual([first]);
+    expect(selectedChatIds(layout.model)).toEqual([first]);
+  });
+
+  it('closes all chat tabs', () => {
+    const layout = LayoutModel.create(true);
+    layout.openNewChatTab();
+    layout.openNewChatTab();
+
+    layout.closeChatTabs();
+
+    expect(chatTabs(layout.model)).toHaveLength(0);
+  });
+
+  it('names a chat tab after its first question, only once', () => {
+    const layout = LayoutModel.create(true);
+    const chatId = layout.openNewChatTab();
+    layout.syncChatTabNames({ [chatId]: [] });
+    expect(chatTabs(layout.model)[0].getName()).toBe(CHAT_TAB_NAME);
+
+    layout.syncChatTabNames({ [chatId]: [pairOf('what is an agent?')] });
+    layout.syncChatTabNames({ [chatId]: [pairOf('what is an agent?'), pairOf('and then?')] });
+
+    expect(chatTabs(layout.model)[0].getName()).toBe('what is an agent?');
+  });
+
+  it('keeps the chat tabs on a layout reset', () => {
+    const layout = LayoutModel.create(true);
+    const chatId = layout.openNewChatTab();
+
+    const reset = layout.resetKeepingDetails(true, undefined);
+
+    expect(chatTabs(reset.model).map((tab) => tab.getId())).toEqual([chatId]);
+  });
+});
+
+describe('ChatTab name', () => {
+  it('cuts a long question short, on one line', () => {
+    expect(chatTab.tabName('short')).toBe('short');
+    expect(chatTab.tabName('how do I run\na  long   workflow with many steps?')).toBe('how do I run a long workflow w...');
+  });
+});
+
+describe('useChatStore chats', () => {
+  it('keeps each chat apart, drops one, and clears all', () => {
+    const store = useChatStore.getState();
+    store.addQuestion('chat-a', 'one');
+    store.addQuestion('chat-b', 'two');
+    store.addAnswerText('chat-a', 'A gas.');
+
+    expect(useChatStore.getState().chats['chat-a']).toMatchObject([{ question: 'one', answer: 'A gas.' }]);
+    expect(useChatStore.getState().chats['chat-b']).toMatchObject([{ question: 'two', answer: '' }]);
+
+    store.dropChat('chat-a');
+    expect(Object.keys(useChatStore.getState().chats)).toEqual(['chat-b']);
+
+    store.clearChats();
+    expect(useChatStore.getState().chats).toEqual({});
+  });
+
+  it('ignores answer text for a chat that was dropped', () => {
+    useChatStore.getState().addAnswerText('chat-gone', 'late');
+
+    expect(useChatStore.getState().chats).toEqual({});
   });
 });
 

@@ -119,13 +119,13 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  useChatStore.setState({ pairs: [] });
+  useChatStore.setState({ chats: {} });
 });
 
 describe('ChatPanel token counts', () => {
   it('counts the word messages live in the short line while the answer streams', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     act(() => stream.send(PIECES));
     expect(noTokens()).toBe(true);
@@ -146,7 +146,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows the RAG prompt guess at once, with 0 for the answer before any word', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     act(() => stream.send(PIECES));
     act(() => stream.send(ESTIMATE));
@@ -159,7 +159,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows the guess total once both guesses are there', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     act(() => stream.send(PIECES));
     act(() => stream.send(ESTIMATE));
@@ -180,7 +180,7 @@ describe('ChatPanel token counts', () => {
       { kind: 'usage', prompt_tokens: 120, answer_tokens: 2 },
       DONE,
     ]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     await ask('agents');
 
@@ -197,7 +197,7 @@ describe('ChatPanel token counts', () => {
       { kind: 'usage', prompt_tokens: 120, answer_tokens: 2 },
       DONE,
     ]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     expect(screen.queryByText(GUESS_HEADER)).toBeNull();
 
@@ -210,7 +210,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows the four prompt parts lighter, in the header and the body', async () => {
     streams([PIECES, ESTIMATE, { kind: 'token', text: 'An' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     hover(lineOf(REAL_LINE_TITLE, '120', '1', '121'));
     const { secondary, disabled } = createTheme().palette.text;
@@ -228,7 +228,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows the short line again when the mouse leaves the box', async () => {
     streams([PIECES, ESTIMATE, { kind: 'token', text: 'Hi' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     const line = lineOf(REAL_LINE_TITLE, '120', '1', '121');
 
@@ -243,7 +243,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows the table on hover while the answer streams', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     act(() => stream.send(PIECES));
     act(() => stream.send(ESTIMATE));
@@ -264,7 +264,7 @@ describe('ChatPanel token counts', () => {
       { kind: 'usage', prompt_tokens: null, answer_tokens: 1 },
       DONE,
     ]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     const line = lineOf(REAL_LINE_TITLE, UNKNOWN_TOKENS_TEXT, '1', NO_TOKENS_TEXT);
     screen.getByText(line);
@@ -277,7 +277,7 @@ describe('ChatPanel token counts', () => {
 
   it('shows no token line when the LLM sent no words', async () => {
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     await ask('agents');
 
@@ -287,7 +287,7 @@ describe('ChatPanel token counts', () => {
   it('a new question starts with no numbers; the earlier pair keeps its line', async () => {
     streams([PIECES, ESTIMATE, { kind: 'token', text: 'Hi' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('agents');
     screen.getByText(lineOf(REAL_LINE_TITLE, '120', '1', '121'));
 

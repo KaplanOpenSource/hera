@@ -20,6 +20,7 @@ export const OLDER_NOT_SENT_TEXT = 'Older messages not sent. They do not fit the
 // The question line above each answer.
 const QUESTION_SX = { fontWeight: 'bold', whiteSpace: 'pre-wrap', mt: 1 };
 const ANSWER_SX = { whiteSpace: 'pre-wrap', mt: 1 };
+const NO_PAIRS: ChatTurn[] = [];
 
 // One pair's token line; nothing until a token number came.
 const TurnTokenLine = ({
@@ -43,11 +44,16 @@ const TurnTokenLine = ({
   );
 };
 
-// The chat tab: the earlier pairs, then the last question with its doc pieces and answer growing word by word.
-export const ChatPanel = () => {
+// One chat tab: the earlier pairs, then the last question with its doc pieces and answer growing word by word.
+export const ChatPanel = ({
+  chatId,
+  onNewChat,
+}: {
+  chatId: string,
+  onNewChat: () => void,
+}) => {
   const currProjectName = useProjectStore((state) => state.currProjectName);
-  const pairs = useChatStore((state) => state.pairs);
-  const startChat = useChatStore((state) => state.startChat);
+  const pairs = useChatStore((state) => state.chats[chatId] ?? NO_PAIRS);
   const addQuestion = useChatStore((state) => state.addQuestion);
   const addAnswerText = useChatStore((state) => state.addAnswerText);
   const setLastTokens = useChatStore((state) => state.setLastTokens);
@@ -68,13 +74,12 @@ export const ChatPanel = () => {
   const [answerCount, setAnswerCount] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Opening another project starts a new chat.
+  // Closing the tab stops its answer.
   useEffect(() => {
-    if (useChatStore.getState().projectName !== currProjectName) {
+    return () => {
       abortRef.current?.abort();
-      startChat(currProjectName);
-    }
-  }, [currProjectName, startChat]);
+    };
+  }, []);
 
   const ask = async () => {
     const asked = question.trim();
@@ -83,14 +88,14 @@ export const ChatPanel = () => {
     }
     // Pairs with no answer text (an error, or stopped at once) do not help the LLM.
     const history: LlmChatPair[] = [];
-    for (const pair of useChatStore.getState().pairs) {
+    for (const pair of useChatStore.getState().chats[chatId] ?? NO_PAIRS) {
       if (pair.answer) {
         history.push({ question: pair.question, answer: pair.answer });
       }
     }
     const controller = new AbortController();
     abortRef.current = controller;
-    addQuestion(asked);
+    addQuestion(chatId, asked);
     setQuestion('');
     setBusy(true);
     setChunks(null);
@@ -106,7 +111,7 @@ export const ChatPanel = () => {
       if (message.kind === LlmChatKind.Pieces) {
         setChunks(message.chunks ?? []);
       } else if (message.kind === LlmChatKind.PromptEstimate) {
-        setLastTokens({
+        setLastTokens(chatId, {
           promptEstimate: message.prompt_tokens ?? null,
           piecesEstimate: message.pieces_tokens ?? null,
           projectEstimate: message.project_tokens ?? null,
@@ -114,9 +119,9 @@ export const ChatPanel = () => {
         });
         setPromptPairs(message.history_pairs ?? null);
       } else if (message.kind === LlmChatKind.Token) {
-        addAnswerText(message.text ?? '');
+        addAnswerText(chatId, message.text ?? '');
       } else if (message.kind === LlmChatKind.Usage) {
-        setLastTokens({ ollamaCounts: { promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 } });
+        setLastTokens(chatId, { ollamaCounts: { promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 } });
       } else if (message.kind === LlmChatKind.Done) {
         ended = true;
       } else if (message.kind === LlmChatKind.Error) {
@@ -138,10 +143,6 @@ export const ChatPanel = () => {
   const stop = () => {
     abortRef.current?.abort();
     setStopped(true);
-  };
-
-  const newChat = () => {
-    startChat(currProjectName);
   };
 
   // Enter asks; Shift+Enter starts a new line.
@@ -189,7 +190,7 @@ export const ChatPanel = () => {
           control={<Switch size="small" checked={sendProject} onChange={(event) => setSendProject(event.target.checked)} />}
           label={<Typography variant="body2">{SEND_PROJECT_TEXT}</Typography>}
         />
-        <Button size="small" onClick={newChat} disabled={busy || pairs.length === 0}>{NEW_CHAT_TEXT}</Button>
+        <Button size="small" onClick={onNewChat} disabled={pairs.length === 0}>{NEW_CHAT_TEXT}</Button>
       </Stack>
       <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1, pt: 0 }}>
         <TextField

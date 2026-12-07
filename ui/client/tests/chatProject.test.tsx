@@ -54,14 +54,14 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  useChatStore.setState({ pairs: [] });
+  useChatStore.setState({ chats: {} });
   useProjectStore.setState({ currProjectName: NO_PROJECT });
 });
 
 describe('ChatPanel project details', () => {
   it('has the switch on by default and sends the open project name', async () => {
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     expect((screen.getByLabelText(SEND_PROJECT_TEXT) as HTMLInputElement).checked).toBe(true);
     await ask('what now?');
@@ -71,7 +71,7 @@ describe('ChatPanel project details', () => {
 
   it('sends no project name when the switch is off', async () => {
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     fireEvent.click(screen.getByLabelText(SEND_PROJECT_TEXT));
     await ask('what now?');
@@ -82,7 +82,7 @@ describe('ChatPanel project details', () => {
   it('sends no project name when no project is open', async () => {
     useProjectStore.setState({ currProjectName: NO_PROJECT });
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     await ask('what now?');
 
@@ -91,7 +91,7 @@ describe('ChatPanel project details', () => {
 
   it('splits the prompt guess into question + instructions, pieces and project, in the line and the table', async () => {
     streams([PIECES, WITH_PROJECT, { kind: 'token', text: 'Hi' }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('what now?');
     const line = `${GUESS_LINE_TITLE}: 1121 (121 + 200 + 800) + 1 = 1122`;
 
@@ -103,7 +103,7 @@ describe('ChatPanel project details', () => {
 
   it('shows no prompt parts once the real numbers come', async () => {
     streams([PIECES, WITH_PROJECT, { kind: 'token', text: 'Hi' }, { kind: 'usage', prompt_tokens: 1155, answer_tokens: 1 }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
 
     await ask('what now?');
 
@@ -112,7 +112,7 @@ describe('ChatPanel project details', () => {
 
   it('shows only two prompt parts without a project', async () => {
     streams([PIECES, NO_PROJECT_ESTIMATE, { kind: 'token', text: 'Hi' }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
     await ask('what now?');
     const line = `${GUESS_LINE_TITLE}: 321 (121 + 200) + 1 = 322`;
 

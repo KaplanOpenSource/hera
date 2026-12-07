@@ -9,15 +9,17 @@ export const LayoutPanel = ({
   config,
   project,
   onSelectItem,
+  onNewChat,
 }: {
   component: string | undefined,
   config: any,
   project: ProjectObj,
   onSelectItem: (rawId: string | undefined) => void,
+  onNewChat: () => void,
 }): ReactNode => {
   const tab = tabForComponent(component);
   if (!tab) {
     return null;
   }
-  return tab.render({ config, project, onSelectItem });
+  return tab.render({ config, project, onSelectItem, onNewChat });
 };

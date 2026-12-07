@@ -1,7 +1,9 @@
 import { Actions, DockLocation, IJsonModel, IJsonTabNode, Model, TabNode, TabSetNode } from 'flexlayout-react';
 import { ProjectObj } from '../../objects/ProjectObj';
+import { ChatsById } from '../../stores/useChatStore';
+import { makeChatId } from '../chat/makeChatId';
 import { canvasTab } from './tabs/CanvasTab';
-import { chatTab } from './tabs/ChatTab';
+import { CHAT_TAB_NAME, chatTab } from './tabs/ChatTab';
 import { detailsTab } from './tabs/DetailsTab';
 import { LayoutTab } from './tabs/LayoutTab';
 import { outputTab } from './tabs/OutputTab';
@@ -27,6 +29,9 @@ const GLOBAL_LAYOUT_CONFIG = {
 // Wraps a flexlayout Model, exposing the layout operations this app performs on
 // it. The raw model is reached via `.model` to hand to <Layout model={...}>.
 export class LayoutModel {
+  // The chat tab the user used last; it may have been closed since.
+  private lastChatTabId: string | undefined;
+
   private constructor(private readonly _model: Model) {}
 
   // Builds a fresh model in the original arrangement: tree panel (25%) on the
@@ -149,13 +154,63 @@ export class LayoutModel {
     }
   }
 
-  // Open the single chat tab in the details panel, or select it if it is open.
+  // The last chat tab used if it is still open, else the last open chat tab.
+  private lastChatTab(): TabNode | undefined {
+    if (this.lastChatTabId) {
+      const tab = this.getTab(this.lastChatTabId);
+      if (tab) {
+        return tab;
+      }
+    }
+    const tabs = this.tabsOfKind(chatTab);
+    return tabs[tabs.length - 1];
+  }
+
+  // Open a new chat tab next to the last chat used, or in the details panel. Returns its chat id.
+  openNewChatTab(): string {
+    const chatId = makeChatId();
+    let tabsetId = DETAILS_TABSET_ID;
+    const lastTab = this.lastChatTab();
+    if (lastTab) {
+      tabsetId = lastTab.getParent()!.getId();
+    }
+    this._model.doAction(Actions.addTab(chatTab.node(chatId), tabsetId, DockLocation.CENTER, -1));
+    this.lastChatTabId = chatId;
+    return chatId;
+  }
+
+  // Select the last chat tab used, or open a new one when none is open.
   openOrFocusChatTab(): void {
-    if (this._model.getNodeById(chatTab.tabId)) {
-      this._model.doAction(Actions.selectTab(chatTab.tabId));
+    const tab = this.lastChatTab();
+    if (!tab) {
+      this.openNewChatTab();
       return;
     }
-    this._model.doAction(Actions.addTab(chatTab.node(), DETAILS_TABSET_ID, DockLocation.CENTER, -1));
+    this._model.doAction(Actions.selectTab(tab.getId()));
+    this.lastChatTabId = tab.getId();
+  }
+
+  // Remember a selected chat tab as the last one used.
+  noteTabSelected(tabId: string): void {
+    if (chatTab.owns(tabId)) {
+      this.lastChatTabId = tabId;
+    }
+  }
+
+  closeChatTabs(): void {
+    for (const t of this.tabsOfKind(chatTab)) {
+      this._model.doAction(Actions.deleteTab(t.getId()));
+    }
+  }
+
+  // Name each chat tab still called "Chat" after its first question.
+  syncChatTabNames(chats: ChatsById): void {
+    for (const t of this.tabsOfKind(chatTab)) {
+      const pairs = chats[t.getId()];
+      if (pairs && pairs.length > 0 && t.getName() === CHAT_TAB_NAME) {
+        this._model.doAction(Actions.renameTab(t.getId(), chatTab.tabName(pairs[0].question)));
+      }
+    }
   }
 
   // The details tab the user is looking at, or undefined when none is open. It is
@@ -202,11 +257,14 @@ export class LayoutModel {
   }
 
   // A fresh model in the reset arrangement that keeps the open details tabs,
-  // preserving which one is active.
+  // preserving which one is active, and the chat tabs after them.
   resetKeepingDetails(treeVisible: boolean, activeShowItemId: string | undefined): LayoutModel {
     const detailsTabs = this.tabsOfKind(detailsTab).map(t => t.toJson());
     const selectedIndex = detailsTabs.findIndex(t => t.id === detailsTab.id(activeShowItemId ?? ''));
-    return LayoutModel.create(treeVisible, detailsTabs, selectedIndex);
+    const chatTabs = this.tabsOfKind(chatTab).map(t => t.toJson());
+    const reset = LayoutModel.create(treeVisible, [...detailsTabs, ...chatTabs], selectedIndex);
+    reset.lastChatTabId = this.lastChatTabId;
+    return reset;
   }
 
   // Close details/preview tabs whose document no longer exists (e.g. after it was deleted).

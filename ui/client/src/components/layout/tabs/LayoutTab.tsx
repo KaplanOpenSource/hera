@@ -8,6 +8,7 @@ export interface TabRenderContext {
   config: any;
   project: ProjectObj;
   onSelectItem: (rawId: string | undefined) => void;
+  onNewChat: () => void;
 }
 
 // One kind of dock tab: how its id is built, what its node looks like, which
