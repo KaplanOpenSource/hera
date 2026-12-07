@@ -101,6 +101,8 @@ Done when: the LLM suggests a document, the user clicks, and the document appear
 - Generate notebooks (for example, a notebook that runs a simulation).
 - Add the project's own documents to the RAG index.
 - Save chats per project.
+- Show the answer's Markdown (bold, lists, code) instead of raw `**`.
+  Likely `react-markdown` + `remark-gfm`, with MUI parts. Other options looked at: markdown-to-jsx, mui-markdown, streamdown, marked.
 
 ## Open questions
 
