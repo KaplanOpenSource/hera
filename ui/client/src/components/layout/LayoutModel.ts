@@ -206,9 +206,9 @@ export class LayoutModel {
   // Name each chat tab still called "Chat" after its first question.
   syncChatTabNames(chats: ChatsById): void {
     for (const t of this.tabsOfKind(chatTab)) {
-      const pairs = chats[t.getId()];
-      if (pairs && pairs.length > 0 && t.getName() === CHAT_TAB_NAME) {
-        this._model.doAction(Actions.renameTab(t.getId(), chatTab.tabName(pairs[0].question)));
+      const turns = chats[t.getId()];
+      if (turns && turns.length > 0 && t.getName() === CHAT_TAB_NAME) {
+        this._model.doAction(Actions.renameTab(t.getId(), chatTab.tabName(turns[0].question)));
       }
     }
   }

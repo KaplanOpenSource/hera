@@ -7,13 +7,13 @@ import { NEW_CHAT_TEXT, SEND_PROJECT_TEXT } from './chatTexts';
 // The bottom of a chat tab: the project switch, New chat, the question box, and Ask or Stop.
 export const ChatPromptBox = ({
   answerState,
-  hasPairs,
+  hasTurns,
   onAsk,
   onStop,
   onNewChat,
 }: {
   answerState: ChatAnswerStateEnum,
-  hasPairs: boolean,
+  hasTurns: boolean,
   onAsk: (question: string, sendProject: boolean) => void,
   onStop: () => void,
   onNewChat: () => void,
@@ -46,7 +46,7 @@ export const ChatPromptBox = ({
           control={<Switch size="small" checked={sendProject} onChange={(event) => setSendProject(event.target.checked)} />}
           label={<Typography variant="body2">{SEND_PROJECT_TEXT}</Typography>}
         />
-        <Button size="small" onClick={onNewChat} disabled={!hasPairs}>{NEW_CHAT_TEXT}</Button>
+        <Button size="small" onClick={onNewChat} disabled={!hasTurns}>{NEW_CHAT_TEXT}</Button>
       </Stack>
       <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1, pt: 0 }}>
         <TextField

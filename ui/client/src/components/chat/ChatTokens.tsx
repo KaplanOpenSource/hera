@@ -1,15 +1,10 @@
 import { useState } from 'react';
 import { Paper, Typography } from '@mui/material';
+import { OllamaTokenCounts } from './OllamaTokenCounts';
 import { ChatTokensTable, NO_TOKENS_TEXT, TOKENS_TITLE, UNKNOWN_TOKENS_TEXT, numberText, sum } from './ChatTokensTable';
 
 export const GUESS_LINE_TITLE = `${TOKENS_TITLE} (about)`;
 export const REAL_LINE_TITLE = TOKENS_TITLE;
-
-// The exact counts Ollama sends at the end. promptTokens is null when Ollama skipped it.
-export type OllamaTokenCounts = {
-  promptTokens: number | null,
-  answerTokens: number,
-};
 
 // The question + instructions guess: the prompt without the pieces, project and earlier chat; null until both guesses came.
 export const questionGuess = (

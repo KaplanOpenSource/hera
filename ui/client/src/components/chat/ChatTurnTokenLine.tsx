@@ -1,7 +1,7 @@
-import { ChatTurnTokens } from '../../stores/useChatStore';
+import { ChatTurnTokens } from '../../objects/ChatTurn';
 import { ChatTokens } from './ChatTokens';
 
-// One pair's token line; nothing until a token number came.
+// One turn's token line; nothing until a token number came.
 export const ChatTurnTokenLine = ({
   tokens,
 }: {

@@ -4,7 +4,9 @@ import { Model, TabNode } from 'flexlayout-react';
 import { LayoutModel } from '../src/components/layout/LayoutModel';
 import { CHAT_TAB_NAME, chatTab } from '../src/components/layout/tabs/ChatTab';
 import { DashboardHeader } from '../src/components/header/DashboardHeader';
-import { ChatTurn, useChatStore } from '../src/stores/useChatStore';
+import { LlmChatKind } from '../src/api/ServerApi';
+import { ChatTurn } from '../src/objects/ChatTurn';
+import { useChatStore } from '../src/stores/useChatStore';
 
 vi.mock('../src/components/header/PageTitle', () => ({
   PageTitle: () => null,
@@ -42,8 +44,8 @@ const selectedChatIds = (model: Model): string[] => {
   return ids;
 };
 
-const pairOf = (question: string): ChatTurn => {
-  return { question, answer: '', tokens: {} as ChatTurn['tokens'] };
+const turnOf = (question: string): ChatTurn => {
+  return { question, answer: '' } as ChatTurn;
 };
 
 afterEach(() => {
@@ -124,8 +126,8 @@ describe('LayoutModel chat tabs', () => {
     layout.syncChatTabNames({ [chatId]: [] });
     expect(chatTabs(layout.model)[0].getName()).toBe(CHAT_TAB_NAME);
 
-    layout.syncChatTabNames({ [chatId]: [pairOf('what is an agent?')] });
-    layout.syncChatTabNames({ [chatId]: [pairOf('what is an agent?'), pairOf('and then?')] });
+    layout.syncChatTabNames({ [chatId]: [turnOf('what is an agent?')] });
+    layout.syncChatTabNames({ [chatId]: [turnOf('what is an agent?'), turnOf('and then?')] });
 
     expect(chatTabs(layout.model)[0].getName()).toBe('what is an agent?');
   });
@@ -150,9 +152,9 @@ describe('ChatTab name', () => {
 describe('useChatStore chats', () => {
   it('keeps each chat apart, drops one, and clears all', () => {
     const store = useChatStore.getState();
-    store.addQuestion('chat-a', 'one');
-    store.addQuestion('chat-b', 'two');
-    store.addAnswerText('chat-a', 'A gas.');
+    store.updateChat('chat-a', (chat) => chat.withQuestion('one', 0));
+    store.updateChat('chat-b', (chat) => chat.withQuestion('two', 0));
+    store.updateChat('chat-a', (chat) => chat.withMessage({ kind: LlmChatKind.Token, text: 'A gas.' }));
 
     expect(useChatStore.getState().chats['chat-a']).toMatchObject([{ question: 'one', answer: 'A gas.' }]);
     expect(useChatStore.getState().chats['chat-b']).toMatchObject([{ question: 'two', answer: '' }]);
@@ -165,7 +167,7 @@ describe('useChatStore chats', () => {
   });
 
   it('ignores answer text for a chat that was dropped', () => {
-    useChatStore.getState().addAnswerText('chat-gone', 'late');
+    useChatStore.getState().updateChat('chat-gone', (chat) => chat.withMessage({ kind: LlmChatKind.Token, text: 'late' }));
 
     expect(useChatStore.getState().chats).toEqual({});
   });

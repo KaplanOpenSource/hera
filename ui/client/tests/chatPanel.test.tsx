@@ -114,7 +114,7 @@ describe('ChatPanel', () => {
     expect(header.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('folds the pieces table again for a new answer', async () => {
+  it('gives a new answer its own folded pieces table', async () => {
     streams([PIECES, DONE]);
     streams([PIECES, DONE]);
     render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
@@ -123,8 +123,11 @@ describe('ChatPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: `${PIECES_TITLE} (1)` }));
     await ask('agents');
 
-    const header = screen.getByRole('button', { name: `${PIECES_TITLE} (1)` });
-    expect(header.getAttribute('aria-expanded')).toBe('false');
+    // Each turn keeps its own table; the first stays open, the new one starts folded.
+    const headers = screen.getAllByRole('button', { name: `${PIECES_TITLE} (1)` });
+    expect(headers).toHaveLength(2);
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(headers[1].getAttribute('aria-expanded')).toBe('false');
   });
 
   it('Stop ends the stream and keeps what came so far', async () => {

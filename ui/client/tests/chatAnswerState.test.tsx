@@ -89,7 +89,9 @@ describe('ChatPanel answer state', () => {
     expect(pairs[1].answer).toBe('');
     expect(pairs[1].tokens.liveCount).toBe(0);
     expect(screen.queryByText('old error')).toBeNull();
-    expect(screen.queryByText(STOPPED_TEXT)).toBeNull();
+    // Only the first, stopped turn says Stopped.
+    expect(screen.getAllByText(STOPPED_TEXT)).toHaveLength(1);
+    expect(pairs[0].answerState).toBe('stopped');
     expect(screen.getByRole('progressbar')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
 
