@@ -22,3 +22,15 @@ Both start folded.
 - New `ui/client/tests/collapsibleSection.test.tsx`: starts folded, chevron opens and closes, action click does not toggle.
 - Existing tests that look inside Repositories or Chats must first click the expand button. Fix them: `savedChatsOpen`, `chatDelete`, `chatSave`, `chatTabsLayout`, `repoTreeInteractions`, `ProjectTreeView`, `treeInteractions`, `TwoUiSync`, `Dashboard` (only those that break).
 - Run only the touched test files, then follow `ui/client/TEST_UI.md`.
+
+## Step 2: bottom alignment and title boxes
+
+- Repositories and Chats sit at the bottom of the panel. Documents stay at the top.
+  - In `ProjectTreeView.tsx`, the root `Box` (minHeight 100%) becomes a flex column.
+  - Wrap `RepoTreeWhole` and `SavedChatsList` in one `Box` with `mt: 'auto'`, so empty space goes above them.
+  - When the documents tree is tall, the panel scrolls as today (the parent `Paper` in `TreeTab.tsx` already has `overflow: auto`).
+- Each section title is in an emphasised box: Workspace Explorer, Repositories, Chats.
+  - New component `src/components/project/SectionTitleBox.tsx`: a full-width row with a light tinted background (theme primary at low alpha), a left accent border in primary color, small rounded corners, small padding. It holds the overline title text and any extra row content passed as children.
+  - `CollapsibleSection` uses it for its header row (chevron, title, actions inside the box).
+  - `ProjectTreeView` uses it for the "Workspace Explorer" title.
+- Keep the title boxes compact: small padding, small margins between sections, small chevron and action buttons.

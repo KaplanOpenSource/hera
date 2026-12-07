@@ -36,8 +36,8 @@ export const SavedChatsList = ({
   };
 
   const actions = (
-    <ButtonTooltip title={NEW_CHAT_TEXT} aria-label={NEW_CHAT_TEXT} onClick={newChat}>
-      <Add />
+    <ButtonTooltip title={NEW_CHAT_TEXT} aria-label={NEW_CHAT_TEXT} onClick={newChat} sx={{ p: 0.25 }}>
+      <Add fontSize="small" />
     </ButtonTooltip>
   );
 

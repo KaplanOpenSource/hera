@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
@@ -10,6 +10,7 @@ import { collectBranchKeys, SplitTree } from '../../utils/splitTree';
 import { DocumentTreeWhole } from './DocumentTreeWhole';
 import { RepoTreeWhole } from './RepoTreeWhole';
 import { SavedChatsList } from './SavedChatsList';
+import { SectionTitleBox } from './SectionTitleBox';
 import { TreeSearchBar } from './TreeSearchBar';
 import { useViewSettingsStore } from '../../stores/useViewSettingsStore';
 
@@ -186,14 +187,11 @@ export const ProjectTreeView = ({
   }, [project, selectedIds, expandToDocument]);
 
   return (
-    <Box sx={{ minHeight: '100%' }} onClick={handleBackgroundClick}>
+    <Box sx={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }} onClick={handleBackgroundClick}>
     <TreeSearchBar value={search} onChange={setSearch} warning={searchWarning} />
-    <Typography
-      variant="overline"
-      sx={{ display: 'block', mt: 1, mb: 1, color: 'text.secondary', fontWeight: 600, letterSpacing: 1 }}
-    >
-      Workspace Explorer
-    </Typography>
+    <Box sx={{ mt: 1, mb: 0.5 }}>
+      <SectionTitleBox title="Workspace Explorer" />
+    </Box>
     <DocumentTreeWhole
       project={project}
       docs={filteredDocs}
@@ -207,6 +205,8 @@ export const ProjectTreeView = ({
       onSelectDocument={selectDocument}
       onCleared={clearSelection}
     />
+    {/* Empty space goes above Repositories and Chats, so they sit at the bottom. */}
+    <Box sx={{ mt: 'auto' }}>
     <RepoTreeWhole
       selectedIds={repoSelectedIds}
       onSelectedItemsChange={handleRepoSelectionChange}
@@ -215,6 +215,7 @@ export const ProjectTreeView = ({
       onOpenItem={openItem}
     />
     <SavedChatsList onSelectItem={onSelectItem} />
+    </Box>
     </Box>
   );
 };

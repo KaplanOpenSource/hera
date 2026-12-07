@@ -96,11 +96,11 @@ export const RepoTreeWhole = ({
 
   const actions = (
     <>
-      <ButtonTooltip title="Add repository" onClick={addSampleRepo}>
-        <Add />
+      <ButtonTooltip title="Add repository" onClick={addSampleRepo} sx={{ p: 0.25 }}>
+        <Add fontSize="small" />
       </ButtonTooltip>
-      <ButtonTooltip title="Edit temporary repository" onClick={addTempRepo}>
-        <EditNote />
+      <ButtonTooltip title="Edit temporary repository" onClick={addTempRepo} sx={{ p: 0.25 }}>
+        <EditNote fontSize="small" />
       </ButtonTooltip>
     </>
   );
