@@ -7,6 +7,7 @@ export const PROMPT_ROW = 'Prompt';
 export const QUESTION_COLUMN = 'Question';
 export const PIECES_COLUMN = 'Pieces';
 export const PROJECT_COLUMN = 'Project';
+export const HISTORY_COLUMN = 'Earlier chat';
 export const ANSWER_ROW = 'Answer';
 export const TOTAL_ROW = 'Total';
 export const NO_TOKENS_TEXT = '-';
@@ -33,13 +34,14 @@ export const sum = (first: number | null, second: number | null) => {
   return first + second;
 };
 
-// One row: its name, then the prompt, its three parts, answer and total texts.
+// One row: its name, then the prompt, its four parts, answer and total texts.
 const TokenRow = ({
   name,
   prompt,
   question,
   pieces,
   project,
+  history,
   answer,
   total,
 }: {
@@ -48,6 +50,7 @@ const TokenRow = ({
   question: string,
   pieces: string,
   project: string,
+  history: string,
   answer: string,
   total: string,
 }) => {
@@ -58,6 +61,7 @@ const TokenRow = ({
       <TableCell sx={PART_SX}>{question}</TableCell>
       <TableCell sx={PART_SX}>{pieces}</TableCell>
       <TableCell sx={PART_SX}>{project}</TableCell>
+      <TableCell sx={PART_SX}>{history}</TableCell>
       <TableCell sx={CELL_SX}>{answer}</TableCell>
       <TableCell sx={CELL_SX}>{total}</TableCell>
     </TableRow>
@@ -70,6 +74,7 @@ export const ChatTokensTable = ({
   questionEstimate,
   piecesEstimate,
   projectEstimate,
+  historyEstimate,
   liveAnswer,
   realPrompt,
   realPromptText,
@@ -79,6 +84,7 @@ export const ChatTokensTable = ({
   questionEstimate: number | null,
   piecesEstimate: number | null,
   projectEstimate: number | null,
+  historyEstimate: number | null,
   liveAnswer: number,
   realPrompt: number | null,
   realPromptText: string,
@@ -93,6 +99,7 @@ export const ChatTokensTable = ({
           <TableCell sx={PART_SX}>{QUESTION_COLUMN}</TableCell>
           <TableCell sx={PART_SX}>{PIECES_COLUMN}</TableCell>
           <TableCell sx={PART_SX}>{PROJECT_COLUMN}</TableCell>
+          <TableCell sx={PART_SX}>{HISTORY_COLUMN}</TableCell>
           <TableCell sx={CELL_SX}>{ANSWER_ROW}</TableCell>
           <TableCell sx={CELL_SX}>{TOTAL_ROW}</TableCell>
         </TableRow>
@@ -104,6 +111,7 @@ export const ChatTokensTable = ({
           question={numberText(questionEstimate)}
           pieces={numberText(piecesEstimate)}
           project={numberText(projectEstimate)}
+          history={numberText(historyEstimate)}
           answer={numberText(liveAnswer)}
           total={numberText(sum(promptEstimate, liveAnswer))}
         />
@@ -113,6 +121,7 @@ export const ChatTokensTable = ({
           question={NO_TOKENS_TEXT}
           pieces={NO_TOKENS_TEXT}
           project={NO_TOKENS_TEXT}
+          history={NO_TOKENS_TEXT}
           answer={numberText(realAnswer)}
           total={numberText(sum(realPrompt, realAnswer))}
         />

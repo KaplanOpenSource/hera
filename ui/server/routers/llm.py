@@ -27,4 +27,5 @@ def llm_chat(payload: LlmChatPayload) -> StreamingResponse:
         if not warmup.ready:
             raise HTTPException(status_code=503, detail="WARMING_UP")
         project = ProjectSummary(ProjectApi(payload.projectName).documents()).text()
-    return StreamingResponse(rag_chat.stream(payload.question, payload.llm, project), media_type=NDJSON)
+    history = [pair.model_dump() for pair in payload.history]
+    return StreamingResponse(rag_chat.stream(payload.question, payload.llm, project, history), media_type=NDJSON)

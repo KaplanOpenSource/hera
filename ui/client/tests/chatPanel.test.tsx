@@ -4,6 +4,7 @@ import { mockApiCall } from './helpers/mockApiCall';
 
 const { ChatPanel, SEARCH_FAILED_TEXT, NO_PIECES_TEXT, CUT_TEXT, STOPPED_TEXT } = await import('../src/components/chat/ChatPanel');
 const { PIECES_TITLE } = await import('../src/components/chat/ChatPiecesTable');
+const { useChatStore } = await import('../src/stores/useChatStore');
 
 let postJsonLines: ReturnType<typeof vi.fn>;
 
@@ -58,6 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ pairs: [] });
 });
 
 describe('ChatPanel', () => {

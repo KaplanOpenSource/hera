@@ -13,11 +13,13 @@ const {
   QUESTION_COLUMN,
   PIECES_COLUMN,
   PROJECT_COLUMN,
+  HISTORY_COLUMN,
   ANSWER_ROW,
   TOTAL_ROW,
   NO_TOKENS_TEXT,
   UNKNOWN_TOKENS_TEXT,
 } = await import('../src/components/chat/ChatTokensTable');
+const { useChatStore } = await import('../src/stores/useChatStore');
 
 let postJsonLines: ReturnType<typeof vi.fn>;
 
@@ -70,7 +72,7 @@ const ask = async (question: string) => {
 // The prompt, answer and total texts in the table row with this name; the prompt parts are checked apart.
 const row = (name: string) => {
   const cells = screen.getByText(name).closest('tr')!.querySelectorAll('td');
-  return [cells[0].textContent, cells[4].textContent, cells[5].textContent];
+  return [cells[0].textContent, cells[5].textContent, cells[6].textContent];
 };
 
 // The column names in the header row, after the title cell.
@@ -117,6 +119,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ pairs: [] });
 });
 
 describe('ChatPanel token counts', () => {
@@ -200,18 +203,18 @@ describe('ChatPanel token counts', () => {
 
     hover(lineOf(REAL_LINE_TITLE, '120', '2', '122'));
 
-    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, QUESTION_COLUMN, PIECES_COLUMN, PROJECT_COLUMN, ANSWER_ROW, TOTAL_ROW]);
+    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, QUESTION_COLUMN, PIECES_COLUMN, PROJECT_COLUMN, HISTORY_COLUMN, ANSWER_ROW, TOTAL_ROW]);
     expect(row(GUESS_HEADER)).toEqual(['130', '2', '132']);
     expect(row(REAL_HEADER)).toEqual(['120', '2', '122']);
   });
 
-  it('shows the three prompt parts lighter, in the header and the body', async () => {
+  it('shows the four prompt parts lighter, in the header and the body', async () => {
     streams([PIECES, ESTIMATE, { kind: 'token', text: 'An' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
     render(<ChatPanel />);
     await ask('agents');
     hover(lineOf(REAL_LINE_TITLE, '120', '1', '121'));
     const { secondary, disabled } = createTheme().palette.text;
-    const expected = [secondary, secondary, disabled, disabled, disabled, secondary, secondary].map((color) => {
+    const expected = [secondary, secondary, disabled, disabled, disabled, disabled, secondary, secondary].map((color) => {
       return color.replace(/\s/g, '');
     });
 

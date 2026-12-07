@@ -49,7 +49,8 @@ class RagChat:
         url = url or os.environ.get("RAG_API_URL") or ""
         self._url = url.rstrip("/")
 
-    def stream(self, question: str, llm: bool, project: str | None = None) -> Iterator[bytes]:
+    def stream(self, question: str, llm: bool, project: str | None = None,
+               history: list[dict] | None = None) -> Iterator[bytes]:
         """JSON lines: pieces, prompt estimate, words and usage (when llm and pieces were found), done; or one clear error."""
         if not self._url:
             yield error_line(NO_RAG_ERROR)
@@ -58,6 +59,8 @@ class RagChat:
             body: dict = {"query": question, "llm": llm, "answer_room_tokens": ANSWER_ROOM_TOKENS}
             if project is not None:
                 body["project"] = project
+            if history:
+                body["history"] = history
             request = client.build_request("POST", f"{self._url}/chat", json=body)
             try:
                 response = client.send(request, stream=True)

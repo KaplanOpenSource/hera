@@ -105,12 +105,20 @@ def _pieces_text(chunks: list[dict]) -> str:
     )
 
 
-def _build_prompt(query: str, chunks: list[dict], project: str | None = None) -> str:
-    """Build the LLM prompt from query and retrieved chunks, and the open project when given."""
+def _history_text(history: list[dict]) -> str:
+    """The earlier question and answer pairs, oldest first, as they sit in the prompt."""
+    return "\n\n".join(f"Question: {pair['question']}\nAnswer: {pair['answer']}" for pair in history)
+
+
+def _build_prompt(query: str, chunks: list[dict], project: str | None = None,
+                  history: list[dict] | None = None) -> str:
+    """Build the LLM prompt from query and retrieved chunks, the open project and the earlier chat when given."""
     context = _pieces_text(chunks)
     if project:
         # The template puts the context right before the question, so the project lands between them.
         context += f"\n\n---\n\nThe open project in the Hera UI (JSON):\n{project}"
+    if history:
+        context += f"\n\n---\n\nEarlier chat (oldest first):\n{_history_text(history)}"
     return settings.rag_prompt_template.format(context=context, question=query)
 
 

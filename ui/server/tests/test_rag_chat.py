@@ -220,3 +220,39 @@ def test_route_needs_the_llm_flag():
     client = TestClient(create_app(parse_args_settings([])))
 
     assert client.post("/llm/chat", json={"question": "agents"}).status_code == 422
+
+
+HISTORY = [{"question": "what is an agent?", "answer": "A gas."}]
+
+
+def test_the_earlier_pairs_are_passed_to_the_rag(rag):
+    b"".join(RagChat(url=rag.url).stream("and after that?", True, None, HISTORY))
+
+    assert rag.chats == [{"query": "and after that?", "llm": True, "answer_room_tokens": ANSWER_ROOM_TOKENS,
+                          "history": HISTORY}]
+
+
+def test_route_passes_the_earlier_pairs_on(monkeypatch, rag):
+    monkeypatch.setattr(llm, "rag_chat", RagChat(url=rag.url))
+    client = TestClient(create_app(parse_args_settings([])))
+
+    client.post("/llm/chat", json={"question": "and after that?", "llm": True, "history": HISTORY})
+
+    assert rag.chats[0]["history"] == HISTORY
+
+
+def test_route_with_no_earlier_pairs_sends_none(monkeypatch, rag):
+    monkeypatch.setattr(llm, "rag_chat", RagChat(url=rag.url))
+    client = TestClient(create_app(parse_args_settings([])))
+
+    client.post("/llm/chat", json={"question": "q", "llm": True, "history": []})
+
+    assert "history" not in rag.chats[0]
+
+
+def test_route_refuses_a_bad_pair():
+    client = TestClient(create_app(parse_args_settings([])))
+
+    response = client.post("/llm/chat", json={"question": "q", "llm": True, "history": [{"question": "q"}]})
+
+    assert response.status_code == 422

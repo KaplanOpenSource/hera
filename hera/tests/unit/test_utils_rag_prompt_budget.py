@@ -32,7 +32,15 @@ def test_the_guess_is_the_length_over_4_rounded_up():
 def test_the_estimate_has_the_prompt_pieces_and_project_guesses():
     budget, _ = _budget(9, project="p" * 5, pieces="c" * 4)
 
-    assert budget.estimate() == {"kind": "prompt_estimate", "prompt_tokens": 3, "pieces_tokens": 1, "project_tokens": 2}
+    assert budget.estimate() == {"kind": "prompt_estimate", "prompt_tokens": 3, "pieces_tokens": 1, "project_tokens": 2,
+                                 "history_tokens": None}
+
+
+def test_the_estimate_has_the_history_guess():
+    budget = PromptBudget("x" * 9, "", None, None, FakeContextLength(), "h" * 7)
+
+    assert budget.history_tokens == 2
+    assert budget.estimate()["history_tokens"] == 2
 
 
 def test_without_a_project_the_project_guess_is_none():

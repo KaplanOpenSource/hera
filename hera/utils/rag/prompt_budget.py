@@ -17,10 +17,11 @@ class PromptBudget:
     """Guesses the prompt size and checks it fits the model, leaving room for the answer."""
 
     def __init__(self, prompt: str, pieces: str, project: Optional[str], answer_room_tokens: Optional[int],
-                 context_length: ModelContextLength) -> None:
+                 context_length: ModelContextLength, history: Optional[str] = None) -> None:
         self.prompt_tokens = self.token_guess(prompt)
         self.pieces_tokens = self.token_guess(pieces)
         self.project_tokens = self.token_guess(project) if project else None
+        self.history_tokens = self.token_guess(history) if history else None
         self._answer_room_tokens = answer_room_tokens
         self._context_length = context_length
         self._limit: Optional[int] = None
@@ -32,8 +33,13 @@ class PromptBudget:
 
     def estimate(self) -> dict:
         """The prompt_estimate message, sent before the limit is asked."""
-        return {"kind": "prompt_estimate", "prompt_tokens": self.prompt_tokens, "pieces_tokens": self.pieces_tokens,
-                "project_tokens": self.project_tokens}
+        return {
+            "kind": "prompt_estimate",
+            "prompt_tokens": self.prompt_tokens,
+            "pieces_tokens": self.pieces_tokens,
+            "project_tokens": self.project_tokens,
+            "history_tokens": self.history_tokens,
+        }
 
     def limit(self) -> int:
         """The model's token limit, asked once on first use."""

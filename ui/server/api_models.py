@@ -11,12 +11,19 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
+class LlmChatPair(BaseModel):
+    question: str
+    answer: str
+
+
 class LlmChatPayload(BaseModel):
     question: str
     # False sends only the found doc pieces, with no LLM answer.
     llm: bool
     # The open project, summed up in the prompt; None leaves it out.
     projectName: Optional[str] = None
+    # The earlier pairs of the chat, oldest first; the server keeps no chat.
+    history: List[LlmChatPair] = []
 
 
 class RunWorkflowPayload(BaseModel):

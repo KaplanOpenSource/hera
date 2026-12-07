@@ -63,7 +63,7 @@ class FakeSearch:
 def _estimate(prompt, project_tokens=None):
     """The prompt_estimate message the RAG sends for this prompt, with CHUNK as the only piece."""
     return {"kind": "prompt_estimate", "prompt_tokens": math.ceil(len(prompt) / 4), "pieces_tokens": PIECES_TOKENS,
-            "project_tokens": project_tokens}
+            "project_tokens": project_tokens, "history_tokens": None, "history_pairs": 0}
 
 
 def _too_big(prompt_tokens, limit):
@@ -126,13 +126,13 @@ def test_a_missing_prompt_count_is_sent_as_null(chat):
 
 
 def test_the_prompt_estimate_is_the_prompt_length_over_4_rounded_up(chat, monkeypatch):
-    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project: "x" * 9)
+    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project, history: "x" * 9)
     fake = FakeSearch([CHUNK], tokens=["Hi"])
 
     messages = chat(fake, llm=True)
 
     assert messages[1] == {"kind": "prompt_estimate", "prompt_tokens": 3, "pieces_tokens": PIECES_TOKENS,
-                           "project_tokens": None}
+                           "project_tokens": None, "history_tokens": None, "history_pairs": 0}
 
 
 def test_no_pieces_found_sends_no_tokens(chat):
@@ -203,14 +203,15 @@ def test_without_a_project_the_prompt_is_as_before(chat):
 
 
 def test_a_too_big_prompt_is_an_error_and_ollama_is_not_called(chat, monkeypatch):
-    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project: "x" * 4004)
+    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project, history: "x" * 4004)
     fake = FakeSearch([CHUNK], tokens=["unused"], limit=2000)
 
     messages = chat(fake, llm=True, answer_room_tokens=1000)
 
     assert messages == [
         {"kind": "pieces", "chunks": [PIECE]},
-        {"kind": "prompt_estimate", "prompt_tokens": 1001, "pieces_tokens": PIECES_TOKENS, "project_tokens": None},
+        {"kind": "prompt_estimate", "prompt_tokens": 1001, "pieces_tokens": PIECES_TOKENS, "project_tokens": None,
+         "history_tokens": None, "history_pairs": 0},
         {"kind": "error", "error": _too_big(1001, 1000)},
     ]
     assert "about 1001 tokens, the limit is 1000" in messages[-1]["error"]
@@ -218,7 +219,7 @@ def test_a_too_big_prompt_is_an_error_and_ollama_is_not_called(chat, monkeypatch
 
 
 def test_a_prompt_at_the_limit_is_sent(chat, monkeypatch):
-    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project: "x" * 4000)
+    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project, history: "x" * 4000)
     fake = FakeSearch([CHUNK], tokens=["Hi"], limit=2000)
 
     messages = chat(fake, llm=True, answer_room_tokens=1000)
@@ -228,7 +229,7 @@ def test_a_prompt_at_the_limit_is_sent(chat, monkeypatch):
 
 
 def test_without_answer_room_it_keeps_1000(chat, monkeypatch):
-    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project: "x" * 4 * 7193)
+    monkeypatch.setattr(serve, "_build_prompt", lambda query, chunks, project, history: "x" * 4 * 7193)
     fake = FakeSearch([CHUNK], tokens=["unused"])
 
     messages = chat(fake, llm=True)

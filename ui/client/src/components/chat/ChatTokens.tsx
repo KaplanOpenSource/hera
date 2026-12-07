@@ -11,27 +11,44 @@ export type OllamaTokenCounts = {
   answerTokens: number,
 };
 
-// The question + instructions guess: the prompt without the pieces and the project; null until both guesses came.
-export const questionGuess = (promptEstimate: number | null, piecesEstimate: number | null, projectEstimate: number | null) => {
+// The question + instructions guess: the prompt without the pieces, project and earlier chat; null until both guesses came.
+export const questionGuess = (
+  promptEstimate: number | null,
+  piecesEstimate: number | null,
+  projectEstimate: number | null,
+  historyEstimate: number | null,
+) => {
   if (promptEstimate === null || piecesEstimate === null) {
     return null;
   }
-  let project = 0;
+  let rest = promptEstimate - piecesEstimate;
   if (projectEstimate !== null) {
-    project = projectEstimate;
+    rest -= projectEstimate;
   }
-  return promptEstimate - piecesEstimate - project;
+  if (historyEstimate !== null) {
+    rest -= historyEstimate;
+  }
+  return rest;
 };
 
-// The prompt parts, like ' (121 + 200 + 800)'; no project part without a project, empty without a question guess.
-export const partsText = (questionEstimate: number | null, piecesEstimate: number | null, projectEstimate: number | null) => {
+// The prompt parts, like ' (121 + 200 + 800 + 50)'; a missing project or earlier chat part is left out.
+export const partsText = (
+  questionEstimate: number | null,
+  piecesEstimate: number | null,
+  projectEstimate: number | null,
+  historyEstimate: number | null,
+) => {
   if (questionEstimate === null) {
     return '';
   }
-  if (projectEstimate === null) {
-    return ` (${questionEstimate} + ${piecesEstimate})`;
+  const parts = [questionEstimate, piecesEstimate];
+  if (projectEstimate !== null) {
+    parts.push(projectEstimate);
   }
-  return ` (${questionEstimate} + ${piecesEstimate} + ${projectEstimate})`;
+  if (historyEstimate !== null) {
+    parts.push(historyEstimate);
+  }
+  return ` (${parts.join(' + ')})`;
 };
 
 // One short line: title, then prompt (parts) + answer = total.
@@ -44,12 +61,14 @@ export const ChatTokens = ({
   promptEstimate,
   piecesEstimate,
   projectEstimate,
+  historyEstimate,
   liveCount,
   ollamaCounts,
 }: {
   promptEstimate: number | null,
   piecesEstimate: number | null,
   projectEstimate: number | null,
+  historyEstimate: number | null,
   liveCount: number,
   ollamaCounts: OllamaTokenCounts | null,
 }) => {
@@ -65,8 +84,8 @@ export const ChatTokens = ({
       realPromptText = String(realPrompt);
     }
   }
-  const questionEstimate = questionGuess(promptEstimate, piecesEstimate, projectEstimate);
-  const guessParts = partsText(questionEstimate, piecesEstimate, projectEstimate);
+  const questionEstimate = questionGuess(promptEstimate, piecesEstimate, projectEstimate, historyEstimate);
+  const guessParts = partsText(questionEstimate, piecesEstimate, projectEstimate, historyEstimate);
   let line = lineText(GUESS_LINE_TITLE, numberText(promptEstimate), guessParts, liveCount, sum(promptEstimate, liveCount));
   if (ollamaCounts) {
     // Ollama does not split the prompt, so the real line has no parts.
@@ -85,6 +104,7 @@ export const ChatTokens = ({
           questionEstimate={questionEstimate}
           piecesEstimate={piecesEstimate}
           projectEstimate={projectEstimate}
+          historyEstimate={historyEstimate}
           liveAnswer={liveCount}
           realPrompt={realPrompt}
           realPromptText={realPromptText}

@@ -75,7 +75,17 @@ export type LlmChatMessage = {
   pieces_tokens?: number | null,
   // Prompt estimate only: the RAG's guess for the project part; null without a project.
   project_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the earlier chat part; null when no pair was sent.
+  history_tokens?: number | null,
+  // Prompt estimate only: how many earlier pairs the RAG put in the prompt; it drops the oldest to fit.
+  history_pairs?: number,
   answer_tokens?: number,
+};
+
+// One earlier question in the chat and its answer text.
+export type LlmChatPair = {
+  question: string,
+  answer: string,
 };
 
 export type JupyterEnsureAnswer = {
@@ -160,11 +170,15 @@ export class ServerApi extends ApiCall {
     onMessage: (message: LlmChatMessage) => void,
     signal: AbortSignal,
     projectName?: string,
+    history?: LlmChatPair[],
   ): Promise<boolean> {
-    const body: { question: string, llm: boolean, projectName?: string } = { question, llm };
+    const body: { question: string, llm: boolean, projectName?: string, history?: LlmChatPair[] } = { question, llm };
     // No name leaves the project out of the prompt.
     if (projectName) {
       body.projectName = projectName;
+    }
+    if (history && history.length > 0) {
+      body.history = history;
     }
     return await this.postJsonLines('/llm/chat', body, onMessage, signal, { label: 'llm chat' });
   }

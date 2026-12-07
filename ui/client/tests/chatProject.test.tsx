@@ -6,6 +6,7 @@ const { ChatPanel, SEND_PROJECT_TEXT } = await import('../src/components/chat/Ch
 const { GUESS_LINE_TITLE, REAL_LINE_TITLE } = await import('../src/components/chat/ChatTokens');
 const { GUESS_HEADER, REAL_HEADER, NO_TOKENS_TEXT } = await import('../src/components/chat/ChatTokensTable');
 const { NO_PROJECT, useProjectStore } = await import('../src/stores/useProjectStore');
+const { useChatStore } = await import('../src/stores/useChatStore');
 
 let postJsonLines: ReturnType<typeof vi.fn>;
 
@@ -53,6 +54,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ pairs: [] });
   useProjectStore.setState({ currProjectName: NO_PROJECT });
 });
 
