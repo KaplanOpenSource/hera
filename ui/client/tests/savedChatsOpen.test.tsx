@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chatTabNames, fakeLayoutSize, isSelected, layoutOf, serveChats, shownChat, tabButton } from './helpers/chatLayout';
+import { expandSection } from './helpers/expandSection';
 import { mockApiCall } from './helpers/mockApiCall';
 
 // The left panel shows only the Chats part here.
@@ -59,6 +60,7 @@ afterEach(() => {
 const openProject = async () => {
   render(layoutOf('P', 0));
   await act(async () => {});
+  await expandSection(CHATS_TITLE);
 };
 
 const listItem = (title: string): HTMLElement => {

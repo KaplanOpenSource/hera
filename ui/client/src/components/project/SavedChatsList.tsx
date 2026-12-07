@@ -1,10 +1,11 @@
 import { Add } from '@mui/icons-material';
-import { List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
+import { List, ListItem, ListItemButton, ListItemText, Typography } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useChatStore } from '../../stores/useChatStore';
 import { NEW_CHAT_TEXT } from '../chat/chatTexts';
 import { makeChatId } from '../chat/makeChatId';
 import { CHAT_TAB_NAME } from '../layout/tabs/ChatTab';
+import { CollapsibleSection } from './CollapsibleSection';
 
 export const CHATS_TITLE = 'Chats';
 export const NO_CHATS_TEXT = 'No chats.';
@@ -34,16 +35,14 @@ export const SavedChatsList = ({
     onSelectItem(chatId);
   };
 
+  const actions = (
+    <ButtonTooltip title={NEW_CHAT_TEXT} aria-label={NEW_CHAT_TEXT} onClick={newChat}>
+      <Add />
+    </ButtonTooltip>
+  );
+
   return (
-    <>
-      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 2, mb: 1 }}>
-        <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 600, letterSpacing: 1 }}>
-          {CHATS_TITLE}
-        </Typography>
-        <ButtonTooltip title={NEW_CHAT_TEXT} aria-label={NEW_CHAT_TEXT} onClick={newChat}>
-          <Add />
-        </ButtonTooltip>
-      </Stack>
+    <CollapsibleSection title={CHATS_TITLE} actions={actions}>
       {chatIds.length === 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>{NO_CHATS_TEXT}</Typography>
       )}
@@ -60,6 +59,6 @@ export const SavedChatsList = ({
           </ListItem>
         ))}
       </List>
-    </>
+    </CollapsibleSection>
   );
 };
