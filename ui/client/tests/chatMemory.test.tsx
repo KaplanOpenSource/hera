@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { mockApiCall } from './helpers/mockApiCall';
 
 const { ChatPanel } = await import('../src/components/chat/ChatPanel');
-const { NEW_CHAT_TEXT, OLDER_NOT_SENT_TEXT } = await import('../src/components/chat/chatTexts');
+const { OLDER_NOT_SENT_TEXT } = await import('../src/components/chat/chatTexts');
 const { GUESS_LINE_TITLE } = await import('../src/components/chat/ChatTokens');
 const { GUESS_HEADER } = await import('../src/components/chat/ChatTokensTable');
 const { NO_PROJECT, useProjectStore } = await import('../src/stores/useProjectStore');
@@ -43,10 +43,6 @@ const sentBody = (call: number) => {
   return postJsonLines.mock.calls[call][1];
 };
 
-const newChatButton = () => {
-  return screen.getByRole('button', { name: NEW_CHAT_TEXT }) as HTMLButtonElement;
-};
-
 beforeEach(() => {
   vi.clearAllMocks();
   ({ postJsonLines } = mockApiCall());
@@ -62,7 +58,7 @@ describe('ChatPanel chat memory', () => {
   it('keeps and shows all question and answer pairs', async () => {
     answers('A gas.');
     answers('It spreads.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('what is an agent?');
     await ask('and after that?');
@@ -70,7 +66,7 @@ describe('ChatPanel chat memory', () => {
     for (const text of ['what is an agent?', 'A gas.', 'and after that?', 'It spreads.']) {
       screen.getByText(text);
     }
-    expect(useChatStore.getState().chats['chat-1']).toMatchObject([
+    expect(useChatStore.getState().chats['chat-1'].turns).toMatchObject([
       { question: 'what is an agent?', answer: 'A gas.' },
       { question: 'and after that?', answer: 'It spreads.' },
     ]);
@@ -80,7 +76,7 @@ describe('ChatPanel chat memory', () => {
     answers('A gas.');
     answers('It spreads.');
     answers('Done.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('one');
     await ask('two');
@@ -94,7 +90,7 @@ describe('ChatPanel chat memory', () => {
   it('does not send a pair with no answer text', async () => {
     streams([{ kind: 'error', error: 'The RAG is not running yet.' }]);
     answers('A gas.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('one');
     await ask('two');
@@ -104,34 +100,20 @@ describe('ChatPanel chat memory', () => {
 
   it('clears the question box after asking', async () => {
     answers('A gas.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('one');
 
     expect((screen.getByPlaceholderText('Ask about Hera') as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('New chat is off until the first question, then asks for a new chat and keeps this one', async () => {
-    const onNewChat = vi.fn();
-    answers('A gas.');
-    render(<ChatPanel chatId="chat-1" onNewChat={onNewChat} />);
-    expect(newChatButton().disabled).toBe(true);
-    await ask('one');
-
-    fireEvent.click(newChatButton());
-
-    expect(onNewChat).toHaveBeenCalledTimes(1);
-    screen.getByText('one');
-    screen.getByText('A gas.');
-  });
-
   it('keeps the chat when the tab opens again on the same project', async () => {
     answers('A gas.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
     cleanup();
 
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
 
     screen.getByText('one');
     screen.getByText('A gas.');
@@ -141,7 +123,7 @@ describe('ChatPanel chat memory', () => {
     answers('A gas.');
     answers('It spreads.');
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 300, pieces_tokens: 100, project_tokens: null, history_tokens: 20, history_pairs: 1 }, DONE]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
     await ask('two');
 
@@ -153,7 +135,7 @@ describe('ChatPanel chat memory', () => {
   it('says nothing when the RAG put all pairs in', async () => {
     answers('A gas.');
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 300, pieces_tokens: 100, project_tokens: null, history_tokens: 20, history_pairs: 1 }, DONE]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
 
     await ask('two');
@@ -164,7 +146,7 @@ describe('ChatPanel chat memory', () => {
   it('shows the earlier chat part in the token line and the table', async () => {
     answers('A gas.');
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 300, pieces_tokens: 100, project_tokens: null, history_tokens: 20, history_pairs: 1 }, { kind: 'token', text: 'Hi' }, DONE]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
     await ask('two');
     const line = `${GUESS_LINE_TITLE}: 300 (180 + 100 + 20) + 1 = 301`;
@@ -178,7 +160,7 @@ describe('ChatPanel chat memory', () => {
   it('an earlier pair keeps its own token line after the next question', async () => {
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 200, pieces_tokens: 100, project_tokens: null, history_tokens: null }, { kind: 'token', text: 'A gas.' }, DONE]);
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 300, pieces_tokens: 100, project_tokens: null, history_tokens: 20, history_pairs: 1 }, { kind: 'token', text: 'Hi' }, { kind: 'token', text: '!' }, DONE]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
 
     await ask('two');
@@ -190,7 +172,7 @@ describe('ChatPanel chat memory', () => {
   it('does not send the token numbers to the server', async () => {
     streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 200, pieces_tokens: 100, project_tokens: null, history_tokens: null }, { kind: 'token', text: 'A gas.' }, DONE]);
     answers('Hi.');
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('one');
 
     await ask('two');

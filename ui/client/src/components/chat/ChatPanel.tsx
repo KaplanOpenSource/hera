@@ -1,29 +1,39 @@
 import { Box, Paper } from '@mui/material';
 import { useEffect, useRef } from 'react';
 import { serverApi } from '../../api/api';
+import { loadSavedChat } from '../../io/savedChats';
 import { LlmChatMessage } from '../../api/ServerApi';
 import { ChatObj } from '../../objects/ChatObj';
-import { ChatTurn } from '../../objects/ChatTurn';
-import { useChatStore } from '../../stores/useChatStore';
+import { turnsOf, useChatStore } from '../../stores/useChatStore';
 import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
 import { ChatAnswerStateEnum } from './ChatAnswerStateEnum';
 import { ChatPromptBox } from './ChatPromptBox';
 import { ChatTurnView } from './ChatTurnView';
 
-const NO_TURNS: ChatTurn[] = [];
-
 // One chat tab: every turn, the last one with its answer growing word by word.
 export const ChatPanel = ({
   chatId,
-  onNewChat,
 }: {
   chatId: string,
-  onNewChat: () => void,
 }) => {
   const currProjectName = useProjectStore((state) => state.currProjectName);
-  const turns = useChatStore((state) => state.chats[chatId] ?? NO_TURNS);
+  const turns = useChatStore((state) => turnsOf(state.chats[chatId]));
+  const canSave = useChatStore((state) => state.canSave);
   const updateChat = useChatStore((state) => state.updateChat);
   const abortRef = useRef<AbortController | null>(null);
+
+  // A new chat joins the list; a saved chat whose turns are not here loads them.
+  useEffect(() => {
+    const { projectName, chats, addChat } = useChatStore.getState();
+    const item = chats[chatId];
+    if (!item) {
+      addChat(chatId);
+      return;
+    }
+    if (!item.turns) {
+      loadSavedChat(projectName, chatId);
+    }
+  }, [chatId]);
 
   // Closing the tab stops its answer.
   useEffect(() => {
@@ -40,7 +50,7 @@ export const ChatPanel = ({
     if (!asked || chat.busy) {
       return;
     }
-    const history = new ChatObj(useChatStore.getState().chats[chatId] ?? NO_TURNS).historyToSend();
+    const history = new ChatObj(turnsOf(useChatStore.getState().chats[chatId])).historyToSend();
     const controller = new AbortController();
     abortRef.current = controller;
     updateChat(chatId, (current) => current.withQuestion(asked, history.length));
@@ -86,10 +96,9 @@ export const ChatPanel = ({
       </Box>
       <ChatPromptBox
         answerState={answerState}
-        hasTurns={chat.turns.length > 0}
+        canSave={canSave}
         onAsk={ask}
         onStop={stop}
-        onNewChat={onNewChat}
       />
     </Paper>
   );

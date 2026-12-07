@@ -65,7 +65,7 @@ describe('ChatObj changes', () => {
       sentPairs: 1,
       promptPairs: null,
     });
-    expect(changed[1].tokens.liveCount).toBe(0);
+    expect(changed[1].tokens.estimate.answer).toBe(0);
   });
 
   it('withMessage sets the pieces', () => {
@@ -83,7 +83,7 @@ describe('ChatObj changes', () => {
       history_tokens: 20,
       history_pairs: 1,
     })[0];
-    expect(turn.tokens).toMatchObject({ promptEstimate: 300, piecesEstimate: 100, projectEstimate: null, historyEstimate: 20 });
+    expect(turn.tokens.estimate).toMatchObject({ prompt: 300, pieces: 100, project: null, history: 20 });
     expect(turn.promptPairs).toBe(1);
   });
 
@@ -92,13 +92,13 @@ describe('ChatObj changes', () => {
     const once = new ChatObj(chat.withMessage({ kind: LlmChatKind.Token, text: 'A' }));
     const turn = once.withMessage({ kind: LlmChatKind.Token, text: ' gas.' })[0];
     expect(turn.answer).toBe('A gas.');
-    expect(turn.tokens.liveCount).toBe(2);
+    expect(turn.tokens.estimate.answer).toBe(2);
     expect(chat.lastTurn!.answer).toBe('');
   });
 
   it('withMessage sets the Ollama counts', () => {
     const turn = runningChat().withMessage({ kind: LlmChatKind.Usage, prompt_tokens: null, answer_tokens: 7 })[0];
-    expect(turn.tokens.ollamaCounts).toEqual({ promptTokens: null, answerTokens: 7 });
+    expect(turn.tokens.real).toEqual({ prompt: null, answer: 7 });
   });
 
   it('withMessage done sets Done', () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Paper, Typography } from '@mui/material';
-import { OllamaTokenCounts } from './OllamaTokenCounts';
+import { ChatTokenEstimate, ChatTokenReal } from '../../objects/ChatTurn';
 import { ChatTokensTable, NO_TOKENS_TEXT, TOKENS_TITLE, UNKNOWN_TOKENS_TEXT, numberText, sum } from './ChatTokensTable';
 
 export const GUESS_LINE_TITLE = `${TOKENS_TITLE} (about)`;
@@ -53,36 +53,28 @@ const lineText = (title: string, prompt: string, parts: string, answer: number |
 
 // The token numbers under the answer: one short line, swapped for the full table on hover.
 export const ChatTokens = ({
-  promptEstimate,
-  piecesEstimate,
-  projectEstimate,
-  historyEstimate,
-  liveCount,
-  ollamaCounts,
+  estimate,
+  real,
 }: {
-  promptEstimate: number | null,
-  piecesEstimate: number | null,
-  projectEstimate: number | null,
-  historyEstimate: number | null,
-  liveCount: number,
-  ollamaCounts: OllamaTokenCounts | null,
+  estimate: ChatTokenEstimate,
+  real: ChatTokenReal | null,
 }) => {
   const [hovered, setHovered] = useState(false);
   let realPrompt: number | null = null;
   let realAnswer: number | null = null;
   let realPromptText = NO_TOKENS_TEXT;
-  if (ollamaCounts) {
-    realPrompt = ollamaCounts.promptTokens;
-    realAnswer = ollamaCounts.answerTokens;
+  if (real) {
+    realPrompt = real.prompt;
+    realAnswer = real.answer;
     realPromptText = UNKNOWN_TOKENS_TEXT;
     if (realPrompt !== null) {
       realPromptText = String(realPrompt);
     }
   }
-  const questionEstimate = questionGuess(promptEstimate, piecesEstimate, projectEstimate, historyEstimate);
-  const guessParts = partsText(questionEstimate, piecesEstimate, projectEstimate, historyEstimate);
-  let line = lineText(GUESS_LINE_TITLE, numberText(promptEstimate), guessParts, liveCount, sum(promptEstimate, liveCount));
-  if (ollamaCounts) {
+  const questionEstimate = questionGuess(estimate.prompt, estimate.pieces, estimate.project, estimate.history);
+  const guessParts = partsText(questionEstimate, estimate.pieces, estimate.project, estimate.history);
+  let line = lineText(GUESS_LINE_TITLE, numberText(estimate.prompt), guessParts, estimate.answer, sum(estimate.prompt, estimate.answer));
+  if (real) {
     // Ollama does not split the prompt, so the real line has no parts.
     line = lineText(REAL_LINE_TITLE, realPromptText, '', realAnswer, sum(realPrompt, realAnswer));
   }
@@ -95,12 +87,12 @@ export const ChatTokens = ({
     >
       {hovered && (
         <ChatTokensTable
-          promptEstimate={promptEstimate}
+          promptEstimate={estimate.prompt}
           questionEstimate={questionEstimate}
-          piecesEstimate={piecesEstimate}
-          projectEstimate={projectEstimate}
-          historyEstimate={historyEstimate}
-          liveAnswer={liveCount}
+          piecesEstimate={estimate.pieces}
+          projectEstimate={estimate.project}
+          historyEstimate={estimate.history}
+          liveAnswer={estimate.answer}
           realPrompt={realPrompt}
           realPromptText={realPromptText}
           realAnswer={realAnswer}

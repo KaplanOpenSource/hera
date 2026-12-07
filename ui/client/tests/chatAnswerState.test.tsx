@@ -58,7 +58,7 @@ afterEach(() => {
 describe('ChatPanel answer state', () => {
   it('Stop hides the progress bar and shows Stopped at once, before the stream closes', async () => {
     lateStream();
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('agents');
     expect(screen.getByRole('progressbar')).toBeTruthy();
 
@@ -72,7 +72,7 @@ describe('ChatPanel answer state', () => {
   it('a new question after Stop is not changed by the old stream', async () => {
     const old = lateStream();
     const next = lateStream();
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('first');
     act(() => old.send({ kind: 'token', text: 'Old' }));
     await stop();
@@ -84,10 +84,10 @@ describe('ChatPanel answer state', () => {
       old.end();
     });
 
-    const pairs = useChatStore.getState().chats['chat-1'];
+    const pairs = useChatStore.getState().chats['chat-1'].turns;
     expect(pairs[0].answer).toBe('Old');
     expect(pairs[1].answer).toBe('');
-    expect(pairs[1].tokens.liveCount).toBe(0);
+    expect(pairs[1].tokens.estimate.answer).toBe(0);
     expect(screen.queryByText('old error')).toBeNull();
     // Only the first, stopped turn says Stopped.
     expect(screen.getAllByText(STOPPED_TEXT)).toHaveLength(1);
@@ -100,13 +100,13 @@ describe('ChatPanel answer state', () => {
       next.send({ kind: 'done' });
       next.end();
     });
-    expect(useChatStore.getState().chats['chat-1'][1].answer).toBe('New');
+    expect(useChatStore.getState().chats['chat-1'].turns![1].answer).toBe('New');
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('shows the failed text', async () => {
     streams([], false);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('q');
     expect(screen.getByText(SEARCH_FAILED_TEXT)).toBeTruthy();
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -114,7 +114,7 @@ describe('ChatPanel answer state', () => {
 
   it('shows the cut text', async () => {
     streams([{ kind: 'token', text: 'An' }]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('q');
     expect(screen.getByText(CUT_TEXT)).toBeTruthy();
     expect(screen.queryByText(SEARCH_FAILED_TEXT)).toBeNull();
@@ -122,7 +122,7 @@ describe('ChatPanel answer state', () => {
 
   it('shows the error text', async () => {
     streams([{ kind: 'error', error: 'The RAG is not running yet.' }]);
-    render(<ChatPanel chatId="chat-1" onNewChat={() => {}} />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('q');
     expect(screen.getByText('The RAG is not running yet.')).toBeTruthy();
     expect(screen.queryByText(CUT_TEXT)).toBeNull();

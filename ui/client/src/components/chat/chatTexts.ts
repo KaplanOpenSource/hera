@@ -6,3 +6,5 @@ export const RAG_ERROR_TEXT = 'The RAG sent an error.';
 export const SEND_PROJECT_TEXT = 'Send project details';
 export const NEW_CHAT_TEXT = 'New chat';
 export const OLDER_NOT_SENT_TEXT = 'Older messages not sent. They do not fit the model.';
+export const NOT_SAVED_TEXT = 'This chat is kept in memory only. It is not saved.';
+export const DELETE_CHAT_TEXT = 'Delete chat';

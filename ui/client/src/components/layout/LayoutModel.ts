@@ -1,15 +1,12 @@
 import { Actions, DockLocation, IJsonModel, IJsonTabNode, Model, TabNode, TabSetNode } from 'flexlayout-react';
 import { ProjectObj } from '../../objects/ProjectObj';
-import { ChatsById } from '../../stores/useChatStore';
-import { makeChatId } from '../chat/makeChatId';
 import { canvasTab } from './tabs/CanvasTab';
-import { CHAT_TAB_NAME, chatTab } from './tabs/ChatTab';
 import { detailsTab } from './tabs/DetailsTab';
 import { LayoutTab } from './tabs/LayoutTab';
 import { outputTab } from './tabs/OutputTab';
 import { previewTab } from './tabs/PreviewTab';
 import { treeTab } from './tabs/TreeTab';
-import { tabForId } from './tabs/allTabs';
+import { ALL_TABS, tabForId } from './tabs/allTabs';
 
 // Tabset ids, and the id of the single tree tab.
 export const TREE_TAB_ID = treeTab.tabId;
@@ -29,9 +26,6 @@ const GLOBAL_LAYOUT_CONFIG = {
 // Wraps a flexlayout Model, exposing the layout operations this app performs on
 // it. The raw model is reached via `.model` to hand to <Layout model={...}>.
 export class LayoutModel {
-  // The chat tab the user used last; it may have been closed since.
-  private lastChatTabId: string | undefined;
-
   private constructor(private readonly _model: Model) {}
 
   // Builds a fresh model in the original arrangement: tree panel (25%) on the
@@ -73,7 +67,7 @@ export class LayoutModel {
   }
 
   // All open tabs of one kind.
-  private tabsOfKind(kind: LayoutTab): TabNode[] {
+  tabsOfKind(kind: LayoutTab): TabNode[] {
     const tabs: TabNode[] = [];
     this._model.visitNodes((node) => {
       if (node.getType() === 'tab' && kind.owns(node.getId())) {
@@ -154,63 +148,32 @@ export class LayoutModel {
     }
   }
 
-  // The last chat tab used if it is still open, else the last open chat tab.
-  private lastChatTab(): TabNode | undefined {
-    if (this.lastChatTabId) {
-      const tab = this.getTab(this.lastChatTabId);
-      if (tab) {
-        return tab;
-      }
-    }
-    const tabs = this.tabsOfKind(chatTab);
-    return tabs[tabs.length - 1];
-  }
-
-  // Open a new chat tab next to the last chat used, or in the details panel. Returns its chat id.
-  openNewChatTab(): string {
-    const chatId = makeChatId();
-    let tabsetId = DETAILS_TABSET_ID;
-    const lastTab = this.lastChatTab();
-    if (lastTab) {
-      tabsetId = lastTab.getParent()!.getId();
-    }
-    this._model.doAction(Actions.addTab(chatTab.node(chatId), tabsetId, DockLocation.CENTER, -1));
-    this.lastChatTabId = chatId;
-    return chatId;
-  }
-
-  // Select the last chat tab used, or open a new one when none is open.
-  openOrFocusChatTab(): void {
-    const tab = this.lastChatTab();
-    if (!tab) {
-      this.openNewChatTab();
+  // Select a tab when it is open, else add it next to the given tab, or in the details panel.
+  openOrSelectTab(node: IJsonTabNode, nextToTabId: string | undefined): void {
+    if (node.id && this.getTab(node.id)) {
+      this.selectTab(node.id);
       return;
     }
-    this._model.doAction(Actions.selectTab(tab.getId()));
-    this.lastChatTabId = tab.getId();
-  }
-
-  // Remember a selected chat tab as the last one used.
-  noteTabSelected(tabId: string): void {
-    if (chatTab.owns(tabId)) {
-      this.lastChatTabId = tabId;
-    }
-  }
-
-  closeChatTabs(): void {
-    for (const t of this.tabsOfKind(chatTab)) {
-      this._model.doAction(Actions.deleteTab(t.getId()));
-    }
-  }
-
-  // Name each chat tab still called "Chat" after its first question.
-  syncChatTabNames(chats: ChatsById): void {
-    for (const t of this.tabsOfKind(chatTab)) {
-      const turns = chats[t.getId()];
-      if (turns && turns.length > 0 && t.getName() === CHAT_TAB_NAME) {
-        this._model.doAction(Actions.renameTab(t.getId(), chatTab.tabName(turns[0].question)));
+    let tabsetId = DETAILS_TABSET_ID;
+    if (nextToTabId) {
+      const nextTo = this.getTab(nextToTabId);
+      if (nextTo) {
+        tabsetId = nextTo.getParent()!.getId();
       }
     }
+    this._model.doAction(Actions.addTab(node, tabsetId, DockLocation.CENTER, -1));
+  }
+
+  selectTab(tabId: string): void {
+    this._model.doAction(Actions.selectTab(tabId));
+  }
+
+  closeTab(tabId: string): void {
+    this._model.doAction(Actions.deleteTab(tabId));
+  }
+
+  renameTab(tabId: string, name: string): void {
+    this._model.doAction(Actions.renameTab(tabId, name));
   }
 
   // The details tab the user is looking at, or undefined when none is open. It is
@@ -257,14 +220,17 @@ export class LayoutModel {
   }
 
   // A fresh model in the reset arrangement that keeps the open details tabs,
-  // preserving which one is active, and the chat tabs after them.
+  // preserving which one is active, and the tabs of kinds kept on reset after them.
   resetKeepingDetails(treeVisible: boolean, activeShowItemId: string | undefined): LayoutModel {
     const detailsTabs = this.tabsOfKind(detailsTab).map(t => t.toJson());
     const selectedIndex = detailsTabs.findIndex(t => t.id === detailsTab.id(activeShowItemId ?? ''));
-    const chatTabs = this.tabsOfKind(chatTab).map(t => t.toJson());
-    const reset = LayoutModel.create(treeVisible, [...detailsTabs, ...chatTabs], selectedIndex);
-    reset.lastChatTabId = this.lastChatTabId;
-    return reset;
+    const keptTabs: IJsonTabNode[] = [];
+    for (const kind of ALL_TABS) {
+      if (kind.keepOnReset) {
+        keptTabs.push(...this.tabsOfKind(kind).map(t => t.toJson()));
+      }
+    }
+    return LayoutModel.create(treeVisible, [...detailsTabs, ...keptTabs], selectedIndex);
   }
 
   // Close details/preview tabs whose document no longer exists (e.g. after it was deleted).

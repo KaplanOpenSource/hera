@@ -8,6 +8,7 @@ from typing import IO, Any, Dict, List, Optional
 
 from project_api.find_new_notebooks import find_new_notebooks
 from project_api.folder_state import folder_state
+from project_api.project_chats import ProjectChats
 from project_api.project_files import ProjectFiles
 
 # Shown first in the project list; the rest are sorted by name.
@@ -106,6 +107,8 @@ class ProjectApi:
                 files.remove(resource)
             All.deleteDocumentByID(doc["_id"]["$oid"])
 
+        if deleteFiles:
+            ProjectChats(files.directory, self.projectName).remove_all()
         files.remove_if_empty()
 
     def export(self) -> bytes:

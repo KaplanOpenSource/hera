@@ -26,6 +26,11 @@ class LlmChatPayload(BaseModel):
     history: List[LlmChatPair] = []
 
 
+class LlmChatFile(BaseModel):
+    # The chat's turns as the client's ChatObj keeps them; the server does not look inside a turn.
+    turns: List[Any]
+
+
 class RunWorkflowPayload(BaseModel):
     projectName: str
     # The whole workflow document (desc.workflow, desc.workflowName, resource, ...).

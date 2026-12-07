@@ -9,14 +9,10 @@ export const ChatTurnTokenLine = ({
 }) => {
   return (
     <>
-      {(tokens.promptEstimate !== null || tokens.liveCount > 0 || tokens.ollamaCounts) && (
+      {(tokens.estimate.prompt !== null || tokens.estimate.answer > 0 || tokens.real) && (
         <ChatTokens
-          promptEstimate={tokens.promptEstimate}
-          piecesEstimate={tokens.piecesEstimate}
-          projectEstimate={tokens.projectEstimate}
-          historyEstimate={tokens.historyEstimate}
-          liveCount={tokens.liveCount}
-          ollamaCounts={tokens.ollamaCounts}
+          estimate={tokens.estimate}
+          real={tokens.real}
         />
       )}
     </>

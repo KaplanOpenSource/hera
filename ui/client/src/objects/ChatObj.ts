@@ -4,12 +4,8 @@ import { RAG_ERROR_TEXT } from '../components/chat/chatTexts';
 import { ChatTurn, ChatTurnTokens } from './ChatTurn';
 
 const NO_TOKENS: ChatTurnTokens = {
-  promptEstimate: null,
-  piecesEstimate: null,
-  projectEstimate: null,
-  historyEstimate: null,
-  liveCount: 0,
-  ollamaCounts: null,
+  estimate: { prompt: null, pieces: null, project: null, history: null, answer: 0 },
+  real: null,
 };
 
 // One LLM chat: its turns, oldest first; change methods return new turns and never change these.
@@ -70,22 +66,24 @@ export class ChatObj {
         return { ...last, pieces: message.chunks ?? [] };
       }
       if (message.kind === LlmChatKind.PromptEstimate) {
-        const tokens = {
-          ...last.tokens,
-          promptEstimate: message.prompt_tokens ?? null,
-          piecesEstimate: message.pieces_tokens ?? null,
-          projectEstimate: message.project_tokens ?? null,
-          historyEstimate: message.history_tokens ?? null,
+        const estimate = {
+          ...last.tokens.estimate,
+          prompt: message.prompt_tokens ?? null,
+          pieces: message.pieces_tokens ?? null,
+          project: message.project_tokens ?? null,
+          history: message.history_tokens ?? null,
         };
+        const tokens = { ...last.tokens, estimate };
         return { ...last, tokens, promptPairs: message.history_pairs ?? null };
       }
       if (message.kind === LlmChatKind.Token) {
-        const tokens = { ...last.tokens, liveCount: last.tokens.liveCount + 1 };
+        const estimate = { ...last.tokens.estimate, answer: last.tokens.estimate.answer + 1 };
+        const tokens = { ...last.tokens, estimate };
         return { ...last, answer: last.answer + (message.text ?? ''), tokens };
       }
       if (message.kind === LlmChatKind.Usage) {
-        const ollamaCounts = { promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 };
-        return { ...last, tokens: { ...last.tokens, ollamaCounts } };
+        const real = { prompt: message.prompt_tokens ?? null, answer: message.answer_tokens ?? 0 };
+        return { ...last, tokens: { ...last.tokens, real } };
       }
       if (message.kind === LlmChatKind.Done) {
         return { ...last, answerState: ChatAnswerStateEnum.Done };

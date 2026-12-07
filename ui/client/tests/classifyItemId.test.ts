@@ -7,6 +7,7 @@ import {
   ItemKind,
   PROJECT_FILES_ID,
 } from '../src/shared/idDocId';
+import { makeChatId } from '../src/components/chat/makeChatId';
 
 describe('classifyItemId', () => {
   it('classifies the central repo folder id', () => {
@@ -28,6 +29,11 @@ describe('classifyItemId', () => {
 
   it('classifies repo ids', () => {
     expect(classifyItemId(idRepoId('my_repo'))).toBe(ItemKind.Repo);
+  });
+
+  it('classifies chat ids before any other kind', () => {
+    expect(classifyItemId(makeChatId())).toBe(ItemKind.Chat);
+    expect(classifyItemId(idDocId('chat-x'))).toBe(ItemKind.Document);
   });
 
   it('falls back to config for unrecognized ids', () => {

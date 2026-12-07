@@ -6,7 +6,10 @@ import pytest
 from fastapi import HTTPException
 
 from project_api.project_api import ProjectApi
+from project_api.project_chats import ProjectChats
 from routers import projects as routes
+
+CHAT_ID = "chat-2026-12-07T10-15-00-123-A5H9"
 
 
 class TestDeleteProject:
@@ -76,6 +79,30 @@ class TestDeleteProject:
         ProjectApi("Alpha").delete(deleteFiles=True)
 
         assert tmp_path.is_dir()
+
+    def test_removes_its_chats_and_then_the_empty_folder(self, fake_hera, tmp_path):
+        ProjectChats(str(tmp_path), "Alpha").write(CHAT_ID, [])
+        fake_hera(["Alpha"], {"Alpha": []}, {"Alpha": str(tmp_path)})
+
+        ProjectApi("Alpha").delete(deleteFiles=True)
+
+        assert not tmp_path.exists()
+
+    def test_keeps_its_chats_by_default(self, fake_hera, tmp_path):
+        ProjectChats(str(tmp_path), "Alpha").write(CHAT_ID, [])
+        fake_hera(["Alpha"], {"Alpha": []}, {"Alpha": str(tmp_path)})
+
+        ProjectApi("Alpha").delete(deleteFiles=False)
+
+        assert (tmp_path / ".chats" / "Alpha" / f"{CHAT_ID}.json").exists()
+
+    def test_keeps_another_projects_chats(self, fake_hera, tmp_path):
+        ProjectChats(str(tmp_path), "Beta").write(CHAT_ID, [])
+        fake_hera(["Alpha"], {"Alpha": []}, {"Alpha": str(tmp_path)})
+
+        ProjectApi("Alpha").delete(deleteFiles=True)
+
+        assert (tmp_path / ".chats" / "Beta" / f"{CHAT_ID}.json").exists()
 
     def test_a_project_without_a_files_directory_touches_no_files(self, fake_hera, tmp_path):
         data = tmp_path / "a.parquet"

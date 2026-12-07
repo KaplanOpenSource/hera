@@ -9,6 +9,7 @@ import { documentMatchesQuery, documentSearchText, parseSearchQuery, unknownSear
 import { collectBranchKeys, SplitTree } from '../../utils/splitTree';
 import { DocumentTreeWhole } from './DocumentTreeWhole';
 import { RepoTreeWhole } from './RepoTreeWhole';
+import { SavedChatsList } from './SavedChatsList';
 import { TreeSearchBar } from './TreeSearchBar';
 import { useViewSettingsStore } from '../../stores/useViewSettingsStore';
 
@@ -213,6 +214,7 @@ export const ProjectTreeView = ({
       onExpandedItemsChange={handleRepoExpandedChange}
       onOpenItem={openItem}
     />
+    <SavedChatsList onSelectItem={onSelectItem} />
     </Box>
   );
 };

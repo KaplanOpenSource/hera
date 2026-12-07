@@ -38,6 +38,11 @@ class TestFolderState:
 
         assert folder_state(str(tmp_path)) == FolderStateEnum.HAS_FILES
 
+    def test_a_folder_with_only_chats(self, tmp_path):
+        (tmp_path / ".chats").mkdir()
+
+        assert folder_state(str(tmp_path)) == FolderStateEnum.HAS_FILES
+
     @pytest.mark.skipif(os.geteuid() == 0, reason="root can list any folder")
     def test_a_folder_that_cannot_be_listed(self, tmp_path):
         locked = tmp_path / "locked"

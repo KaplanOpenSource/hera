@@ -8,7 +8,6 @@ export interface TabRenderContext {
   config: any;
   project: ProjectObj;
   onSelectItem: (rawId: string | undefined) => void;
-  onNewChat: () => void;
 }
 
 // One kind of dock tab: how its id is built, what its node looks like, which
@@ -16,6 +15,9 @@ export interface TabRenderContext {
 // it holds no state of its own, so it must not use hooks.
 export abstract class LayoutTab {
   abstract readonly kind: TabKind;
+
+  // A kind sets this to keep its tabs on a layout reset.
+  readonly keepOnReset: boolean = false;
 
   // Tab ids are "<kind>:<key>", where the key is a docid or a workflow name.
   get prefix(): string {
@@ -39,6 +41,12 @@ export abstract class LayoutTab {
   protected baseNode(key: string): IJsonTabNode {
     return { type: 'tab', id: this.id(key), component: this.kind };
   }
+
+  // The user closed a tab of this kind; empty by default.
+  onClosed(_tabId: string): void {}
+
+  // The user selected a tab of this kind; empty by default.
+  onSelected(_tabId: string): void {}
 
   abstract render(context: TabRenderContext): ReactNode;
 }

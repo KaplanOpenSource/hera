@@ -72,14 +72,41 @@ What changes from the tabs plan:
 
 1. On opening a project, list its chats (server item 2). Do not open any chat tab by itself.
 2. After each answer ends (done, error, failed, cut or stopped), save the whole chat.
-3. Closing a chat tab drops it from the store, but the saved file stays.
-   When its answer is still running, it stops first, saves the chat, and only then drops it.
+3. Closing a chat tab drops its turns from the store, but the saved file and its list item stay.
+   When its answer is still running, it stops first, saves the chat, and only then drops the turns.
+   A chat that was never saved leaves the list on close.
 4. When the project cannot save, show a small warning above the prompt box:
    "This chat is kept in memory only. It is not saved." Such chats still work as in the tabs plan.
-5. A "Delete chat" button in the chat tab. It asks first, deletes the file, and closes the tab.
-6. A "Chats" part in the left panel, under the repositories. It lists the saved chats (server item 2), by first question.
+5. A "Chats" part in the left panel, under the repositories. It lists the chats by first question.
    A click opens the chat in its own tab, or selects its tab when it is open (tab id = chat id).
-   The list updates after a save or a delete.
+   It has a "new chat" icon button, and a "delete" icon button on each item (asks first, deletes the file, closes its tab).
+   The chat tab has no "New chat" or "Delete chat" buttons.
+
+### Design
+
+- The store has one list of chats by chat id. Each chat has its title and question count,
+  and its turns only while its tab is open. A new chat that is not saved yet is in the list too.
+- A chat tab holds only its chat id. It reads its turns from the store, and loads them from the server when missing.
+- When a tab closes, `ProjectLayout` already gets the notice. It tells the store to drop that chat's turns.
+- The chats list opens chats like the tree opens documents: it calls the tree's `onSelectItem(chat id)`.
+  `ProjectLayout` sees the id is a chat id (it starts with `chat-`) and opens or selects the chat tab.
+- A deleted chat closes its tab like a deleted document does (`closeMissingDocuments`): the layout closes chat tabs
+  whose chat is no longer in the store list.
+- No React context for the layout.
+- No chat handlers go through `LayoutPanel`, `TabRenderContext`, `TreeTab` or `ProjectTreeView`.
+  Keep the chat feature in its own code; shared layout code must not know about chats.
+
+### Who owns what
+
+- `LayoutModel` does only generic tab work and never names chats: open or select a tab (next to a given tab,
+  or in the details panel), close a tab, rename a tab, list the tabs of one kind.
+  On a layout reset it keeps the tabs of kinds that ask to be kept, not "chat tabs" by name.
+- `ProjectLayout` does no chat work. It only passes on generic events: a tab was closed, a tab was selected,
+  an item id was picked (`onSelectItem`), the header chat button was pressed. Each is one call into chat code.
+  For close and select it asks the tab's kind (`tabForId`), so `ChatTab` handles its own tabs.
+- Chat code (under `components/chat/`, `io/savedChats.ts`, `useChatStore`) owns the rest:
+  where a chat tab opens, the last chat tab used, tab names from the first question, closing tabs of removed chats,
+  stop-save-drop on tab close, the save listener, and what happens when the project changes.
 
 ## Tests
 

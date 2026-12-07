@@ -1,18 +1,28 @@
 import { RagChunk } from '../api/ServerApi';
 import { ChatAnswerStateEnum } from '../components/chat/ChatAnswerStateEnum';
-import { OllamaTokenCounts } from '../components/chat/OllamaTokenCounts';
 
-// One turn's token numbers; the estimates are null until the RAG sent them.
-export type ChatTurnTokens = {
-  promptEstimate: number | null,
-  piecesEstimate: number | null,
-  projectEstimate: number | null,
-  historyEstimate: number | null,
-  liveCount: number, // About one token per word message, so close, not exact
-  ollamaCounts: OllamaTokenCounts | null, // Null until Ollama's usage message came
+// The guesses: prompt and its parts from the RAG (null until it sent them), and the live answer count.
+export type ChatTokenEstimate = {
+  prompt: number | null,
+  pieces: number | null,
+  project: number | null,
+  history: number | null,
+  answer: number, // About one token per word message, so close, not exact
 };
 
-// One question and answer in the chat, with all about its answer; only question and answer go to the server.
+// The exact counts Ollama sends at the end; prompt is null when Ollama skipped it.
+export type ChatTokenReal = {
+  prompt: number | null,
+  answer: number,
+};
+
+// One turn's token numbers.
+export type ChatTurnTokens = {
+  estimate: ChatTokenEstimate,
+  real: ChatTokenReal | null, // Null until Ollama's usage message came
+};
+
+// One question and answer in the chat, with all about its answer; only question and answer go to the LLM.
 export type ChatTurn = {
   question: string,
   answer: string,
