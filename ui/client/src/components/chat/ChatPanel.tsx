@@ -4,6 +4,7 @@ import { serverApi } from '../../api/api';
 import { LlmChatKind, LlmChatMessage, LlmChatPair, RagChunk } from '../../api/ServerApi';
 import { ChatTurn, useChatStore } from '../../stores/useChatStore';
 import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
+import { ChatAnswerStateEnum } from './ChatAnswerStateEnum';
 import { ChatLastPair } from './ChatLastPair';
 import { ChatPairView } from './ChatPairView';
 import { ChatPromptBox } from './ChatPromptBox';
@@ -29,11 +30,9 @@ export const ChatPanel = ({
   // How many earlier pairs were sent, and how many the RAG put in the prompt (null until it said).
   const [sentPairs, setSentPairs] = useState(0);
   const [promptPairs, setPromptPairs] = useState<number | null>(null);
+  const [answerState, setAnswerState] = useState(ChatAnswerStateEnum.Idle);
+  // The error message text; used only with the Error state.
   const [error, setError] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [cut, setCut] = useState(false);
-  const [stopped, setStopped] = useState(false);
-  const [busy, setBusy] = useState(false);
   // Counts the questions, so each new answer gets a fresh, folded pieces table.
   const [answerCount, setAnswerCount] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -44,6 +43,8 @@ export const ChatPanel = ({
       abortRef.current?.abort();
     };
   }, []);
+
+  const busy = answerState === ChatAnswerStateEnum.Running;
 
   const ask = async (question: string, sendProject: boolean) => {
     const asked = question.trim();
@@ -60,17 +61,19 @@ export const ChatPanel = ({
     const controller = new AbortController();
     abortRef.current = controller;
     addQuestion(chatId, asked);
-    setBusy(true);
+    setAnswerState(ChatAnswerStateEnum.Running);
     setChunks(null);
     setSentPairs(history.length);
     setPromptPairs(null);
     setError(null);
-    setFailed(false);
-    setCut(false);
-    setStopped(false);
     setAnswerCount((count) => count + 1);
     let ended = false;
+    let gotError = false;
     const onMessage = (message: LlmChatMessage) => {
+      // A newer question owns the last pair now; this older stream must not write into it.
+      if (abortRef.current !== controller) {
+        return;
+      }
       if (message.kind === LlmChatKind.Pieces) {
         setChunks(message.chunks ?? []);
       } else if (message.kind === LlmChatKind.PromptEstimate) {
@@ -89,6 +92,7 @@ export const ChatPanel = ({
         ended = true;
       } else if (message.kind === LlmChatKind.Error) {
         ended = true;
+        gotError = true;
         setError(message.error || RAG_ERROR_TEXT);
       }
     };
@@ -97,15 +101,29 @@ export const ChatPanel = ({
       projectName = currProjectName;
     }
     const ok = await serverApi.llmChat(asked, true, onMessage, controller.signal, projectName, history);
+    // The end of an older answer, after Stop and a new question, changes nothing.
+    if (abortRef.current !== controller) {
+      return;
+    }
     abortRef.current = null;
-    setBusy(false);
-    setFailed(!ok);
-    setCut(ok && !ended && !controller.signal.aborted);
+    // Stop already set Stopped; closing the tab needs nothing.
+    if (controller.signal.aborted) {
+      return;
+    }
+    if (gotError) {
+      setAnswerState(ChatAnswerStateEnum.Error);
+    } else if (!ok) {
+      setAnswerState(ChatAnswerStateEnum.Failed);
+    } else if (!ended) {
+      setAnswerState(ChatAnswerStateEnum.Cut);
+    } else {
+      setAnswerState(ChatAnswerStateEnum.Done);
+    }
   };
 
   const stop = () => {
     abortRef.current?.abort();
-    setStopped(true);
+    setAnswerState(ChatAnswerStateEnum.Stopped);
   };
 
   const earlierPairs = pairs.slice(0, -1);
@@ -125,17 +143,14 @@ export const ChatPanel = ({
             pair={lastPair}
             chunks={chunks}
             answerCount={answerCount}
+            answerState={answerState}
             error={error}
-            failed={failed}
-            cut={cut}
-            stopped={stopped}
-            busy={busy}
             olderNotSent={olderNotSent}
           />
         )}
       </Box>
       <ChatPromptBox
-        busy={busy}
+        answerState={answerState}
         hasPairs={pairs.length > 0}
         onAsk={ask}
         onStop={stop}

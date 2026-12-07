@@ -1,17 +1,18 @@
 import { Send, StopCircle } from '@mui/icons-material';
 import { Button, FormControlLabel, IconButton, Stack, Switch, TextField, Typography } from '@mui/material';
 import { KeyboardEvent, useState } from 'react';
+import { ChatAnswerStateEnum } from './ChatAnswerStateEnum';
 import { NEW_CHAT_TEXT, SEND_PROJECT_TEXT } from './chatTexts';
 
 // The bottom of a chat tab: the project switch, New chat, the question box, and Ask or Stop.
 export const ChatPromptBox = ({
-  busy,
+  answerState,
   hasPairs,
   onAsk,
   onStop,
   onNewChat,
 }: {
-  busy: boolean,
+  answerState: ChatAnswerStateEnum,
   hasPairs: boolean,
   onAsk: (question: string, sendProject: boolean) => void,
   onStop: () => void,
@@ -20,6 +21,7 @@ export const ChatPromptBox = ({
   const [question, setQuestion] = useState('');
   // On: the open project's details go in the prompt.
   const [sendProject, setSendProject] = useState(true);
+  const busy = answerState === ChatAnswerStateEnum.Running;
 
   const ask = () => {
     if (!question.trim() || busy) {
