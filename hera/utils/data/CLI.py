@@ -491,7 +491,6 @@ def update_datasource_default_version(arguments):
 @_lazy_setup
 def update(arguments):
     """
-    Load all repositories into a project, creating it from caseConfiguration.json if needed.
     """
     logger = logging.getLogger("hera.bin.update")
     if not arguments.projectName:

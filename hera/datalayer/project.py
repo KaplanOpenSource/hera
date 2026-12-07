@@ -184,6 +184,15 @@ class Project:
             """
             raise ValueError(err)
 
+        # Validate filesDirectory if being updated
+        if "filesDirectory" in kwargs:
+            old = os.path.realpath(self._FilesDirectory)
+            new = os.path.realpath(kwargs["filesDirectory"])
+            # If new path is the same as old or is a subdirectory of old, reject
+            if os.path.commonpath([old, new]) == old:
+                raise ValueError(
+                    f"The new files directory must be outside {old}, got {new}"
+                )
         doc = self._getConfigDocument()
         if keep_old_values:
             update_kwargs = {
@@ -454,6 +463,47 @@ class Project:
                                   desc={})
 
         return documents[0] if evaluate else documents
+
+    def rename(self, new_name: str) -> None:
+        """
+        Renames the project: updates all documents' projectName and config type.
+        Also updates a caseConfiguration.json file if present in the project directory.
+        """
+        old_name = self.projectName
+        if self.DEFAULTPROJECT in (old_name, new_name):
+            raise ValueError("The default project cannot be renamed, and no project can take its name")
+        if not new_name or new_name == old_name:
+            raise ValueError(f"The new name must be a different, non-empty name, got '{new_name}'")
+        metadata = self._all._metadataCol._get_collection()
+        if metadata.count_documents({"projectName": new_name}, limit=1):
+            raise ValueError(f"A project named '{new_name}' already exists")
+
+        old_config, new_config = f"{old_name}__config__", f"{new_name}__config__"
+        metadata.update_many({"projectName": old_name},
+                             [{"$set": {"projectName": new_name,
+                                        "type": {"$cond": [{"$eq": ["$type", old_config]}, new_config, "$type"]}}}])
+        # Update caseConfiguration.json if it exists
+        import json, os
+        possible_paths = []
+        cwd_path = os.path.abspath("caseConfiguration.json")
+        if os.path.isfile(cwd_path):
+            possible_paths.append(cwd_path)
+        # Check parent of files directory
+        parent_path = os.path.abspath(os.path.join(self._FilesDirectory, os.pardir, "caseConfiguration.json"))
+        if os.path.isfile(parent_path):
+            possible_paths.append(parent_path)
+        for cfg_path in possible_paths:
+            try:
+                with open(cfg_path, "r") as f:
+                    data = json.load(f)
+                if data.get("projectName") == old_name:
+                    data["projectName"] = new_name
+                    with open(cfg_path, "w") as f:
+                        json.dump(data, f, indent=4)
+            except Exception:
+                # ignore errors updating the config file
+                pass
+        self._projectName = new_name
 
     def setCounter(self,counterName:str,defaultValue=0):
         """
