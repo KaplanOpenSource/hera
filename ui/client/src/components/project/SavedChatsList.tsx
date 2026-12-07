@@ -1,9 +1,8 @@
-import { AddComment, Delete } from '@mui/icons-material';
-import { IconButton, List, ListItem, ListItemButton, ListItemText, Stack, Tooltip, Typography } from '@mui/material';
-import { useConfirm } from '../../elements/useConfirm';
-import { deleteChat } from '../../io/savedChats';
+import { Add } from '@mui/icons-material';
+import { List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
+import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useChatStore } from '../../stores/useChatStore';
-import { DELETE_CHAT_TEXT, NEW_CHAT_TEXT } from '../chat/chatTexts';
+import { NEW_CHAT_TEXT } from '../chat/chatTexts';
 import { makeChatId } from '../chat/makeChatId';
 import { CHAT_TAB_NAME } from '../layout/tabs/ChatTab';
 
@@ -26,7 +25,6 @@ export const SavedChatsList = ({
 }) => {
   const chats = useChatStore((state) => state.chats);
   const addChat = useChatStore((state) => state.addChat);
-  const { confirmOpen, ConfirmDialog } = useConfirm();
   // A chat id starts with its time, so a reverse sort is newest first.
   const chatIds = Object.keys(chats).sort().reverse();
 
@@ -36,41 +34,22 @@ export const SavedChatsList = ({
     onSelectItem(chatId);
   };
 
-  // Asks first, then deletes the file and takes the chat off the list; the layout closes its tab.
-  const removeChat = async (chatId: string) => {
-    const { confirmed } = await confirmOpen({ title: 'Delete this chat?', message: 'Its saved file is removed.' });
-    if (!confirmed) {
-      return;
-    }
-    await deleteChat(chatId);
-  };
-
   return (
     <>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 2, mb: 1 }}>
+      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 2, mb: 1 }}>
         <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 600, letterSpacing: 1 }}>
           {CHATS_TITLE}
         </Typography>
-        <Tooltip title={NEW_CHAT_TEXT}>
-          <IconButton size="small" aria-label={NEW_CHAT_TEXT} onClick={newChat}>
-            <AddComment fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <ButtonTooltip title={NEW_CHAT_TEXT} aria-label={NEW_CHAT_TEXT} onClick={newChat}>
+          <Add />
+        </ButtonTooltip>
       </Stack>
       {chatIds.length === 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>{NO_CHATS_TEXT}</Typography>
       )}
       <List dense disablePadding aria-label={CHATS_TITLE}>
         {chatIds.map((chatId) => (
-          <ListItem
-            key={chatId}
-            disablePadding
-            secondaryAction={
-              <IconButton edge="end" size="small" aria-label={DELETE_CHAT_TEXT} onClick={() => removeChat(chatId)}>
-                <Delete fontSize="small" />
-              </IconButton>
-            }
-          >
+          <ListItem key={chatId} disablePadding>
             <ListItemButton onClick={() => onSelectItem(chatId)}>
               <ListItemText
                 primary={chats[chatId].title || CHAT_TAB_NAME}
@@ -81,7 +60,6 @@ export const SavedChatsList = ({
           </ListItem>
         ))}
       </List>
-      {ConfirmDialog}
     </>
   );
 };

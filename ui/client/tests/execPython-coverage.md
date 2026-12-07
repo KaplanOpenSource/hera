@@ -41,7 +41,7 @@ Each api class also has its own test file, one test per method:
 | `GET /llm/chats/{project}` | `ServerApi.llmChats`, `src/io/savedChats.ts` (`useChatLayout`) | yes | no | `chatSave.test.tsx`, `savedChatsOpen.test.tsx`, `server/tests/project_routes/test_llm_chats_routes.py` |
 | `GET /llm/chats/{project}/{chat id}` | `ServerApi.llmChatLoad`, `ChatPanel` | yes | no | `savedChatsOpen.test.tsx`, `server/tests/project_routes/test_llm_chats_routes.py` |
 | `PUT /llm/chats/{project}/{chat id}` | `ServerApi.llmChatSave`, `src/io/savedChats.ts` (store listener) | yes | no | `chatSave.test.tsx`, `server/tests/project_routes/test_llm_chats_routes.py` |
-| `DELETE /llm/chats/{project}/{chat id}` | `ServerApi.llmChatDelete`, `SavedChatsList` | yes | no | `savedChatsOpen.test.tsx`, `server/tests/project_routes/test_llm_chats_routes.py` |
+| `DELETE /llm/chats/{project}/{chat id}` | `ServerApi.llmChatDelete`, `ChatPanel` | yes | no | `chatDelete.test.tsx`, `server/tests/project_routes/test_llm_chats_routes.py` |
 | `POST /jupyter/ensure` | `ServerApi.ensureJupyter`, `DetailsViewNotebook` | yes | no | `serverApi.test.ts`, `server/tests/test_jupyter.py` |
 | `GET /node-catalog` | `NodeApi.catalog`, `useNodeCatalog` | yes | no | `nodeApi.test.ts`, `useNodeCatalog.test.ts`, `server/tests/test_nodes.py` |
 | `POST /node-params/validate` | `NodeApi.validateParams`, `useNodeParamsValidation` | yes | no | `nodeApi.test.ts`, `nodeParamsValidation.test.tsx`, `server/tests/test_node_params.py` |

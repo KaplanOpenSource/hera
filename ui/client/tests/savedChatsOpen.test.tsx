@@ -37,7 +37,6 @@ const turn = (question: string, answer: string) => {
 };
 
 let getJson: ReturnType<typeof vi.fn>;
-let deleteJson: ReturnType<typeof vi.fn>;
 
 beforeAll(() => {
   fakeLayoutSize();
@@ -45,7 +44,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  ({ getJson, deleteJson } = mockApiCall());
+  ({ getJson } = mockApiCall());
   serveChats(getJson, true, {
     [ONE]: { title: 'what is an agent?', turns: [turn('what is an agent?', 'A gas.')] },
     [TWO]: { title: 'how to run?', turns: [turn('how to run?', 'Press Run.')] },
@@ -64,15 +63,6 @@ const openProject = async () => {
 
 const listItem = (title: string): HTMLElement => {
   return within(screen.getByRole('list', { name: CHATS_TITLE })).getByText(title).closest('li') as HTMLElement;
-};
-
-const clickDelete = async (title: string, answer: string) => {
-  await act(async () => {
-    fireEvent.click(within(listItem(title)).getByRole('button', { name: 'Delete chat' }));
-  });
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: answer }));
-  });
 };
 
 const clickSaved = async (title: string) => {
@@ -140,41 +130,6 @@ describe('the Chats part of the left panel', () => {
     expect(chatTabNames()).toEqual(['Chat']);
     listItem('Chat');
     expect(Object.keys(useChatStore.getState().chats)).toHaveLength(3);
-  });
-
-  it('delete asks, deletes the file and closes the tab', async () => {
-    deleteJson.mockResolvedValue({ chatId: ONE });
-    await openProject();
-    await clickSaved('what is an agent?');
-
-    await clickDelete('what is an agent?', 'Yes');
-
-    expect(deleteJson.mock.calls[0][0]).toBe(`/llm/chats/P/${ONE}`);
-    expect(chatTabNames()).toEqual([]);
-    expect(Object.keys(useChatStore.getState().chats)).toEqual([TWO]);
-  });
-
-  it('No on the question keeps the chat', async () => {
-    await openProject();
-    await clickSaved('what is an agent?');
-
-    await clickDelete('what is an agent?', 'No');
-
-    expect(deleteJson).not.toHaveBeenCalled();
-    expect(chatTabNames()).toEqual(['what is an agent?']);
-  });
-
-  it('deleting a chat never saved calls no server and closes its tab', async () => {
-    await openProject();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
-    });
-
-    await clickDelete('Chat', 'Yes');
-
-    expect(deleteJson).not.toHaveBeenCalled();
-    expect(chatTabNames()).toEqual([]);
-    expect(Object.keys(useChatStore.getState().chats).sort()).toEqual([ONE, TWO]);
   });
 
   it('lists no chats when the project has none', async () => {

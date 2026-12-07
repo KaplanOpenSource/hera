@@ -79,8 +79,10 @@ What changes from the tabs plan:
    "This chat is kept in memory only. It is not saved." Such chats still work as in the tabs plan.
 5. A "Chats" part in the left panel, under the repositories. It lists the chats by first question.
    A click opens the chat in its own tab, or selects its tab when it is open (tab id = chat id).
-   It has a "new chat" icon button, and a "delete" icon button on each item (asks first, deletes the file, closes its tab).
-   The chat tab has no "New chat" or "Delete chat" buttons.
+   It has a "+" new chat icon button next to its title, like the repositories.
+6. A "Delete chat" icon button in the chat tab, on the row of the project switch. It asks the user first.
+   Then it calls the same `deleteChat(chatId)`: the file is deleted, the chat leaves the store list,
+   and its tab closes like any removed chat. The list has no delete buttons.
 
 ### Design
 

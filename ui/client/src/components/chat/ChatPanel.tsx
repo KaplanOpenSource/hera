@@ -1,7 +1,8 @@
 import { Box, Paper } from '@mui/material';
 import { useEffect, useRef } from 'react';
 import { serverApi } from '../../api/api';
-import { loadSavedChat } from '../../io/savedChats';
+import { useConfirm } from '../../elements/useConfirm';
+import { deleteChat, loadSavedChat } from '../../io/savedChats';
 import { LlmChatMessage } from '../../api/ServerApi';
 import { ChatObj } from '../../objects/ChatObj';
 import { turnsOf, useChatStore } from '../../stores/useChatStore';
@@ -21,6 +22,7 @@ export const ChatPanel = ({
   const canSave = useChatStore((state) => state.canSave);
   const updateChat = useChatStore((state) => state.updateChat);
   const abortRef = useRef<AbortController | null>(null);
+  const { confirmOpen, ConfirmDialog } = useConfirm();
 
   // A new chat joins the list; a saved chat whose turns are not here loads them.
   useEffect(() => {
@@ -83,6 +85,15 @@ export const ChatPanel = ({
     updateChat(chatId, (current) => current.withStopped());
   };
 
+  // Asks first, then deletes the file and takes the chat off the list; the layout closes its tab.
+  const removeChat = async () => {
+    const { confirmed } = await confirmOpen({ title: 'Delete this chat?', message: 'Its saved file is removed.' });
+    if (!confirmed) {
+      return;
+    }
+    await deleteChat(chatId);
+  };
+
   let answerState = ChatAnswerStateEnum.Idle;
   if (chat.lastTurn) {
     answerState = chat.lastTurn.answerState;
@@ -99,7 +110,9 @@ export const ChatPanel = ({
         canSave={canSave}
         onAsk={ask}
         onStop={stop}
+        onDelete={removeChat}
       />
+      {ConfirmDialog}
     </Paper>
   );
 };
