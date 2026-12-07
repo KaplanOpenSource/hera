@@ -1,8 +1,9 @@
 import { Send, StopCircle } from '@mui/icons-material';
-import { Alert, Box, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, FormControlLabel, IconButton, LinearProgress, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import { KeyboardEvent, useRef, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmChatKind, LlmChatMessage, RagChunk } from '../../api/ServerApi';
+import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
 import { ChatPiecesTable } from './ChatPiecesTable';
 import { ChatTokens, OllamaTokenCounts } from './ChatTokens';
 
@@ -11,15 +12,21 @@ export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
 export const CUT_TEXT = 'The answer stopped early. Check the server and the RAG in Settings.';
 export const STOPPED_TEXT = 'Stopped.';
 export const RAG_ERROR_TEXT = 'The RAG sent an error.';
+export const SEND_PROJECT_TEXT = 'Send project details';
 
 // The chat tab: the found doc pieces, the answer growing word by word, the prompt box at the bottom.
 export const ChatPanel = () => {
+  const currProjectName = useProjectStore((state) => state.currProjectName);
   const [question, setQuestion] = useState('');
+  // On: the open project's details go in the prompt.
+  const [sendProject, setSendProject] = useState(true);
   // Null until the pieces message came.
   const [chunks, setChunks] = useState<RagChunk[] | null>(null);
   const [answerText, setAnswerText] = useState('');
   // The RAG's prompt size guess; null until it came.
   const [promptEstimate, setPromptEstimate] = useState<number | null>(null);
+  // The RAG's guess for the project part; null without a project.
+  const [projectEstimate, setProjectEstimate] = useState<number | null>(null);
   // About one token per word message, so this live count is close, not exact.
   const [liveTokenCount, setLiveTokenCount] = useState(0);
   // Null until Ollama's usage message came.
@@ -44,6 +51,7 @@ export const ChatPanel = () => {
     setChunks(null);
     setAnswerText('');
     setPromptEstimate(null);
+    setProjectEstimate(null);
     setLiveTokenCount(0);
     setOllamaCounts(null);
     setError(null);
@@ -57,6 +65,7 @@ export const ChatPanel = () => {
         setChunks(message.chunks ?? []);
       } else if (message.kind === LlmChatKind.PromptEstimate) {
         setPromptEstimate(message.prompt_tokens ?? null);
+        setProjectEstimate(message.project_tokens ?? null);
       } else if (message.kind === LlmChatKind.Token) {
         setAnswerText((text) => text + (message.text ?? ''));
         setLiveTokenCount((count) => count + 1);
@@ -69,7 +78,11 @@ export const ChatPanel = () => {
         setError(message.error || RAG_ERROR_TEXT);
       }
     };
-    const ok = await serverApi.llmChat(asked, true, onMessage, controller.signal);
+    let projectName: string | undefined = undefined;
+    if (sendProject && currProjectName && currProjectName !== NO_PROJECT) {
+      projectName = currProjectName;
+    }
+    const ok = await serverApi.llmChat(asked, true, onMessage, controller.signal, projectName);
     abortRef.current = null;
     setBusy(false);
     setFailed(!ok);
@@ -100,13 +113,23 @@ export const ChatPanel = () => {
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>{answerText}</Typography>
         )}
         {(promptEstimate !== null || liveTokenCount > 0 || ollamaCounts) && (
-          <ChatTokens promptEstimate={promptEstimate} liveCount={liveTokenCount} ollamaCounts={ollamaCounts} />
+          <ChatTokens
+            promptEstimate={promptEstimate}
+            projectEstimate={projectEstimate}
+            liveCount={liveTokenCount}
+            ollamaCounts={ollamaCounts}
+          />
         )}
         {cut && <Alert severity="warning">{CUT_TEXT}</Alert>}
         {stopped && <Typography variant="body2" color="text.secondary">{STOPPED_TEXT}</Typography>}
         {busy && <LinearProgress sx={{ mt: 1 }} />}
       </Box>
-      <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1 }}>
+      <FormControlLabel
+        sx={{ px: 1 }}
+        control={<Switch size="small" checked={sendProject} onChange={(event) => setSendProject(event.target.checked)} />}
+        label={<Typography variant="body2">{SEND_PROJECT_TEXT}</Typography>}
+      />
+      <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1, pt: 0 }}>
         <TextField
           fullWidth
           multiline

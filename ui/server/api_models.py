@@ -15,6 +15,8 @@ class LlmChatPayload(BaseModel):
     question: str
     # False sends only the found doc pieces, with no LLM answer.
     llm: bool
+    # The open project, summed up in the prompt; None leaves it out.
+    projectName: Optional[str] = None
 
 
 class RunWorkflowPayload(BaseModel):

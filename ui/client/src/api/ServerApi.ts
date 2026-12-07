@@ -71,6 +71,8 @@ export type LlmChatMessage = {
   error?: string,
   // Prompt estimate: the RAG's guess. Usage: null when Ollama skipped it for a cached prompt.
   prompt_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the project part; null without a project.
+  project_tokens?: number | null,
   answer_tokens?: number,
 };
 
@@ -155,8 +157,14 @@ export class ServerApi extends ApiCall {
     llm: boolean,
     onMessage: (message: LlmChatMessage) => void,
     signal: AbortSignal,
+    projectName?: string,
   ): Promise<boolean> {
-    return await this.postJsonLines('/llm/chat', { question, llm }, onMessage, signal, { label: 'llm chat' });
+    const body: { question: string, llm: boolean, projectName?: string } = { question, llm };
+    // No name leaves the project out of the prompt.
+    if (projectName) {
+      body.projectName = projectName;
+    }
+    return await this.postJsonLines('/llm/chat', body, onMessage, signal, { label: 'llm chat' });
   }
 
   // Starts (or reuses) a Jupyter server for the given root directory.

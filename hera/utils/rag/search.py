@@ -97,12 +97,15 @@ def retrieve(
     return results
 
 
-def _build_prompt(query: str, chunks: list[dict]) -> str:
-    """Build the LLM prompt from query and retrieved chunks."""
+def _build_prompt(query: str, chunks: list[dict], project: str | None = None) -> str:
+    """Build the LLM prompt from query and retrieved chunks, and the open project when given."""
     context = "\n\n---\n\n".join(
         f"[{c['source']} § {c['section']}]\n{c['text']}"
         for c in chunks
     )
+    if project:
+        # The template puts the context right before the question, so the project lands between them.
+        context += f"\n\n---\n\nThe open project in the Hera UI (JSON):\n{project}"
     return settings.rag_prompt_template.format(context=context, question=query)
 
 
@@ -132,14 +135,18 @@ def _ollama_generate(prompt: str, stream: bool = False):
                             break
 
 
-def _ollama_stream_with_usage(prompt: str):
+def _ollama_stream_with_usage(prompt: str, num_ctx: int | None = None):
     """Stream Ollama's answer as chat messages: each token, then the counts from its last message."""
     import json as _json
+    body = {"model": settings.ollama_model, "prompt": prompt, "stream": True}
+    if num_ctx is not None:
+        # Without it Ollama uses its small default and cuts the start of a long prompt.
+        body["options"] = {"num_ctx": num_ctx}
     with httpx.Client(timeout=settings.ollama_timeout) as client:
         with client.stream(
             "POST",
             f"{settings.ollama_base_url}/api/generate",
-            json={"model": settings.ollama_model, "prompt": prompt, "stream": True},
+            json=body,
         ) as resp:
             resp.raise_for_status()
             for line in resp.iter_lines():

@@ -11,6 +11,9 @@ import httpx
 # Fail fast when the RAG is not up, but no read limit, since the LLM on CPU may take minutes.
 RAG_CHAT_TIMEOUT = httpx.Timeout(None, connect=0.1)
 
+# Tokens the RAG keeps free for the answer; the prompt may use the rest of the model's limit.
+ANSWER_ROOM_TOKENS = 1000
+
 NO_RAG_ERROR = "No RAG is set up (RAG_API_URL is empty)."
 RAG_DOWN_ERROR = "The RAG is not running yet. It may still be building its index."
 RAG_CUT_ERROR = "The RAG stopped before the end of the answer."
@@ -46,13 +49,16 @@ class RagChat:
         url = url or os.environ.get("RAG_API_URL") or ""
         self._url = url.rstrip("/")
 
-    def stream(self, question: str, llm: bool) -> Iterator[bytes]:
+    def stream(self, question: str, llm: bool, project: str | None = None) -> Iterator[bytes]:
         """JSON lines: pieces, prompt estimate, words and usage (when llm and pieces were found), done; or one clear error."""
         if not self._url:
             yield error_line(NO_RAG_ERROR)
             return
         with httpx.Client(timeout=RAG_CHAT_TIMEOUT) as client:
-            request = client.build_request("POST", f"{self._url}/chat", json={"query": question, "llm": llm})
+            body: dict = {"query": question, "llm": llm, "answer_room_tokens": ANSWER_ROOM_TOKENS}
+            if project is not None:
+                body["project"] = project
+            request = client.build_request("POST", f"{self._url}/chat", json=body)
             try:
                 response = client.send(request, stream=True)
             except (httpx.ConnectError, httpx.ConnectTimeout):

@@ -1,9 +1,11 @@
 """The LLM status (Ollama, model download, RAG up), and the RAG chat for the chat tab."""
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from api_models import LlmChatPayload
-from dependencies import llm_download, rag_chat, rag_health
+from dependencies import llm_download, rag_chat, rag_health, warmup
+from project_api.project_api import ProjectApi
+from project_summary import ProjectSummary
 from rag_chat import NDJSON
 
 router = APIRouter()
@@ -19,4 +21,10 @@ def llm_status() -> dict:
 @router.post("/llm/chat")
 def llm_chat(payload: LlmChatPayload) -> StreamingResponse:
     """Streams the doc pieces that match the question, then the LLM answer word by word."""
-    return StreamingResponse(rag_chat.stream(payload.question, payload.llm), media_type=NDJSON)
+    project = None
+    if payload.projectName:
+        # Reading the project reaches hera, so it must be warm.
+        if not warmup.ready:
+            raise HTTPException(status_code=503, detail="WARMING_UP")
+        project = ProjectSummary(ProjectApi(payload.projectName).documents()).text()
+    return StreamingResponse(rag_chat.stream(payload.question, payload.llm, project), media_type=NDJSON)

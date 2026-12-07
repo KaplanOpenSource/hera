@@ -11,18 +11,28 @@ export type OllamaTokenCounts = {
   answerTokens: number,
 };
 
-// One short line: title, then prompt + answer = total.
-const lineText = (title: string, prompt: string, answer: number | null, total: number | null) => {
-  return `${title}: ${prompt} + ${numberText(answer)} = ${numberText(total)}`;
+// The project part of the line, like ' (project 180)'; empty without a project.
+export const projectText = (projectEstimate: number | null, about: string) => {
+  if (projectEstimate === null) {
+    return '';
+  }
+  return ` (project ${about}${projectEstimate})`;
+};
+
+// One short line: title, then prompt (project) + answer = total.
+const lineText = (title: string, prompt: string, project: string, answer: number | null, total: number | null) => {
+  return `${title}: ${prompt}${project} + ${numberText(answer)} = ${numberText(total)}`;
 };
 
 // The token numbers under the answer: one short line, swapped for the full table on hover.
 export const ChatTokens = ({
   promptEstimate,
+  projectEstimate,
   liveCount,
   ollamaCounts,
 }: {
   promptEstimate: number | null,
+  projectEstimate: number | null,
   liveCount: number,
   ollamaCounts: OllamaTokenCounts | null,
 }) => {
@@ -38,9 +48,12 @@ export const ChatTokens = ({
       realPromptText = String(realPrompt);
     }
   }
-  let line = lineText(GUESS_LINE_TITLE, numberText(promptEstimate), liveCount, sum(promptEstimate, liveCount));
+  const guessProject = projectText(projectEstimate, '');
+  let line = lineText(GUESS_LINE_TITLE, numberText(promptEstimate), guessProject, liveCount, sum(promptEstimate, liveCount));
   if (ollamaCounts) {
-    line = lineText(REAL_LINE_TITLE, realPromptText, realAnswer, sum(realPrompt, realAnswer));
+    // Ollama gives no project count, so the real line still shows the guess, marked as such.
+    const realProject = projectText(projectEstimate, 'about ');
+    line = lineText(REAL_LINE_TITLE, realPromptText, realProject, realAnswer, sum(realPrompt, realAnswer));
   }
   return (
     <Paper
@@ -52,6 +65,7 @@ export const ChatTokens = ({
       {hovered && (
         <ChatTokensTable
           promptEstimate={promptEstimate}
+          projectEstimate={projectEstimate}
           liveAnswer={liveCount}
           realPrompt={realPrompt}
           realPromptText={realPromptText}

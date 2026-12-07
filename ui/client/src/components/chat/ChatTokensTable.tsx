@@ -4,6 +4,7 @@ export const TOKENS_TITLE = 'Token usage';
 export const GUESS_HEADER = 'Guess (about)';
 export const REAL_HEADER = 'Real (from Ollama)';
 export const PROMPT_ROW = 'Prompt';
+export const PROJECT_COLUMN = 'Project';
 export const ANSWER_ROW = 'Answer';
 export const TOTAL_ROW = 'Total';
 export const NO_TOKENS_TEXT = '-';
@@ -28,15 +29,17 @@ export const sum = (first: number | null, second: number | null) => {
   return first + second;
 };
 
-// One row: its name, then the prompt, answer and total texts.
+// One row: its name, then the prompt, project, answer and total texts.
 const TokenRow = ({
   name,
   prompt,
+  project,
   answer,
   total,
 }: {
   name: string,
   prompt: string,
+  project: string,
   answer: string,
   total: string,
 }) => {
@@ -44,21 +47,24 @@ const TokenRow = ({
     <TableRow>
       <TableCell component="th" scope="row" sx={CELL_SX}>{name}</TableCell>
       <TableCell sx={CELL_SX}>{prompt}</TableCell>
+      <TableCell sx={CELL_SX}>{project}</TableCell>
       <TableCell sx={CELL_SX}>{answer}</TableCell>
       <TableCell sx={CELL_SX}>{total}</TableCell>
     </TableRow>
   );
 };
 
-// The full token table: the guesses and Ollama's exact counts, as prompt, answer and total.
+// The full token table: the guesses and Ollama's exact counts, as prompt, project, answer and total.
 export const ChatTokensTable = ({
   promptEstimate,
+  projectEstimate,
   liveAnswer,
   realPrompt,
   realPromptText,
   realAnswer,
 }: {
   promptEstimate: number | null,
+  projectEstimate: number | null,
   liveAnswer: number,
   realPrompt: number | null,
   realPromptText: string,
@@ -70,6 +76,7 @@ export const ChatTokensTable = ({
         <TableRow>
           <TableCell sx={{ ...CELL_SX, fontWeight: 'bold' }}>{TOKENS_TITLE}</TableCell>
           <TableCell sx={CELL_SX}>{PROMPT_ROW}</TableCell>
+          <TableCell sx={CELL_SX}>{PROJECT_COLUMN}</TableCell>
           <TableCell sx={CELL_SX}>{ANSWER_ROW}</TableCell>
           <TableCell sx={CELL_SX}>{TOTAL_ROW}</TableCell>
         </TableRow>
@@ -78,12 +85,14 @@ export const ChatTokensTable = ({
         <TokenRow
           name={GUESS_HEADER}
           prompt={numberText(promptEstimate)}
+          project={numberText(projectEstimate)}
           answer={numberText(liveAnswer)}
           total={numberText(sum(promptEstimate, liveAnswer))}
         />
         <TokenRow
           name={REAL_HEADER}
           prompt={realPromptText}
+          project={NO_TOKENS_TEXT}
           answer={numberText(realAnswer)}
           total={numberText(sum(realPrompt, realAnswer))}
         />

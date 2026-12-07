@@ -10,7 +10,6 @@ Start with:
 """
 from __future__ import annotations
 import json
-import math
 import threading
 import time
 from pathlib import Path
@@ -24,6 +23,8 @@ from pydantic import BaseModel
 from .config import settings
 from .search import RAGSearch, retrieve
 from .search import _build_prompt, _ollama_stream_with_usage
+from .model_context_length import ModelContextLength
+from .prompt_budget import PromptBudget
 from .indexer import build_index, update_file, delete_file, SUPPORTED_EXTENSIONS
 
 app = FastAPI(
@@ -62,6 +63,10 @@ class ChatRequest(BaseModel):
     llm: bool
     top_k: int = settings.top_k
     chunk_type: Optional[str] = None
+    # A compact JSON summary of the open project; it goes in the prompt, not in the search.
+    project: Optional[str] = None
+    # Tokens kept free for the answer; None keeps 1000 tokens.
+    answer_room_tokens: Optional[int] = None
 
 class DeleteRequest(BaseModel):
     """Request body for the /source DELETE endpoint."""
@@ -125,6 +130,10 @@ def search_stream(q: str = Query(...), k: int = Query(settings.top_k), chunk_typ
     return StreamingResponse(_gen(), media_type="text/event-stream")
 
 
+# The model's token limit from Ollama, asked on the first chat with the LLM.
+model_context_length = ModelContextLength()
+
+
 @app.post("/chat")
 def chat(req: ChatRequest):
     """Searches once, then streams JSON lines: the pieces, the prompt estimate, tokens and usage (if llm), then done."""
@@ -134,10 +143,14 @@ def chat(req: ChatRequest):
             pieces = [{k: v for k, v in c.items() if k != "text"} | {"excerpt": c["text"][:300]} for c in chunks]
             yield json.dumps({"kind": "pieces", "chunks": pieces}) + "\n"
             if req.llm and chunks:
-                prompt = _build_prompt(req.query, chunks)
-                # About 4 characters per token for English text.
-                yield json.dumps({"kind": "prompt_estimate", "prompt_tokens": math.ceil(len(prompt) / 4)}) + "\n"
-                for message in _ollama_stream_with_usage(prompt):
+                prompt = _build_prompt(req.query, chunks, req.project)
+                budget = PromptBudget(prompt, req.project, req.answer_room_tokens, model_context_length)
+                yield json.dumps(budget.estimate()) + "\n"
+                error = budget.error()
+                if error:
+                    yield json.dumps(error) + "\n"
+                    return
+                for message in _ollama_stream_with_usage(prompt, num_ctx=budget.limit()):
                     yield json.dumps(message) + "\n"
             yield json.dumps({"kind": "done"}) + "\n"
         except Exception as e:

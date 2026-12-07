@@ -117,3 +117,109 @@ Option: list each type once with a count, instead of one entry per document.
 ### How small is small enough
 
 How many tokens may the project summary take? It depends on `num_ctx` and the model above.
+
+## Decided (2026-12-07)
+
+These answer the open points above. Where they differ, this part wins.
+
+### What goes in the summary
+
+- One entry per document. No grouping by type.
+- Nothing is cut: `desc` is sent whole, as normal JSON. Cutting may come later, chosen by the user.
+- A big project is not shrunk. If the prompt is too big, it is not sent (see below).
+
+### A switch to leave the project out
+
+- The chat tab has a switch "Send project details", on by default.
+- Off, or no open project: the client sends no `projectName`, and the server sends no `project`.
+- Client sends `{question, llm, projectName?}`.
+
+### The model's real size limit
+
+- The Hera server asks Ollama `POST /api/show` for the model, on the first chat question, and keeps the answer.
+  Not at server start: Ollama may not be up yet, or the model may still be downloading.
+  The limit is the `model_info` key that ends in `.context_length` (8192 for llama3). Key missing: 2048.
+  Ollama not reachable: keep nothing, ask again on the next question, and send no limit to the RAG.
+- Same Ollama address and model name as `ui/server/llm_download.py` (`OLLAMA_HOST`, `RAG_OLLAMA_MODEL`).
+- The server sends the RAG two numbers with the question:
+  `num_ctx` (the limit) and `max_prompt_tokens` (the limit - 1000, room for the answer).
+- The RAG passes `num_ctx` to Ollama as `options.num_ctx`, so Ollama uses the full limit, not its small default.
+- The RAG has no `/api/show` call and no new settings.
+
+### Too big: show an error, do not send
+
+- Room for the answer: 1000 tokens, decided in the server. So the prompt may be at most 7192 for llama3.
+- The RAG guesses the prompt size (length / 4, as now). Over `max_prompt_tokens`: it does not call Ollama.
+  It sends the prompt guess, then an error: `The prompt is too big for this model (about N tokens, the limit is M). Turn off the project details or use a bigger model.`
+- Without the two numbers, the RAG works as before: no `num_ctx`, no check.
+- Known risk: the guess is rough, so a prompt just under the limit may still be cut by Ollama.
+
+### Project tokens in the token box
+
+- The `prompt_estimate` message gets a new field `project_tokens`: the project part's length / 4. Null without a project.
+- Ollama gives no project count, so the project has only a guess.
+- Short line: `Token usage (about): 411 (project 180) + 123 = 534`. Without a project, no `(project ...)` part.
+- The table gets a `Project` column. Its Real cell is `-`.
+
+### Where the code goes
+
+- RAG (`hera/utils/rag/`), kept as small as we can: `ChatRequest` gets `project: Optional[str]`,
+  `num_ctx: Optional[int]` and `max_prompt_tokens: Optional[int]`. The project is a string (compact JSON); the RAG does not read it. `_build_prompt` gets an optional `project`
+  that goes between the pieces and the question; with no project, the prompt is exactly as today.
+  Only `POST /chat` uses it. Do not change `GET /stream`, `/search` or `_ollama_generate`.
+- Server (`ui/server/`): `LlmChatPayload` gets `projectName: Optional[str]`. A new class builds the summary
+  from `ProjectApi.documents()`. `RagChat.stream` passes `project`, `num_ctx` and `max_prompt_tokens` on.
+  A new class (own file) asks Ollama `/api/show` and keeps the limit.
+- Client: the switch in `ChatPanel.tsx`; the open project from `useProjectStore`; `ServerApi.llmChat` sends `projectName`;
+  `ChatTokens.tsx` and `ChatTokensTable.tsx` show the project guess.
+
+### Tests
+
+- RAG: `hera/tests/unit/test_utils_rag_serve.py` (project in the prompt, `num_ctx` passed to Ollama, too big gives the error and no Ollama call, no numbers works as before).
+- Server: the `/api/show` class against a fake Ollama (found, key missing, not reachable, asked only once).
+- Server: summary fields kept and dropped, `desc` whole, project passed to the RAG.
+- Client: the switch, `projectName` sent or not, the project guess in the line and the table.
+- Run only these files and `npx tsc --noEmit`. No full vitest suite and no vite build.
+
+## Change (2026-12-07, later): the RAG owns the size limit
+
+This replaces the server parts of "The model's real size limit" and "Too big" above.
+
+1. `ModelContextLength` moves to `hera/utils/rag/model_context_length.py`. The RAG uses it in `POST /chat`.
+   - It asks Ollama `POST /api/show` (`settings.ollama_base_url`, `settings.ollama_model`) on the first chat with the LLM, and keeps the answer per model.
+   - Key ending in `.context_length`; missing key: 2048.
+   - If Ollama fails, no try/except: the error goes to the chat stream like any other, and nothing is kept, so the next chat asks again.
+   - The RAG sends the limit to Ollama as `options.num_ctx`.
+   - Remove `ui/server/model_context_length.py`, its test, and its wiring in the server.
+2. Room for the answer comes from the server as a request: `answer_room_tokens: Optional[int]` in the `/chat` body.
+   - The server sends 1000 (a constant in `rag_chat.py`).
+   - The RAG uses it: max prompt = limit - answer_room_tokens.
+   - Not given: max prompt = limit - 1000 - 10% of the limit (about 6390 for llama3).
+   - `num_ctx` and `max_prompt_tokens` leave the `/chat` body.
+3. `_ollama_stream_with_usage` keeps the `with client.stream(` call over several lines, as before.
+4. Tests: move the class tests to `hera/tests/unit/` with a fake Ollama `/api/show`. Update RAG and server chat tests.
+
+## Change (2026-12-07, later): one class for the token numbers in the RAG
+
+Move the token math out of `hera/utils/rag/serve.py` into a new class `PromptBudget` in `hera/utils/rag/prompt_budget.py`.
+
+- It holds: the token guess (length / 4), the prompt and project guesses, the limit (from `ModelContextLength`),
+  the answer room (given, or 1000 + 10% of the limit), the max prompt size, the "too big" check and its error text.
+- The limit is asked only when needed, after the prompt guess is sent, as now.
+- `/chat` only calls the class and sends its messages. What `/chat` sends does not change.
+- `ModelContextLength` stays its own class.
+- Tests: a new `hera/tests/unit/test_utils_rag_prompt_budget.py` for the math. `test_utils_rag_serve.py` keeps the stream tests.
+
+## Change (2026-12-07, later): source for the 4 characters per token
+
+- The comment on `PromptBudget.token_guess` gets a link that supports "about 4 characters per token for English text".
+
+## Fix (2026-12-07): the new RAG test files fail when run alone
+
+- `test_utils_rag_model_context_length.py` and `test_utils_rag_prompt_budget.py` import `hera.utils.rag`, which needs `qdrant_client`.
+  Only `test_utils_rag_serve.py` stubs the RAG stores, so the new files pass only after it. In CI (no RAG packages; files run in name order) they fail.
+- Fix: move the stub of the RAG stores to one shared place used by all three files, without changing what the tests check.
+
+## Change (2026-12-07, later): no 10%
+
+- When the server sends no `answer_room_tokens`, the RAG keeps 1000 tokens for the answer. No extra 10%.

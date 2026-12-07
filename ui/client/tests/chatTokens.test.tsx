@@ -9,6 +9,7 @@ const {
   GUESS_HEADER,
   REAL_HEADER,
   PROMPT_ROW,
+  PROJECT_COLUMN,
   ANSWER_ROW,
   TOTAL_ROW,
   NO_TOKENS_TEXT,
@@ -61,10 +62,10 @@ const ask = async (question: string) => {
   });
 };
 
-// The prompt, answer and total texts in the table row with this name.
+// The prompt, answer and total texts in the table row with this name; the project cell is checked apart.
 const row = (name: string) => {
   const cells = screen.getByText(name).closest('tr')!.querySelectorAll('td');
-  return [cells[0].textContent, cells[1].textContent, cells[2].textContent];
+  return [cells[0].textContent, cells[2].textContent, cells[3].textContent];
 };
 
 // The column names in the header row, after the title cell.
@@ -186,7 +187,7 @@ describe('ChatPanel token counts', () => {
 
     hover(lineOf(REAL_LINE_TITLE, '120', '2', '122'));
 
-    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, ANSWER_ROW, TOTAL_ROW]);
+    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, PROJECT_COLUMN, ANSWER_ROW, TOTAL_ROW]);
     expect(row(GUESS_HEADER)).toEqual(['130', '2', '132']);
     expect(row(REAL_HEADER)).toEqual(['120', '2', '122']);
   });
