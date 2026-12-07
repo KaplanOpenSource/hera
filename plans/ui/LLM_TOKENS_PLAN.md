@@ -92,3 +92,27 @@ The numbers matter less than the answer, so the table should be small and quiet.
 2. The `Token usage` title moves into the top-left cell, in bold. No title above the table anymore.
 3. Keep the box, the small grey text and the fit-to-content width.
 4. Tests: update `ui/client/tests/chatTokens.test.tsx`.
+
+## Phase 6 - Styling fixes
+
+1. Remove the padding inside the box around the table (the `p: 1` on the outlined Paper). Keep the border and the top margin.
+
+## Phase 7 - One short line; the table on hover
+
+1. Normally the box shows one short line: `Token usage: prompt + answer = total`.
+   - Before Ollama's counts come, use the guesses (RAG prompt guess, browser answer count),
+     and add `(about)`: `Token usage (about): 120 + 45 = 165`.
+   - Once Ollama's counts come, use the real numbers: `Token usage: 130 + 47 = 177`.
+   - A number not there yet shows `-`. A total shows only when both numbers are there, else `-`.
+   - If Ollama skipped the prompt count, the prompt shows `unknown` and the total `-`.
+2. Hovering over the box swaps the short line for the full table (Phase 5), in the same place. No tooltip.
+   Leaving the box shows the short line again.
+3. Keep the small grey style and the thin box.
+4. Tests: update `ui/client/tests/chatTokens.test.tsx` for the line (guess, real, missing numbers)
+   and for the table showing on hover.
+
+## Phase 8 - No `-` for the answer before the first word
+
+Before the first answer word, the line read `Token usage (about): 411 + - = -`. That looks broken.
+The browser count is a real count that starts at 0, so show 0: `Token usage (about): 411 + 0 = 411`.
+The same in the table's Guess row. Tests: update `ui/client/tests/chatTokens.test.tsx`.
