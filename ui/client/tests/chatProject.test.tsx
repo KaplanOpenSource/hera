@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { mockApiCall } from './helpers/mockApiCall';
 
-const { ChatPanel, SEND_PROJECT_TEXT } = await import('../src/components/chat/ChatPanel');
+const { ChatPanel } = await import('../src/components/chat/ChatPanel');
+const { SEND_PROJECT_TEXT } = await import('../src/components/chat/chatTexts');
 const { GUESS_LINE_TITLE, REAL_LINE_TITLE } = await import('../src/components/chat/ChatTokens');
 const { GUESS_HEADER, REAL_HEADER, NO_TOKENS_TEXT } = await import('../src/components/chat/ChatTokensTable');
 const { NO_PROJECT, useProjectStore } = await import('../src/stores/useProjectStore');

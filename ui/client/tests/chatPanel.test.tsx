@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { mockApiCall } from './helpers/mockApiCall';
 
-const { ChatPanel, SEARCH_FAILED_TEXT, NO_PIECES_TEXT, CUT_TEXT, STOPPED_TEXT } = await import('../src/components/chat/ChatPanel');
+const { ChatPanel } = await import('../src/components/chat/ChatPanel');
+const { SEARCH_FAILED_TEXT, NO_PIECES_TEXT, CUT_TEXT, STOPPED_TEXT } = await import('../src/components/chat/chatTexts');
 const { PIECES_TITLE } = await import('../src/components/chat/ChatPiecesTable');
 const { useChatStore } = await import('../src/stores/useChatStore');
 

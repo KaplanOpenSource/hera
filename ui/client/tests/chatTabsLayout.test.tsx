@@ -8,7 +8,7 @@ vi.mock('../src/components/project/ProjectTreeView', () => ({
 }));
 
 const { ProjectLayout } = await import('../src/components/layout/ProjectLayout');
-const { NEW_CHAT_TEXT } = await import('../src/components/chat/ChatPanel');
+const { NEW_CHAT_TEXT } = await import('../src/components/chat/chatTexts');
 const { ProjectObj } = await import('../src/objects/ProjectObj');
 const { useChatStore } = await import('../src/stores/useChatStore');
 

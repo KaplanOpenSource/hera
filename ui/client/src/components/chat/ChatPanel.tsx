@@ -1,48 +1,15 @@
-import { Send, StopCircle } from '@mui/icons-material';
-import { Alert, Box, Button, FormControlLabel, IconButton, LinearProgress, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
-import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Box, Paper } from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmChatKind, LlmChatMessage, LlmChatPair, RagChunk } from '../../api/ServerApi';
-import { ChatTurn, ChatTurnTokens, useChatStore } from '../../stores/useChatStore';
+import { ChatTurn, useChatStore } from '../../stores/useChatStore';
 import { NO_PROJECT, useProjectStore } from '../../stores/useProjectStore';
-import { ChatPiecesTable } from './ChatPiecesTable';
-import { ChatTokens } from './ChatTokens';
+import { ChatLastPair } from './ChatLastPair';
+import { ChatPairView } from './ChatPairView';
+import { ChatPromptBox } from './ChatPromptBox';
+import { RAG_ERROR_TEXT } from './chatTexts';
 
-export const SEARCH_FAILED_TEXT = 'The search failed. Check the server and the RAG in Settings.';
-export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
-export const CUT_TEXT = 'The answer stopped early. Check the server and the RAG in Settings.';
-export const STOPPED_TEXT = 'Stopped.';
-export const RAG_ERROR_TEXT = 'The RAG sent an error.';
-export const SEND_PROJECT_TEXT = 'Send project details';
-export const NEW_CHAT_TEXT = 'New chat';
-export const OLDER_NOT_SENT_TEXT = 'Older messages not sent. They do not fit the model.';
-
-// The question line above each answer.
-const QUESTION_SX = { fontWeight: 'bold', whiteSpace: 'pre-wrap', mt: 1 };
-const ANSWER_SX = { whiteSpace: 'pre-wrap', mt: 1 };
 const NO_PAIRS: ChatTurn[] = [];
-
-// One pair's token line; nothing until a token number came.
-const TurnTokenLine = ({
-  tokens,
-}: {
-  tokens: ChatTurnTokens,
-}) => {
-  return (
-    <>
-      {(tokens.promptEstimate !== null || tokens.liveCount > 0 || tokens.ollamaCounts) && (
-        <ChatTokens
-          promptEstimate={tokens.promptEstimate}
-          piecesEstimate={tokens.piecesEstimate}
-          projectEstimate={tokens.projectEstimate}
-          historyEstimate={tokens.historyEstimate}
-          liveCount={tokens.liveCount}
-          ollamaCounts={tokens.ollamaCounts}
-        />
-      )}
-    </>
-  );
-};
 
 // One chat tab: the earlier pairs, then the last question with its doc pieces and answer growing word by word.
 export const ChatPanel = ({
@@ -57,9 +24,6 @@ export const ChatPanel = ({
   const addQuestion = useChatStore((state) => state.addQuestion);
   const addAnswerText = useChatStore((state) => state.addAnswerText);
   const setLastTokens = useChatStore((state) => state.setLastTokens);
-  const [question, setQuestion] = useState('');
-  // On: the open project's details go in the prompt.
-  const [sendProject, setSendProject] = useState(true);
   // Null until the pieces message came.
   const [chunks, setChunks] = useState<RagChunk[] | null>(null);
   // How many earlier pairs were sent, and how many the RAG put in the prompt (null until it said).
@@ -81,7 +45,7 @@ export const ChatPanel = ({
     };
   }, []);
 
-  const ask = async () => {
+  const ask = async (question: string, sendProject: boolean) => {
     const asked = question.trim();
     if (!asked || busy) {
       return;
@@ -96,7 +60,6 @@ export const ChatPanel = ({
     const controller = new AbortController();
     abortRef.current = controller;
     addQuestion(chatId, asked);
-    setQuestion('');
     setBusy(true);
     setChunks(null);
     setSentPairs(history.length);
@@ -145,14 +108,6 @@ export const ChatPanel = ({
     setStopped(true);
   };
 
-  // Enter asks; Shift+Enter starts a new line.
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      ask();
-    }
-  };
-
   const earlierPairs = pairs.slice(0, -1);
   let lastPair: ChatTurn | null = null;
   if (pairs.length > 0) {
@@ -163,58 +118,29 @@ export const ChatPanel = ({
     <Paper sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 1 }}>
         {earlierPairs.map((pair, index) => (
-          <Box key={index}>
-            <Typography variant="body2" sx={QUESTION_SX}>{pair.question}</Typography>
-            {pair.answer && <Typography variant="body2" sx={ANSWER_SX}>{pair.answer}</Typography>}
-            <TurnTokenLine tokens={pair.tokens} />
-          </Box>
+          <ChatPairView key={index} pair={pair} />
         ))}
         {lastPair && (
-          <Box>
-            <Typography variant="body2" sx={QUESTION_SX}>{lastPair.question}</Typography>
-            {failed && <Alert severity="error">{SEARCH_FAILED_TEXT}</Alert>}
-            {error && <Alert severity="warning">{error}</Alert>}
-            {olderNotSent && <Typography variant="caption" color="text.secondary">{OLDER_NOT_SENT_TEXT}</Typography>}
-            {chunks && chunks.length === 0 && <Typography variant="body2">{NO_PIECES_TEXT}</Typography>}
-            {chunks && chunks.length > 0 && <ChatPiecesTable key={answerCount} chunks={chunks} />}
-            {lastPair.answer && <Typography variant="body2" sx={ANSWER_SX}>{lastPair.answer}</Typography>}
-            <TurnTokenLine tokens={lastPair.tokens} />
-            {cut && <Alert severity="warning">{CUT_TEXT}</Alert>}
-            {stopped && <Typography variant="body2" color="text.secondary">{STOPPED_TEXT}</Typography>}
-            {busy && <LinearProgress sx={{ mt: 1 }} />}
-          </Box>
+          <ChatLastPair
+            pair={lastPair}
+            chunks={chunks}
+            answerCount={answerCount}
+            error={error}
+            failed={failed}
+            cut={cut}
+            stopped={stopped}
+            busy={busy}
+            olderNotSent={olderNotSent}
+          />
         )}
       </Box>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1 }}>
-        <FormControlLabel
-          control={<Switch size="small" checked={sendProject} onChange={(event) => setSendProject(event.target.checked)} />}
-          label={<Typography variant="body2">{SEND_PROJECT_TEXT}</Typography>}
-        />
-        <Button size="small" onClick={onNewChat} disabled={pairs.length === 0}>{NEW_CHAT_TEXT}</Button>
-      </Stack>
-      <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ p: 1, pt: 0 }}>
-        <TextField
-          fullWidth
-          multiline
-          maxRows={6}
-          size="small"
-          placeholder="Ask about Hera"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          onKeyDown={onKeyDown}
-          disabled={busy}
-        />
-        {busy && (
-          <IconButton aria-label="Stop" onClick={stop}>
-            <StopCircle />
-          </IconButton>
-        )}
-        {!busy && (
-          <IconButton aria-label="Ask" onClick={ask} disabled={!question.trim()}>
-            <Send />
-          </IconButton>
-        )}
-      </Stack>
+      <ChatPromptBox
+        busy={busy}
+        hasPairs={pairs.length > 0}
+        onAsk={ask}
+        onStop={stop}
+        onNewChat={onNewChat}
+      />
     </Paper>
   );
 };
