@@ -18,9 +18,9 @@ class FakeContextLength:
         return self.limit
 
 
-def _budget(prompt_chars, project=None, answer_room_tokens=None, limit=8192):
+def _budget(prompt_chars, project=None, answer_room_tokens=None, limit=8192, pieces=""):
     fake = FakeContextLength(limit)
-    return PromptBudget("x" * prompt_chars, project, answer_room_tokens, fake), fake
+    return PromptBudget("x" * prompt_chars, pieces, project, answer_room_tokens, fake), fake
 
 
 def test_the_guess_is_the_length_over_4_rounded_up():
@@ -29,10 +29,10 @@ def test_the_guess_is_the_length_over_4_rounded_up():
     assert PromptBudget.token_guess("x" * 9) == 3
 
 
-def test_the_estimate_has_the_prompt_and_project_guesses():
-    budget, _ = _budget(9, project="p" * 5)
+def test_the_estimate_has_the_prompt_pieces_and_project_guesses():
+    budget, _ = _budget(9, project="p" * 5, pieces="c" * 4)
 
-    assert budget.estimate() == {"kind": "prompt_estimate", "prompt_tokens": 3, "project_tokens": 2}
+    assert budget.estimate() == {"kind": "prompt_estimate", "prompt_tokens": 3, "pieces_tokens": 1, "project_tokens": 2}
 
 
 def test_without_a_project_the_project_guess_is_none():

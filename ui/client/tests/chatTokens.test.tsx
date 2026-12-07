@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { createTheme } from '@mui/material';
 import { mockApiCall } from './helpers/mockApiCall';
 
 const { ChatPanel } = await import('../src/components/chat/ChatPanel');
@@ -9,6 +10,8 @@ const {
   GUESS_HEADER,
   REAL_HEADER,
   PROMPT_ROW,
+  QUESTION_COLUMN,
+  PIECES_COLUMN,
   PROJECT_COLUMN,
   ANSWER_ROW,
   TOTAL_ROW,
@@ -29,7 +32,9 @@ const CHUNK = {
 
 const PIECES = { kind: 'pieces', chunks: [CHUNK] };
 const DONE = { kind: 'done' };
-const ESTIMATE = { kind: 'prompt_estimate', prompt_tokens: 130 };
+const ESTIMATE = { kind: 'prompt_estimate', prompt_tokens: 130, pieces_tokens: 100, project_tokens: null };
+// The guess prompt in the short line: prompt (question + instructions + pieces).
+const GUESS_PROMPT = '130 (30 + 100)';
 
 // The next chat call sends these messages, then ends.
 const streams = (messages: object[]) => {
@@ -62,10 +67,10 @@ const ask = async (question: string) => {
   });
 };
 
-// The prompt, answer and total texts in the table row with this name; the project cell is checked apart.
+// The prompt, answer and total texts in the table row with this name; the prompt parts are checked apart.
 const row = (name: string) => {
   const cells = screen.getByText(name).closest('tr')!.querySelectorAll('td');
-  return [cells[0].textContent, cells[2].textContent, cells[3].textContent];
+  return [cells[0].textContent, cells[4].textContent, cells[5].textContent];
 };
 
 // The column names in the header row, after the title cell.
@@ -73,6 +78,14 @@ const headerRow = () => {
   const cells = screen.getByText(TOKENS_TITLE).closest('tr')!.querySelectorAll('th');
   return Array.from(cells).map((cell) => {
     return cell.textContent;
+  });
+};
+
+// The text color of each cell in the row that holds this text.
+const rowColors = (text: string) => {
+  const cells = screen.getByText(text).closest('tr')!.querySelectorAll('th, td');
+  return Array.from(cells).map((cell) => {
+    return getComputedStyle(cell).color;
   });
 };
 
@@ -135,7 +148,7 @@ describe('ChatPanel token counts', () => {
     act(() => stream.send(PIECES));
     act(() => stream.send(ESTIMATE));
 
-    screen.getByText(lineOf(GUESS_LINE_TITLE, '130', '0', '130'));
+    screen.getByText(lineOf(GUESS_LINE_TITLE, GUESS_PROMPT, '0', '130'));
     await act(async () => {
       stream.end();
     });
@@ -149,7 +162,7 @@ describe('ChatPanel token counts', () => {
     act(() => stream.send(ESTIMATE));
     act(() => stream.send({ kind: 'token', text: 'An' }));
 
-    screen.getByText(lineOf(GUESS_LINE_TITLE, '130', '1', '131'));
+    screen.getByText(lineOf(GUESS_LINE_TITLE, GUESS_PROMPT, '1', '131'));
     await act(async () => {
       stream.end();
     });
@@ -187,9 +200,27 @@ describe('ChatPanel token counts', () => {
 
     hover(lineOf(REAL_LINE_TITLE, '120', '2', '122'));
 
-    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, PROJECT_COLUMN, ANSWER_ROW, TOTAL_ROW]);
+    expect(headerRow()).toEqual([TOKENS_TITLE, PROMPT_ROW, QUESTION_COLUMN, PIECES_COLUMN, PROJECT_COLUMN, ANSWER_ROW, TOTAL_ROW]);
     expect(row(GUESS_HEADER)).toEqual(['130', '2', '132']);
     expect(row(REAL_HEADER)).toEqual(['120', '2', '122']);
+  });
+
+  it('shows the three prompt parts lighter, in the header and the body', async () => {
+    streams([PIECES, ESTIMATE, { kind: 'token', text: 'An' }, { kind: 'usage', prompt_tokens: 120, answer_tokens: 1 }, DONE]);
+    render(<ChatPanel />);
+    await ask('agents');
+    hover(lineOf(REAL_LINE_TITLE, '120', '1', '121'));
+    const { secondary, disabled } = createTheme().palette.text;
+    const expected = [secondary, secondary, disabled, disabled, disabled, secondary, secondary].map((color) => {
+      return color.replace(/\s/g, '');
+    });
+
+    for (const text of [PROMPT_ROW, GUESS_HEADER, REAL_HEADER]) {
+      const colors = rowColors(text).map((color) => {
+        return color.replace(/\s/g, '');
+      });
+      expect(colors).toEqual(expected);
+    }
   });
 
   it('shows the short line again when the mouse leaves the box', async () => {
@@ -214,7 +245,7 @@ describe('ChatPanel token counts', () => {
     act(() => stream.send(PIECES));
     act(() => stream.send(ESTIMATE));
 
-    hover(lineOf(GUESS_LINE_TITLE, '130', '0', '130'));
+    hover(lineOf(GUESS_LINE_TITLE, GUESS_PROMPT, '0', '130'));
 
     expect(row(GUESS_HEADER)).toEqual(['130', '0', '130']);
     expect(row(REAL_HEADER)).toEqual([NO_TOKENS_TEXT, NO_TOKENS_TEXT, NO_TOKENS_TEXT]);

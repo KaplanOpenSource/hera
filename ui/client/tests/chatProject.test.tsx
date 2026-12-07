@@ -36,10 +36,14 @@ const sentBody = () => {
   return postJsonLines.mock.calls[0][1];
 };
 
-// The project cell in the table row with this name.
-const projectCell = (name: string) => {
-  return screen.getByText(name).closest('tr')!.querySelectorAll('td')[1].textContent;
+// The question + instructions, pieces and project cells in the table row with this name.
+const partCells = (name: string) => {
+  const cells = screen.getByText(name).closest('tr')!.querySelectorAll('td');
+  return [cells[1].textContent, cells[2].textContent, cells[3].textContent];
 };
+
+const WITH_PROJECT = { kind: 'prompt_estimate', prompt_tokens: 1121, pieces_tokens: 200, project_tokens: 800 };
+const NO_PROJECT_ESTIMATE = { kind: 'prompt_estimate', prompt_tokens: 321, pieces_tokens: 200, project_tokens: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -83,41 +87,35 @@ describe('ChatPanel project details', () => {
     expect(sentBody()).toEqual({ question: 'what now?', llm: true });
   });
 
-  it('shows the project guess in the line and in the table', async () => {
-    streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 411, project_tokens: 180 }, { kind: 'token', text: 'Hi' }, DONE]);
+  it('splits the prompt guess into question + instructions, pieces and project, in the line and the table', async () => {
+    streams([PIECES, WITH_PROJECT, { kind: 'token', text: 'Hi' }, DONE]);
     render(<ChatPanel />);
     await ask('what now?');
-    const line = `${GUESS_LINE_TITLE}: 411 (project 180) + 1 = 412`;
+    const line = `${GUESS_LINE_TITLE}: 1121 (121 + 200 + 800) + 1 = 1122`;
 
     fireEvent.mouseEnter(screen.getByText(line).closest('.MuiPaper-root')!);
 
-    expect(projectCell(GUESS_HEADER)).toBe('180');
-    expect(projectCell(REAL_HEADER)).toBe(NO_TOKENS_TEXT);
+    expect(partCells(GUESS_HEADER)).toEqual(['121', '200', '800']);
+    expect(partCells(REAL_HEADER)).toEqual([NO_TOKENS_TEXT, NO_TOKENS_TEXT, NO_TOKENS_TEXT]);
   });
 
-  it('keeps the project guess, marked about, once the real numbers come', async () => {
-    streams([
-      PIECES,
-      { kind: 'prompt_estimate', prompt_tokens: 411, project_tokens: 180 },
-      { kind: 'token', text: 'Hi' },
-      { kind: 'usage', prompt_tokens: 400, answer_tokens: 1 },
-      DONE,
-    ]);
+  it('shows no prompt parts once the real numbers come', async () => {
+    streams([PIECES, WITH_PROJECT, { kind: 'token', text: 'Hi' }, { kind: 'usage', prompt_tokens: 1155, answer_tokens: 1 }, DONE]);
     render(<ChatPanel />);
 
     await ask('what now?');
 
-    screen.getByText(`${REAL_LINE_TITLE}: 400 (project about 180) + 1 = 401`);
+    screen.getByText(`${REAL_LINE_TITLE}: 1155 + 1 = 1156`);
   });
 
-  it('shows no project part without a project', async () => {
-    streams([PIECES, { kind: 'prompt_estimate', prompt_tokens: 411, project_tokens: null }, { kind: 'token', text: 'Hi' }, DONE]);
+  it('shows only two prompt parts without a project', async () => {
+    streams([PIECES, NO_PROJECT_ESTIMATE, { kind: 'token', text: 'Hi' }, DONE]);
     render(<ChatPanel />);
     await ask('what now?');
-    const line = `${GUESS_LINE_TITLE}: 411 + 1 = 412`;
+    const line = `${GUESS_LINE_TITLE}: 321 (121 + 200) + 1 = 322`;
 
     fireEvent.mouseEnter(screen.getByText(line).closest('.MuiPaper-root')!);
 
-    expect(projectCell(GUESS_HEADER)).toBe(NO_TOKENS_TEXT);
+    expect(partCells(GUESS_HEADER)).toEqual(['121', '200', NO_TOKENS_TEXT]);
   });
 });

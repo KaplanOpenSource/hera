@@ -223,3 +223,29 @@ Move the token math out of `hera/utils/rag/serve.py` into a new class `PromptBud
 ## Change (2026-12-07, later): no 10%
 
 - When the server sends no `answer_room_tokens`, the RAG keeps 1000 tokens for the answer. No extra 10%.
+
+## Change (2026-12-07, later): split the prompt guess into its parts
+
+The prompt is made of three parts: the question with the instructions, the doc pieces, and the project.
+
+1. RAG: the `prompt_estimate` message gets `pieces_tokens`: the guess (length / 4) of the doc pieces as they sit in the prompt.
+   `PromptBudget` computes it. The question + instructions part is not sent; the client gets it as prompt - pieces - project.
+2. Short line while working (guesses):
+   `Token usage (about): 1121 (121 + 200 + 800) + 47 = 1168`, i.e. prompt (question + instructions, pieces, project) + answer = total.
+   Without a project: `(121 + 200)`, only two parts.
+3. Short line once Ollama's counts come: `Token usage: 1155 + 47 = 1202`. No parts: Ollama does not split the prompt.
+4. Table columns: Prompt, Question + instructions, Pieces, Project, Answer, Total.
+   Guess row: all guesses. Real row: Prompt, Answer, Total from Ollama; the three parts are `-`.
+   Without a project, the Project cells are `-`.
+5. Tests: RAG (`pieces_tokens` in the estimate), server fake RAG if needed, client line and table.
+
+## Change (2026-12-07, later): one-word column name
+
+- The table column `Question + instructions` becomes `Question`. It still holds the question with the instructions.
+
+## Change (2026-12-07, later): show the parts inside Prompt in the table
+
+- One header row, as now: Prompt, Question, Pieces, Project, Answer, Total. No double header.
+- The three part columns (Question, Pieces, Project), header and cells, get a lighter color (theme `text.disabled`),
+  so they read as parts of Prompt. No hard-coded colors.
+- The short line does not change.

@@ -71,6 +71,8 @@ export type LlmChatMessage = {
   error?: string,
   // Prompt estimate: the RAG's guess. Usage: null when Ollama skipped it for a cached prompt.
   prompt_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the doc pieces part.
+  pieces_tokens?: number | null,
   // Prompt estimate only: the RAG's guess for the project part; null without a project.
   project_tokens?: number | null,
   answer_tokens?: number,

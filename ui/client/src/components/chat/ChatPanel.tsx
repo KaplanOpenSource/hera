@@ -25,6 +25,8 @@ export const ChatPanel = () => {
   const [answerText, setAnswerText] = useState('');
   // The RAG's prompt size guess; null until it came.
   const [promptEstimate, setPromptEstimate] = useState<number | null>(null);
+  // The RAG's guess for the doc pieces part; null until it came.
+  const [piecesEstimate, setPiecesEstimate] = useState<number | null>(null);
   // The RAG's guess for the project part; null without a project.
   const [projectEstimate, setProjectEstimate] = useState<number | null>(null);
   // About one token per word message, so this live count is close, not exact.
@@ -51,6 +53,7 @@ export const ChatPanel = () => {
     setChunks(null);
     setAnswerText('');
     setPromptEstimate(null);
+    setPiecesEstimate(null);
     setProjectEstimate(null);
     setLiveTokenCount(0);
     setOllamaCounts(null);
@@ -65,6 +68,7 @@ export const ChatPanel = () => {
         setChunks(message.chunks ?? []);
       } else if (message.kind === LlmChatKind.PromptEstimate) {
         setPromptEstimate(message.prompt_tokens ?? null);
+        setPiecesEstimate(message.pieces_tokens ?? null);
         setProjectEstimate(message.project_tokens ?? null);
       } else if (message.kind === LlmChatKind.Token) {
         setAnswerText((text) => text + (message.text ?? ''));
@@ -115,6 +119,7 @@ export const ChatPanel = () => {
         {(promptEstimate !== null || liveTokenCount > 0 || ollamaCounts) && (
           <ChatTokens
             promptEstimate={promptEstimate}
+            piecesEstimate={piecesEstimate}
             projectEstimate={projectEstimate}
             liveCount={liveTokenCount}
             ollamaCounts={ollamaCounts}

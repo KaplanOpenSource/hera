@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from .config import settings
 from .search import RAGSearch, retrieve
-from .search import _build_prompt, _ollama_stream_with_usage
+from .search import _build_prompt, _pieces_text, _ollama_stream_with_usage
 from .model_context_length import ModelContextLength
 from .prompt_budget import PromptBudget
 from .indexer import build_index, update_file, delete_file, SUPPORTED_EXTENSIONS
@@ -144,7 +144,8 @@ def chat(req: ChatRequest):
             yield json.dumps({"kind": "pieces", "chunks": pieces}) + "\n"
             if req.llm and chunks:
                 prompt = _build_prompt(req.query, chunks, req.project)
-                budget = PromptBudget(prompt, req.project, req.answer_room_tokens, model_context_length)
+                budget = PromptBudget(prompt, _pieces_text(chunks), req.project, req.answer_room_tokens,
+                                      model_context_length)
                 yield json.dumps(budget.estimate()) + "\n"
                 error = budget.error()
                 if error:

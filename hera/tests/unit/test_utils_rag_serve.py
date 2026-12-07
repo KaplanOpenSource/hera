@@ -24,6 +24,8 @@ CHUNK = {
 PIECE = {k: v for k, v in CHUNK.items() if k != "text"} | {"excerpt": CHUNK["text"][:300]}
 DONE = {"kind": "done"}
 USAGE = {"kind": "usage", "prompt_tokens": 120, "answer_tokens": 3}
+# The guess for CHUNK as it sits in the prompt: its title line, then its text.
+PIECES_TOKENS = math.ceil(len(f"[{CHUNK['source']} § {CHUNK['section']}]\n{CHUNK['text']}") / 4)
 
 
 class FakeSearch:
@@ -59,8 +61,9 @@ class FakeSearch:
 
 
 def _estimate(prompt, project_tokens=None):
-    """The prompt_estimate message the RAG sends for this prompt."""
-    return {"kind": "prompt_estimate", "prompt_tokens": math.ceil(len(prompt) / 4), "project_tokens": project_tokens}
+    """The prompt_estimate message the RAG sends for this prompt, with CHUNK as the only piece."""
+    return {"kind": "prompt_estimate", "prompt_tokens": math.ceil(len(prompt) / 4), "pieces_tokens": PIECES_TOKENS,
+            "project_tokens": project_tokens}
 
 
 def _too_big(prompt_tokens, limit):
@@ -128,7 +131,8 @@ def test_the_prompt_estimate_is_the_prompt_length_over_4_rounded_up(chat, monkey
 
     messages = chat(fake, llm=True)
 
-    assert messages[1] == {"kind": "prompt_estimate", "prompt_tokens": 3, "project_tokens": None}
+    assert messages[1] == {"kind": "prompt_estimate", "prompt_tokens": 3, "pieces_tokens": PIECES_TOKENS,
+                           "project_tokens": None}
 
 
 def test_no_pieces_found_sends_no_tokens(chat):
@@ -179,6 +183,16 @@ def test_the_project_goes_in_the_prompt_between_the_pieces_and_the_question(chat
     assert fake.searches == [("what is an agent?", 5, None)]
 
 
+def test_the_pieces_guess_is_for_the_pieces_text_in_the_prompt(chat):
+    fake = FakeSearch([CHUNK, CHUNK | {"section": "Effects"}], tokens=["Hi"])
+
+    messages = chat(fake, llm=True)
+
+    pieces = serve._pieces_text(fake.chunks)
+    assert pieces in fake.prompts[0]
+    assert messages[1]["pieces_tokens"] == math.ceil(len(pieces) / 4)
+
+
 def test_without_a_project_the_prompt_is_as_before(chat):
     fake = FakeSearch([CHUNK], tokens=["Hi"])
 
@@ -196,7 +210,7 @@ def test_a_too_big_prompt_is_an_error_and_ollama_is_not_called(chat, monkeypatch
 
     assert messages == [
         {"kind": "pieces", "chunks": [PIECE]},
-        {"kind": "prompt_estimate", "prompt_tokens": 1001, "project_tokens": None},
+        {"kind": "prompt_estimate", "prompt_tokens": 1001, "pieces_tokens": PIECES_TOKENS, "project_tokens": None},
         {"kind": "error", "error": _too_big(1001, 1000)},
     ]
     assert "about 1001 tokens, the limit is 1000" in messages[-1]["error"]

@@ -97,12 +97,17 @@ def retrieve(
     return results
 
 
-def _build_prompt(query: str, chunks: list[dict], project: str | None = None) -> str:
-    """Build the LLM prompt from query and retrieved chunks, and the open project when given."""
-    context = "\n\n---\n\n".join(
+def _pieces_text(chunks: list[dict]) -> str:
+    """The retrieved chunks joined as they sit in the prompt."""
+    return "\n\n---\n\n".join(
         f"[{c['source']} § {c['section']}]\n{c['text']}"
         for c in chunks
     )
+
+
+def _build_prompt(query: str, chunks: list[dict], project: str | None = None) -> str:
+    """Build the LLM prompt from query and retrieved chunks, and the open project when given."""
+    context = _pieces_text(chunks)
     if project:
         # The template puts the context right before the question, so the project lands between them.
         context += f"\n\n---\n\nThe open project in the Hera UI (JSON):\n{project}"
