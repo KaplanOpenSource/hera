@@ -4,6 +4,7 @@ import { KeyboardEvent, useRef, useState } from 'react';
 import { serverApi } from '../../api/api';
 import { LlmChatKind, LlmChatMessage, RagChunk } from '../../api/ServerApi';
 import { ChatPiecesTable } from './ChatPiecesTable';
+import { ChatTokens, OllamaTokenCounts } from './ChatTokens';
 
 export const SEARCH_FAILED_TEXT = 'The search failed. Check the server and the RAG in Settings.';
 export const NO_PIECES_TEXT = 'No matching doc pieces were found.';
@@ -17,6 +18,12 @@ export const ChatPanel = () => {
   // Null until the pieces message came.
   const [chunks, setChunks] = useState<RagChunk[] | null>(null);
   const [answerText, setAnswerText] = useState('');
+  // The RAG's prompt size guess; null until it came.
+  const [promptEstimate, setPromptEstimate] = useState<number | null>(null);
+  // About one token per word message, so this live count is close, not exact.
+  const [liveTokenCount, setLiveTokenCount] = useState(0);
+  // Null until Ollama's usage message came.
+  const [ollamaCounts, setOllamaCounts] = useState<OllamaTokenCounts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [cut, setCut] = useState(false);
@@ -36,6 +43,9 @@ export const ChatPanel = () => {
     setBusy(true);
     setChunks(null);
     setAnswerText('');
+    setPromptEstimate(null);
+    setLiveTokenCount(0);
+    setOllamaCounts(null);
     setError(null);
     setFailed(false);
     setCut(false);
@@ -45,8 +55,13 @@ export const ChatPanel = () => {
     const onMessage = (message: LlmChatMessage) => {
       if (message.kind === LlmChatKind.Pieces) {
         setChunks(message.chunks ?? []);
+      } else if (message.kind === LlmChatKind.PromptEstimate) {
+        setPromptEstimate(message.prompt_tokens ?? null);
       } else if (message.kind === LlmChatKind.Token) {
         setAnswerText((text) => text + (message.text ?? ''));
+        setLiveTokenCount((count) => count + 1);
+      } else if (message.kind === LlmChatKind.Usage) {
+        setOllamaCounts({ promptTokens: message.prompt_tokens ?? null, answerTokens: message.answer_tokens ?? 0 });
       } else if (message.kind === LlmChatKind.Done) {
         ended = true;
       } else if (message.kind === LlmChatKind.Error) {
@@ -83,6 +98,9 @@ export const ChatPanel = () => {
         {chunks && chunks.length > 0 && <ChatPiecesTable key={answerCount} chunks={chunks} />}
         {answerText && (
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>{answerText}</Typography>
+        )}
+        {(promptEstimate !== null || liveTokenCount > 0 || ollamaCounts) && (
+          <ChatTokens promptEstimate={promptEstimate} liveCount={liveTokenCount} ollamaCounts={ollamaCounts} />
         )}
         {cut && <Alert severity="warning">{CUT_TEXT}</Alert>}
         {stopped && <Typography variant="body2" color="text.secondary">{STOPPED_TEXT}</Typography>}

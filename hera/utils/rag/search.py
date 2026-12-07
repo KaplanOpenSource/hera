@@ -132,6 +132,31 @@ def _ollama_generate(prompt: str, stream: bool = False):
                             break
 
 
+def _ollama_stream_with_usage(prompt: str):
+    """Stream Ollama's answer as chat messages: each token, then the counts from its last message."""
+    import json as _json
+    with httpx.Client(timeout=settings.ollama_timeout) as client:
+        with client.stream(
+            "POST",
+            f"{settings.ollama_base_url}/api/generate",
+            json={"model": settings.ollama_model, "prompt": prompt, "stream": True},
+        ) as resp:
+            resp.raise_for_status()
+            for line in resp.iter_lines():
+                if not line:
+                    continue
+                data = _json.loads(line)
+                yield {"kind": "token", "text": data.get("response", "")}
+                if data.get("done"):
+                    # Ollama skips prompt_eval_count when the prompt is cached, so it may be None.
+                    yield {
+                        "kind": "usage",
+                        "prompt_tokens": data.get("prompt_eval_count"),
+                        "answer_tokens": data.get("eval_count"),
+                    }
+                    break
+
+
 class RAGSearch:
     """
     High-level search interface.

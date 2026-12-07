@@ -22,7 +22,9 @@ NDJSON = "application/x-ndjson"
 class RagMessageKind(str, Enum):
     """The kind of one message on the chat stream."""
     PIECES = "pieces"
+    PROMPT_ESTIMATE = "prompt_estimate"
     TOKEN = "token"
+    USAGE = "usage"
     DONE = "done"
     ERROR = "error"
 
@@ -38,14 +40,14 @@ def error_line(error: str) -> bytes:
 
 
 class RagChat:
-    """Passes on the RAG's POST /chat stream: the found pieces, then the LLM words (#543)."""
+    """Passes on the RAG's POST /chat stream: the found pieces, then the LLM words and token counts (#543)."""
 
     def __init__(self, url: str | None = None) -> None:
         url = url or os.environ.get("RAG_API_URL") or ""
         self._url = url.rstrip("/")
 
     def stream(self, question: str, llm: bool) -> Iterator[bytes]:
-        """JSON lines: pieces, words (when llm and pieces were found), done; or one clear error."""
+        """JSON lines: pieces, prompt estimate, words and usage (when llm and pieces were found), done; or one clear error."""
         if not self._url:
             yield error_line(NO_RAG_ERROR)
             return

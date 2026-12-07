@@ -56,17 +56,22 @@ export type RagChunk = {
 // The kind of one message on the POST /llm/chat stream (see ui/server/rag_chat.py).
 export enum LlmChatKind {
   Pieces = 'pieces',
+  PromptEstimate = 'prompt_estimate',
   Token = 'token',
+  Usage = 'usage',
   Done = 'done',
   Error = 'error',
 }
 
-// One message on the POST /llm/chat stream: the pieces first, then words, then done; or an error.
+// One message on the POST /llm/chat stream: pieces, prompt estimate, words, usage, then done; or an error.
 export type LlmChatMessage = {
   kind: LlmChatKind,
   chunks?: RagChunk[],
   text?: string,
   error?: string,
+  // Prompt estimate: the RAG's guess. Usage: null when Ollama skipped it for a cached prompt.
+  prompt_tokens?: number | null,
+  answer_tokens?: number,
 };
 
 export type JupyterEnsureAnswer = {

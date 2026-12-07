@@ -10,6 +10,7 @@ Start with:
 """
 from __future__ import annotations
 import json
+import math
 import threading
 import time
 from pathlib import Path
@@ -22,7 +23,7 @@ from pydantic import BaseModel
 
 from .config import settings
 from .search import RAGSearch, retrieve
-from .search import _build_prompt, _ollama_generate
+from .search import _build_prompt, _ollama_stream_with_usage
 from .indexer import build_index, update_file, delete_file, SUPPORTED_EXTENSIONS
 
 app = FastAPI(
@@ -126,15 +127,18 @@ def search_stream(q: str = Query(...), k: int = Query(settings.top_k), chunk_typ
 
 @app.post("/chat")
 def chat(req: ChatRequest):
-    """Searches once, then streams JSON lines: the pieces, the LLM tokens (if llm), then done."""
+    """Searches once, then streams JSON lines: the pieces, the prompt estimate, tokens and usage (if llm), then done."""
     def _gen():
         try:
             chunks = retrieve(req.query, top_k=req.top_k, chunk_type=req.chunk_type)
             pieces = [{k: v for k, v in c.items() if k != "text"} | {"excerpt": c["text"][:300]} for c in chunks]
             yield json.dumps({"kind": "pieces", "chunks": pieces}) + "\n"
             if req.llm and chunks:
-                for token in _ollama_generate(_build_prompt(req.query, chunks), stream=True):
-                    yield json.dumps({"kind": "token", "text": token}) + "\n"
+                prompt = _build_prompt(req.query, chunks)
+                # About 4 characters per token for English text.
+                yield json.dumps({"kind": "prompt_estimate", "prompt_tokens": math.ceil(len(prompt) / 4)}) + "\n"
+                for message in _ollama_stream_with_usage(prompt):
+                    yield json.dumps(message) + "\n"
             yield json.dumps({"kind": "done"}) + "\n"
         except Exception as e:
             # The status is already sent, so the error goes in the stream.

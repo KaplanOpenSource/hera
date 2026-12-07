@@ -79,6 +79,36 @@ def test_sends_the_pieces_then_the_words_then_done(rag):
     ]
 
 
+def test_the_usage_line_is_passed_on(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["Hi"]
+    rag.usage = {"kind": "usage", "prompt_tokens": 120, "answer_tokens": 1}
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [PIECES, {"kind": "token", "text": "Hi"}, rag.usage, DONE]
+
+
+def test_the_prompt_estimate_line_is_passed_on_before_the_words(rag):
+    rag.chunks = [CHUNK]
+    rag.tokens = ["Hi"]
+    rag.estimate = {"kind": "prompt_estimate", "prompt_tokens": 130}
+    rag.usage = {"kind": "usage", "prompt_tokens": 120, "answer_tokens": 1}
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [PIECES, rag.estimate, {"kind": "token", "text": "Hi"}, rag.usage, DONE]
+
+
+def test_a_missing_prompt_count_passes_on_as_null(rag):
+    rag.chunks = [CHUNK]
+    rag.usage = {"kind": "usage", "prompt_tokens": None, "answer_tokens": 0}
+
+    messages = _messages(RagChat(url=rag.url).stream("q", True))
+
+    assert messages == [PIECES, rag.usage, DONE]
+
+
 def test_a_done_word_from_the_llm_is_only_text(rag):
     rag.chunks = [CHUNK]
     rag.tokens = ["[DONE]", "data: x\n\n", "[ERROR: no]"]
