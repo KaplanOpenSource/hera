@@ -86,6 +86,8 @@ Done when: the user can ask about the project and get a relevant answer.
 
 Done when: follow-up questions like "and after that?" work.
 
+Details: `plans/ui/LLM_CHAT_STEP2_MEMORY_PLAN.md`. Next: many chats, each in its own tab, see `plans/ui/LLM_CHAT_TABS_PLAN.md`.
+
 ## Step 3 - Suggested documents
 
 1. Prompt: tell the LLM to write each suggested document as JSON in a fixed form
@@ -100,7 +102,8 @@ Done when: the LLM suggests a document, the user clicks, and the document appear
 
 - Generate notebooks (for example, a notebook that runs a simulation).
 - Add the project's own documents to the RAG index.
-- Save chats per project.
+- Many chats, each in its own tab (client only). See `plans/ui/LLM_CHAT_TABS_PLAN.md`.
+- Save chats per project, in the project's files folder. See `plans/ui/LLM_CHAT_SAVE_PLAN.md`.
 - Show the answer's Markdown (bold, lists, code) instead of raw `**`.
   Likely `react-markdown` + `remark-gfm`, with MUI parts. Other options looked at: markdown-to-jsx, mui-markdown, streamdown, marked.
 

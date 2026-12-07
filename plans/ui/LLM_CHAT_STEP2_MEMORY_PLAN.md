@@ -11,8 +11,8 @@ Follow-up questions like "and after that?" work.
 1. Keep the chat in a store: a plain list of question and answer pairs, per project.
    Plain data makes "save chats" (see Later) a small change.
 2. Show all pairs in the chat tab, not only the last answer.
-3. A "New chat" button clears the chat.
-4. Opening another project starts a new chat.
+3. A "New chat" button clears the chat. (Changed by `plans/ui/LLM_CHAT_TABS_PLAN.md`: it opens a new chat tab.)
+4. Opening another project starts a new chat. (Changed by the tabs plan: it closes all chat tabs.)
 5. Send the earlier pairs with each new question. Old answers go as text only.
 6. Each pair in the chat keeps its own token numbers (guesses, live count, Ollama counts) and shows its token line.
    They live in the store next to the pair, but are not sent to the server.
@@ -39,4 +39,5 @@ Follow-up questions like "and after that?" work.
 
 ## Later (not now)
 
-- Keep the chat after a page refresh (browser storage, or the project's Cache collection).
+- Many chats, each in its own tab (client only). See `plans/ui/LLM_CHAT_TABS_PLAN.md`.
+- Keep the chat after a page refresh. See `plans/ui/LLM_CHAT_SAVE_PLAN.md`.
