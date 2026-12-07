@@ -19,6 +19,34 @@ Chats are not Hera documents. They get their own "Chats" part in the left panel.
   Example: `chat-2026-12-07T10-15-00-123-A5H9.json`.
 - The file holds the chat's turns, as `ChatObj` keeps them (plain data): question, answer, tokens, pieces,
   answer state, error and pair counts. So each turn looks the same after a refresh.
+- The token numbers are saved too. They cannot be worked out again later: the RAG and Ollama sent them,
+  and the project and the RAG index may have changed since.
+- The file has no chat id inside: the file name is the id.
+- The server checks that `turns` is a list. It does not check inside a turn.
+- The token numbers get a shorter shape: `estimate` (from the RAG, plus the live answer count) and `real` (from Ollama).
+  `ChatTurnTokens` changes to this same shape, so the file holds the turns just as `ChatObj` keeps them.
+
+Sample file:
+
+```json
+{
+  "turns": [
+    {
+      "question": "What datasources does this project have?",
+      "answer": "The project has two datasources: YAVNEEL and ...",
+      "tokens": {
+        "estimate": { "prompt": 1830, "pieces": 1200, "project": 410, "history": 0, "answer": 96 },
+        "real": { "prompt": 1795, "answer": 98 }
+      },
+      "pieces": [ { "...": "one RAG piece, as the server sent it" } ],
+      "answerState": "done",
+      "error": null,
+      "sentPairs": 0,
+      "promptPairs": 0
+    }
+  ]
+}
+```
 
 ## Server
 
@@ -36,18 +64,27 @@ Chats are not Hera documents. They get their own "Chats" part in the left panel.
 7. Chats count as files in `folder_state`, so a folder with chats is "has files".
    Bulk project delete then never removes chats without asking.
 8. Deleting a project removes its own chat folder only when "delete files" is on.
+   Then it removes `.chats` too when it is empty, so the empty files folder can still be removed.
 
 ## Client
 
 What changes from the tabs plan:
 
-1. On opening a project, list its chats (server item 2), then open the newest one in a tab.
-   On load, a turn saved as Running becomes Stopped (a `ChatObj` method).
-2. After each answer ends (done, error, cut or stopped), save the whole chat.
+1. On opening a project, list its chats (server item 2). Do not open any chat tab by itself.
+2. After each answer ends (done, error, failed, cut or stopped), save the whole chat.
 3. Closing a chat tab drops it from the store, but the saved file stays.
+   When its answer is still running, it stops first, saves the chat, and only then drops it.
 4. When the project cannot save, show a small warning above the prompt box:
    "This chat is kept in memory only. It is not saved." Such chats still work as in the tabs plan.
 5. A "Delete chat" button in the chat tab. It asks first, deletes the file, and closes the tab.
 6. A "Chats" part in the left panel, under the repositories. It lists the saved chats (server item 2), by first question.
    A click opens the chat in its own tab, or selects its tab when it is open (tab id = chat id).
    The list updates after a save or a delete.
+
+## Tests
+
+The subagents choose the tests. Cover the server routes, the folder rules and the client save and load, reasonably.
+
+## Later
+
+- Hide the `.chats` folder in the project files view.
