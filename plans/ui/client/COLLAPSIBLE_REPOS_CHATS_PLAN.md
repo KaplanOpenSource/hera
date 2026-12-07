@@ -34,3 +34,17 @@ Both start folded.
   - `CollapsibleSection` uses it for its header row (chevron, title, actions inside the box).
   - `ProjectTreeView` uses it for the "Workspace Explorer" title.
 - Keep the title boxes compact: small padding, small margins between sections, small chevron and action buttons.
+
+## Step 3: fix unhandled errors in startupKeepsUrlProject test
+
+- CI fails with "items is not iterable" from `useChatStore.setChatList`, run from `tests/startupKeepsUrlProject.test.tsx`.
+- Cause: the test's fake server has no answer for `GET /llm/chats/<project>`, so it falls to the catch-all `{ project }` with no `chats` list.
+- Fix: in `answerAsServer`, answer `/llm/chats/` with `{ canSave: true, chats: [] }`, before the catch-all.
+- Check: the test file runs with no unhandled errors (vitest exit code 0).
+
+## Step 4: fix the centralRepo integration test
+
+- CI: `tests/integration/centralRepo.integ.test.tsx` "central repo folder renders filtered files via the UI" cannot find the central repo folder.
+- Cause: Repositories now starts folded, so the folder row is not in the page.
+- Fix: after `renderApp`, wait for the "Expand Repositories" button (`findByRole`, it appears once the app loads), click it, then look for the folder. Update the old comment that says nothing needs expanding.
+- No other integration test looks inside Repositories or Chats.
