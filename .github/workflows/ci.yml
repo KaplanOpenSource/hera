@@ -301,11 +301,26 @@ jobs:
           # just downloaded and the integration half from the step above --
           # into a single .coverage that the report then reads.
           coverage combine
-          # The floor lives here rather than in .coveragerc's fail_under,
-          # which would also gate the unit-only and integration-only runs
-          # above -- each about 21%, because each is half the measurement.
+          # The floor is the first line of coverage_floor.txt rather than
+          # .coveragerc's fail_under, which would also gate the unit-only and
+          # integration-only runs above, each only half the measurement.
           # Raise it in the same PR that raises coverage; never lower it.
-          coverage report --fail-under=30
+          coverage report --fail-under="$(head -n 1 coverage_floor.txt)"
+
+  lint:
+    name: Undefined names and redefinitions (ruff)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout hera
+        uses: actions/checkout@v6
+
+      # Only F821 and F811 for now; the files that already had such errors
+      # are listed under per-file-ignores in pyproject.toml.
+      - name: Run ruff
+        run: |
+          pip install ruff==0.14.0
+          ruff check --select F821,F811 hera
 
   ui-client:
     name: UI client checks

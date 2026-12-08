@@ -282,8 +282,8 @@ coverage:
 	-PYTHONPATH=.$${PYTHONPATH:+:$$PYTHONPATH} COVERAGE_FILE=.coverage.integration TEST_HERA=$(TEST_HERA) pytest hera/tests -m "not notebook" --ignore=hera/tests/unit -q --cov=hera --cov-report=
 	coverage combine
 	coverage html -d cache/coverage_html
-	# Same gate as CI; the floor is defined in .github/workflows/ci.yml.
-	coverage report --fail-under=30
+	# Same gate as CI; the floor is the first line of coverage_floor.txt.
+	coverage report --fail-under=$$(head -n 1 coverage_floor.txt)
 
 test-ui:
 	cd ui/client && npm install && npm run test:all

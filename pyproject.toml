@@ -1,6 +1,38 @@
 [tool.ruff]
+# Notebooks are not linted yet. source.py does not parse; it is removed in #1181.
+extend-exclude = ["*.ipynb", "hera/simulations/gaussian/source.py"]
+
+[tool.ruff.lint]
 # Enable the pep8-naming rule set (N) along with standard Pyflakes (F) and pycodestyle (E, W)
 select = ["W", "F", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# CI checks undefined names (F821) and redefinitions (F811). These files had
+# such errors when the check was added; delete a line once its file is fixed
+# or removed, and never add one.
+"hera/__init__.py" = ["F821", "F811"]
+"hera/measurements/experiment/dataEngine.py" = ["F821", "F811"]
+"hera/measurements/experiment/presentation.py" = ["F821", "F811"]
+"hera/measurements/GIS/raster/landcover.py" = ["F821", "F811"]
+"hera/measurements/GIS/raster/tiles.py" = ["F821", "F811"]
+"hera/measurements/GIS/raster/topography.py" = ["F821", "F811"]
+"hera/measurements/GIS/utils.py" = ["F821", "F811"]
+"hera/measurements/GIS/vector/demography.py" = ["F821", "F811"]
+"hera/measurements/meteorology/GFS.py" = ["F821", "F811"]
+"hera/simulations/evaporation/models.py" = ["F821", "F811"]
+"hera/simulations/gaussian/FallingNonEvaporatingDroplets.py" = ["F821", "F811"]
+"hera/simulations/machineLearningDeepLearning/dataanalisys/ml.py" = ["F821", "F811"]
+"hera/simulations/machineLearningDeepLearning/toolkit.py" = ["F821", "F811"]
+"hera/simulations/machineLearningDeepLearning/torch/modelContainer.py" = ["F821", "F811"]
+"hera/simulations/openFoam/CLI.py" = ["F821", "F811"]
+"hera/simulations/openFoam/eulerian/abstractEulerianSolver.py" = ["F821", "F811"]
+"hera/simulations/openFoam/lagrangian/LSM/toolkit.py" = ["F821", "F811"]
+"hera/simulations/openFoam/toberewritten/wrf2of.py" = ["F821", "F811"]
+"hera/simulations/WRF/wrfDatalayer.py" = ["F821", "F811"]
+"hera/tests/test_demography.py" = ["F821", "F811"]
+"hera/utils/data/CLI.py" = ["F821", "F811"]
+"hera/utils/zipUtils.py" = ["F821", "F811"]
+"- 'select' -> 'lint.select'" = ["F821", "F811"]
 
 [tool.ruff.lint.pep8-naming]
 # If you have specific acronyms you want to allow in PascalCase (e.g., HTTPClient instead of HttpClient)
