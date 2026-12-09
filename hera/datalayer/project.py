@@ -15,6 +15,7 @@ from hera.datalayer.collection import (
     Simulations_Collection,
 )
 from hera.datalayer.datahandler import datatypes
+from hera.utils import logging
 from hera.utils.logging import get_classMethod_logger
 
 
@@ -489,9 +490,10 @@ class Project:
         if os.path.isfile(cwd_path):
             possible_paths.append(cwd_path)
         # Check parent of files directory
-        parent_path = os.path.abspath(os.path.join(self._FilesDirectory, os.pardir, "caseConfiguration.json"))
-        if os.path.isfile(parent_path):
-            possible_paths.append(parent_path)
+        file_dir_path = os.path.abspath(os.path.join(self._FilesDirectory, "caseConfiguration.json"))
+        if os.path.isfile(file_dir_path):
+            possible_paths.append(file_dir_path)
+
         for cfg_path in possible_paths:
             try:
                 with open(cfg_path, "r") as f:
@@ -500,9 +502,9 @@ class Project:
                     data["projectName"] = new_name
                     with open(cfg_path, "w") as f:
                         json.dump(data, f, indent=4)
-            except Exception:
-                # ignore errors updating the config file
-                pass
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error updating case configuration at '{cfg_path}': {e}")
         self._projectName = new_name
 
     def setCounter(self,counterName:str,defaultValue=0):
