@@ -77,6 +77,17 @@ class TestNetcdfXarrayHandler:
         assert list(restored["temperature"].values) == [1.0, 2.0, 3.0]
         assert restored.attrs["source"] == "unit test fixture"
 
+    def test_saving_leaves_the_attrs_of_the_callers_dataset_alone(self, tmp_path):
+        ds = xarray.Dataset({"temperature": ("x", [1.0, 2.0, 3.0])})
+        ds.attrs["source"] = "unit test fixture"
+        datahandler.DataHandler_netcdf_xarray.saveData(ds, str(tmp_path / "data.nc"))
+        assert ds.attrs == {"source": "unit test fixture"}
+
+    def test_saving_a_dataarray_leaves_its_attrs_alone(self, tmp_path):
+        array = xarray.DataArray([1.0, 2.0], dims="x", name="temperature", attrs={"Q": 5})
+        datahandler.DataHandler_netcdf_xarray.saveData(array, str(tmp_path / "data.nc"))
+        assert array.attrs == {"Q": 5}
+
 
 @pytest.mark.unit
 class TestJsonGeopandasHandlerIsBroken:

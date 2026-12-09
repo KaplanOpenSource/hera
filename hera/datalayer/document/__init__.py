@@ -107,7 +107,8 @@ def removeConnection(connectionName):
     else:
         raise FileNotFoundError(f"{configFile} does not exis. Create it first by importing hera and filling up connection names")
 
-    deletedConnection = mongoConfig[connectionName]
+    # The password stays out of the log and the terminal.
+    deletedConnection = {key: value for key, value in mongoConfig[connectionName].items() if key != "password"}
     del mongoConfig[connectionName]
     logger.info(f"Removing the connection {connectionName}: {deletedConnection}")
 
@@ -208,7 +209,7 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
 
     saves DB objects for the user in a DBdict:
 
-        - connection: the connection to the db. has the alias [dbname]-alias
+        - connection: the connection to the db. has the alias [connectionName]-alias
                       or the given alias name.
 
         - Metadata: the meta data object that holds all the documets.
@@ -227,7 +228,7 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
     alias: str
             The name of the connection.
             Used to prevent two connections with the same name.
-            if None, use the user name.
+            if None, use [connectionName]-alias.
 
     Returns
     -------
@@ -239,11 +240,12 @@ def createDBConnection(connectionName, mongoConfig, alias=None):
         mongoConfig = parseConnectionString(mongoConfig)
 
 
+    # One alias per connection name. Deriving it from the database name made two
+    # connections to the same database name on different servers share one alias.
+    alias = f"{connectionName}-alias" if alias is None else alias
     con = connectToDatabase(mongoConfig=mongoConfig,alias=alias)
 
-    dbName = mongoConfig['dbName']
-
-    new_Metadata = type('Metadata', (DynamicDocument, MetadataFrame), {'meta': {'db_alias': '%s-alias' % dbName,
+    new_Metadata = type('Metadata', (DynamicDocument, MetadataFrame), {'meta': {'db_alias': alias,
                                                                                 'allow_inheritance': True,
                                                                                 'auto_create_indexes': True,
                                                                                 'indexes': ['projectName']
@@ -293,7 +295,8 @@ def getDBObject(objectName, connectionName=None):
         dbs = dbObjects[connectionName]
     except KeyError:
         allusers = ",".join([x for x in dbObjects.keys()])
-        raise KeyError(f"user {connectionName} not found. Must be one of: {allusers}")
+        reason = "" if _connections_error is None else f" The connections were not loaded: {_connections_error}"
+        raise KeyError(f"user {connectionName} not found. Must be one of: {allusers}.{reason}") from _connections_error
 
 
     try:
@@ -327,11 +330,12 @@ def parseConnectionString(conStr):
 
 
 _connections_initialized = False
+_connections_error = None
 
 
 def _ensure_connections():
     """Initialize default MongoDB connections on first use. Safe to call multiple times."""
-    global _connections_initialized
+    global _connections_initialized, _connections_error
     if _connections_initialized:
         return
     _connections_initialized = True
@@ -341,8 +345,8 @@ def _ensure_connections():
                 connectionName=user,
                 mongoConfig=getMongoConfigFromJson(connectionName=user),
             )
-    except Exception:
-        # Config file missing or malformed — callers will get a clear error
-        # when they actually attempt a query that requires a live connection.
-        pass
+    except Exception as error:
+        # Config file missing or malformed. Kept, so that getDBObject can say
+        # why there is no connection instead of only that there is none.
+        _connections_error = error
 

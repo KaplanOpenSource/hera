@@ -31,7 +31,7 @@ def clearFunctionCache(functionName,projectName=None):
     Parameters
     ----------
     functionName : str
-        The name of the function
+        The name of the function, with or without its module (``compute`` or ``mypackage.mymodule.compute``).
     projectName : str
         The name of the project that holds the cache. If None, load the name from the caseConfiguration.
 
@@ -42,11 +42,13 @@ def clearFunctionCache(functionName,projectName=None):
     from hera import Project
 
     proj = Project(projectName=projectName)
-    paramDict = dict()
-    if functionName is not None:
-        paramDict['functionName'] = functionName
-
-    docList = proj.deleteCacheDocuments(type ="functionCacheData",**paramDict)
+    if functionName is None:
+        docList = proj.deleteCacheDocuments(type ="functionCacheData")
+    else:
+        # The stored name starts with the module of the function. The name is
+        # accepted with it or without it, as it was before the module was added.
+        docList = list(proj.deleteCacheDocuments(type ="functionCacheData", functionName=functionName))
+        docList += list(proj.deleteCacheDocuments(type ="functionCacheData", functionName__endswith=f".{functionName}"))
     for doc in docList:
         if os.path.exists(doc['resource']):
             if os.path.isdir(doc['resource']):
@@ -246,7 +248,10 @@ class cacheDecorators:
                 ret = f"{module}.{class_qualname}.{method_name}"
 
         elif inspect.isfunction(func):
-            ret = func.__qualname__
+            # The module is part of the name: two modules may each define a
+            # function (or a class with a method) of the same qualified name.
+            module = func.__module__
+            ret = func.__qualname__ if module == "__main__" else f"{module}.{func.__qualname__}"
         else:
             # Handle unbound class or static methods and plain functions
             qualname = func.__qualname__

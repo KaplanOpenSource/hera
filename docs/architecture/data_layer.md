@@ -499,7 +499,7 @@ MongoDB document classes are created **dynamically at runtime** using Python's `
 # Creates a new class: Metadata(DynamicDocument, MetadataFrame)
 new_Metadata = type('Metadata', (DynamicDocument, MetadataFrame), {
     'meta': {
-        'db_alias': f'{dbName}-alias',  # binds to specific DB
+        'db_alias': f'{connectionName}-alias',  # binds to this connection
         'allow_inheritance': True,       # enables Measurements/Simulations/Cache subtypes
         'auto_create_indexes': True,
         'indexes': ['projectName']       # index for fast project queries
