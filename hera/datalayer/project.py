@@ -428,36 +428,6 @@ class Project:
                         continue
                     proj._all._metadataCol.objects.insert(proj._all._metadataCol(**(proj.updateProjectNameOnDoc(pickled_doc))), load_bulk=False)
 
-    def rename(self, new_name: str) -> None:
-        """
-            Renames the project: every document of the project moves to the new name,
-            and the config document's type becomes `<new_name>__config__`.
-
-            Each document is updated atomically, but the project as a whole is not
-            (there is no transaction). Other Project or toolkit instances open on the
-            old name keep it; open them again. caseConfiguration.json files that name
-            the project are not changed.
-
-        Parameters
-        ----------
-        new_name : str
-                The new project name. It must not be in use.
-        """
-        old_name = self.projectName
-        if self.DEFAULTPROJECT in (old_name, new_name):
-            raise ValueError(f"The default project cannot be renamed, and no project can take its name")
-        if not new_name or new_name == old_name:
-            raise ValueError(f"The new name must be a different, non-empty name, got '{new_name}'")
-        metadata = self._all._metadataCol._get_collection()
-        if metadata.count_documents({"projectName": new_name}, limit=1):
-            raise ValueError(f"A project named '{new_name}' already exists")
-
-        old_config, new_config = f"{old_name}__config__", f"{new_name}__config__"
-        metadata.update_many({"projectName": old_name},
-                             [{"$set": {"projectName": new_name,
-                                        "type": {"$cond": [{"$eq": ["$type", old_config]}, new_config, "$type"]}}}])
-        self._projectName = new_name
-
     def relocate(self, new_files_directory: str) -> None:
         """
             Moves the project's files directory and points every resource of the project
