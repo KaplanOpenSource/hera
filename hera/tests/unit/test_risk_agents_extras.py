@@ -25,6 +25,27 @@ class TestTenbergeCoefficient:
         assert agent.tenbergeCoefficient == 2.5
         assert agent._effectParameters["tenbergeCoefficient"] == 2.5
 
+    def test_after_the_setter_both_ways_of_reaching_an_effect_give_the_rebuilt_one(self):
+        agent = Agent({
+            "name": "TestAgent",
+            "effectParameters": {"tenbergeCoefficient": 2},
+            "effects": {
+                "RegularPopulation": {
+                    "type": "Threshold",
+                    "calculator": {"TenBerge": {}},
+                    "parameters": {
+                        "type": "Threshold",
+                        "levels": ["Severe"],
+                        "parameters": {"Severe": {"threshold": "10 mg/m**3"}},
+                    },
+                }
+            },
+        })
+        before = agent.RegularPopulation
+        agent.tenbergeCoefficient = 2.5
+        assert agent["RegularPopulation"] is not before
+        assert agent.RegularPopulation is agent["RegularPopulation"]
+
 
 @pytest.mark.unit
 class TestCalculatorMaxConcentration:

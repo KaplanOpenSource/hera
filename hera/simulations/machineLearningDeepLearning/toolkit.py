@@ -112,8 +112,9 @@ class machineLearningDeepLearningToolkit(abstractToolkit):
         """
         if isinstance(modelIDorListID,Iterable):
             modelContainer = [self.getTorchModelContainerByID(x) for x in modelIDorListID]
-            if len(modelContainer):
-                raise ValueError(f"Non of the Models ID  {modelIDorListID} not found project {self.projectName}. If this is not the project you ment, make sure caseConfiguration.json exists or that you initialized the toolkit with the desired project name")
+            missing = [modelID for modelID, container in zip(modelIDorListID, modelContainer) if container is None]
+            if len(missing) > 0:
+                raise ValueError(f"Models {missing} not found in project {self.projectName}. If this is not the project you ment, make sure caseConfiguration.json exists or that you initialized the toolkit with the desired project name")
         else:
             modelContainer = self.getTorchModelContainerByID(modelIDorListID)
 
@@ -239,7 +240,7 @@ class machineLearningDeepLearningToolkit(abstractToolkit):
                 elif isinstance(v, dict):
                     new_dict[k] = self.append_filesDirectory_to_pathToData(v)
                 elif isinstance(v, list):
-                    new_dict[k] = [self.append_filesDirectory_to_pathToData(v) if isinstance(item, dict) else item for item in v]
+                    new_dict[k] = [self.append_filesDirectory_to_pathToData(item) if isinstance(item, dict) else item for item in v]
                 else:
                     new_dict[k] = v
             return new_dict
@@ -304,7 +305,7 @@ class machineLearningDeepLearningToolkit(abstractToolkit):
                 elif isinstance(v, dict):
                     new_dict[k] = cls.update_classes_filepath(v)
                 elif isinstance(v, list):
-                    new_dict[k] = [cls.update_classes_filepath(v) if isinstance(item, dict) else item for item in v]
+                    new_dict[k] = [cls.update_classes_filepath(item) if isinstance(item, dict) else item for item in v]
                 else:
                     new_dict[k] = v
             return new_dict
