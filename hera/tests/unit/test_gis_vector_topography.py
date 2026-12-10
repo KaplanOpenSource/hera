@@ -130,7 +130,7 @@ class TestConstruction:
         assert topo._analysis.datalayer is topo
 
     def test_the_files_directory_is_the_one_that_was_passed(self, topo, unit_files_directory):
-        assert os.path.abspath(topo.filesDirectory) == os.path.abspath(unit_files_directory)
+        assert os.path.realpath(topo.filesDirectory) == os.path.realpath(unit_files_directory)
 
 
 @pytest.mark.unit

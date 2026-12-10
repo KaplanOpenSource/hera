@@ -444,8 +444,8 @@ class Project:
         """
         if self.projectName == self.DEFAULTPROJECT:
             raise ValueError("The default project has no files directory to relocate")
-        old = os.path.abspath(self.filesDirectory)
-        new = os.path.abspath(new_files_directory)
+        old = os.path.realpath(self.filesDirectory)
+        new = os.path.realpath(new_files_directory)
         if new == old or new.startswith(old + os.sep):
             raise ValueError(f"The new files directory must be outside {old}, got {new}")
 
