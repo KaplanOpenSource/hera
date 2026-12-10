@@ -60,7 +60,7 @@ configs:
 services:
   mongo:
     <<: *locked-down
-    image: mongo:5.0
+    image: ${MONGO_IMAGE:-mongo:9.0}   # override: see Makefile
     # The data folder already belongs to uid 999 (the mongodb user).
     user: "999:999"
     # --quiet drops the per-connection open/close log spam from the healthcheck.
