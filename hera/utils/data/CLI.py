@@ -489,9 +489,7 @@ def update_datasource_default_version(arguments):
     arguments.version = tuple(int(item.strip()) for item in arguments.version.split(','))
     proj = Project(projectName=arguments.projectName)
 
-    # setDataSourceDefaultVersion is defined on abstractToolkit, not on Project,
-    # and it stores the default in the toolkit's own configuration -- so find
-    # the toolkit the datasource was registered under.
+
     documents = proj.getMeasurementsDocuments(type=TOOLKIT_DATASOURCE_TYPE,
                                               datasourceName=arguments.datasource,
                                               version=arguments.version)
