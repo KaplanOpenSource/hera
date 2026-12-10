@@ -187,15 +187,6 @@ class Project:
             """
             raise ValueError(err)
 
-        # Validate filesDirectory if being updated
-        if "filesDirectory" in kwargs:
-            old = os.path.realpath(self._FilesDirectory)
-            new = os.path.realpath(kwargs["filesDirectory"])
-            # If new path is the same as old or is a subdirectory of old, reject
-            if os.path.commonpath([old, new]) == old:
-                raise ValueError(
-                    f"The new files directory must be outside {old}, got {new}"
-                )
         doc = self._getConfigDocument()
         if keep_old_values:
             update_kwargs = {
@@ -276,20 +267,19 @@ class Project:
 
         if filesDirectory is not None:
             # Caller explicitly passed a directory — always honor it and persist it.
-            filesDirectory = os.path.abspath(filesDirectory)
+            self._FilesDirectory = os.path.abspath(filesDirectory)
             if filesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
                 self.setConfig(filesDirectory=filesDirectory)
         elif savedFilesDirectory is not None:
-            filesDirectory = savedFilesDirectory
+            self._FilesDirectory = savedFilesDirectory
         elif self.projectName != self.DEFAULTPROJECT:
             # No saved path and none passed — default to ~/.hera/<projectName>
-            filesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
+            self._FilesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
             logger.info(f"Files directory is not saved for the project, using {filesDirectory}")
             self.setConfig(filesDirectory=filesDirectory)
 
         if self.projectName != self.DEFAULTPROJECT:
             os.makedirs(os.path.abspath(filesDirectory),exist_ok=True)
-        self._FilesDirectory = filesDirectory
 
     @staticmethod
     def _batched_cursor(cur, export_chunk_size:int|None):# -> Generator[list, Any, None]:
