@@ -3,6 +3,8 @@ import itertools
 import json
 import os
 import pickle
+import re
+import shutil
 import zipfile
 from typing import IO, Any, Iterator
 
@@ -15,6 +17,7 @@ from hera.datalayer.collection import (
     Simulations_Collection,
 )
 from hera.datalayer.datahandler import datatypes
+from hera.utils import logging
 from hera.utils.logging import get_classMethod_logger
 
 
@@ -264,20 +267,19 @@ class Project:
 
         if filesDirectory is not None:
             # Caller explicitly passed a directory — always honor it and persist it.
-            filesDirectory = os.path.abspath(filesDirectory)
+            self._FilesDirectory = os.path.abspath(filesDirectory)
             if filesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
                 self.setConfig(filesDirectory=filesDirectory)
         elif savedFilesDirectory is not None:
-            filesDirectory = savedFilesDirectory
+            self._FilesDirectory = savedFilesDirectory
         elif self.projectName != self.DEFAULTPROJECT:
             # No saved path and none passed — default to ~/.hera/<projectName>
-            filesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
+            self._FilesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
             logger.info(f"Files directory is not saved for the project, using {filesDirectory}")
             self.setConfig(filesDirectory=filesDirectory)
 
         if self.projectName != self.DEFAULTPROJECT:
             os.makedirs(os.path.abspath(filesDirectory),exist_ok=True)
-        self._FilesDirectory = str(filesDirectory)
 
     @staticmethod
     def _batched_cursor(cur, export_chunk_size:int|None):# -> Generator[list, Any, None]:
@@ -416,6 +418,43 @@ class Project:
                         continue
                     proj._all._metadataCol.objects.insert(proj._all._metadataCol(**(proj.updateProjectNameOnDoc(pickled_doc))), load_bulk=False)
 
+    def relocate(self, new_files_directory: str) -> None:
+        """
+            Moves the project's files directory and points every resource of the project
+            that lies inside it to the new location.
+
+            If the new directory does not exist, the files directory is moved there.
+            If it already exists (the files were copied, e.g. with rsync), nothing is
+            moved or deleted and only the references change.
+
+        Parameters
+        ----------
+        new_files_directory : str
+                The new files directory. It must not be inside the current one.
+        """
+        if self.projectName == self.DEFAULTPROJECT:
+            raise ValueError("The default project has no files directory to relocate")
+        old = os.path.realpath(self.filesDirectory)
+        new = os.path.realpath(new_files_directory)
+        if new == old or new.startswith(old + os.sep):
+            raise ValueError(f"The new files directory must be outside {old}, got {new}")
+
+        if not os.path.exists(new):
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            if os.path.exists(old):
+                shutil.move(old, new)
+        os.makedirs(new, exist_ok=True)
+
+        # ponytail: one round trip per document; a pipeline update with $replaceOne would be one
+        # (mongomock, which the unit tests run on, implements neither it nor $substrCP).
+        metadata = self._all._metadataCol._get_collection()
+        inside = {"projectName": self.projectName, "resource": {"$regex": f"^{re.escape(old)}(/|$)"}}
+        for doc in list(metadata.find(inside, {"resource": 1})):
+            metadata.update_one({"_id": doc["_id"]}, {"$set": {"resource": new + doc["resource"][len(old):]}})
+
+        self.setConfig(filesDirectory=new)
+        self._FilesDirectory = new
+
     @property
     def simulations(self) -> Simulations_Collection:
         """
@@ -454,6 +493,48 @@ class Project:
                                   desc={})
 
         return documents[0] if evaluate else documents
+
+    def rename(self, new_name: str) -> None:
+        """
+        Renames the project: updates all documents' projectName and config type.
+        Also updates a caseConfiguration.json file if present in the project directory.
+        """
+        old_name = self.projectName
+        if self.DEFAULTPROJECT in (old_name, new_name):
+            raise ValueError("The default project cannot be renamed, and no project can take its name")
+        if not new_name or new_name == old_name:
+            raise ValueError(f"The new name must be a different, non-empty name, got '{new_name}'")
+        metadata = self._all._metadataCol._get_collection()
+        if metadata.count_documents({"projectName": new_name}, limit=1):
+            raise ValueError(f"A project named '{new_name}' already exists")
+
+        old_config, new_config = f"{old_name}__config__", f"{new_name}__config__"
+        metadata.update_many({"projectName": old_name},
+                             [{"$set": {"projectName": new_name,
+                                        "type": {"$cond": [{"$eq": ["$type", old_config]}, new_config, "$type"]}}}])
+        # Update caseConfiguration.json if it exists
+        import json, os
+        possible_paths = []
+        cwd_path = os.path.abspath("caseConfiguration.json")
+        if os.path.isfile(cwd_path):
+            possible_paths.append(cwd_path)
+        # Check parent of files directory
+        file_dir_path = os.path.abspath(os.path.join(self._FilesDirectory, "caseConfiguration.json"))
+        if os.path.isfile(file_dir_path):
+            possible_paths.append(file_dir_path)
+
+        for cfg_path in possible_paths:
+            try:
+                with open(cfg_path, "r") as f:
+                    data = json.load(f)
+                if data.get("projectName") == old_name:
+                    data["projectName"] = new_name
+                    with open(cfg_path, "w") as f:
+                        json.dump(data, f, indent=4)
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error updating case configuration at '{cfg_path}': {e}")
+        self._projectName = new_name
 
     def setCounter(self,counterName:str,defaultValue=0):
         """
@@ -973,7 +1054,7 @@ class Project:
             return self.getSimulationsDocuments
         elif dockind.lower() in ["cache", "cached"]:
             return self.getCacheDocuments
-        elif dockind.lower() in ["simulation", "simulations"]:
+        elif dockind.lower() in ["measurement", "measurements"]:
             return self.getMeasurementsDocuments
         raise NotImplementedError(f"Retrieve function for {dockind} isn't implemented, choose one of 'simulations', 'cache', 'measurements")
 
