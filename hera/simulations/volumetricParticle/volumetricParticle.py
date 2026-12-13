@@ -406,8 +406,6 @@ class volumetricParticleAnalysis:
 
         existing_C = self.toolkit.getCacheDocuments(type=self.toolkit.CONCENTRATION_GRID, 
                      grid_params=grid_doc.desc, nTimesteps=nTimesteps, savedt=1, path=self.toolkit.path)
-        import pdb
-        pdb.set_trace()
         if not existing_C:
             grid = grid_doc.getData()
             is_uniform = (isinstance(grid, (list, tuple)) and len(grid) == 3 and not isinstance(grid[0], dict))
