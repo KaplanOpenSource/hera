@@ -30,54 +30,14 @@ class volumetricParticleAnalysis:
         self.calculator = volumetricParticleCalculator()
 
     def _getParticles(self, t, i):
-        """
-        Retrieve particle data for a given time step.
-        Dispatches to the appropriate source-specific method (e.g., getParticles_openFOAM).
 
-        Args:
-            t (float): The time step.
-
-        Returns:
-            tuple: A tuple containing (active_ids, positions, mass, age, sigma, TL, epsilon).
-        """
-        return self.__getattribute__(f"_getParticles_{self.toolkit.source}")(t=t, timestep = i)
-
-    def _getParticles_openFOAM(self, t, **kwargs):
-        """
-        Retrieve particle data from an OpenFOAM simulation via the OpenFOAM toolkit.
-
-        Args:
-            t (float): The time step.
-
-        Returns:
-            tuple: (ids, positions, mass, age, sigma, TL, epsilon) as numpy arrays.
-        """
-        return np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"origId.npy")).astype(int).ravel(), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"globalPositions.npy")), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"mass.npy")).ravel(), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"age.npy")).ravel(), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"sigma.npy")).ravel(), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"TL.npy")).ravel(), \
-               np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"epsilon.npy")).ravel()
-
-    def _getParticles_FORTRAN(self, timestep, **kwargs):
-        """
-        Retrieve particle data from a FORTRAN simulation.
-
-        Args:
-            t (float): The time step.
-
-        Returns:
-            tuple: (ids, positions, mass, age, sigma, TL, epsilon) as numpy arrays.
-        """
-        data = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTP3d03_3_{timestep:05d}"),
-                           names = ["id","mass","age","x","y","z"], delim_whitespace=True)
-        data_turb = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTTurbProp03_3_{timestep:05d}"),
-                           names = ["sigma","TL","epsilon"], delim_whitespace=True)
-        return data['id'].values.astype(int), data[['x', 'y', 'z']].values, \
-               data['mass'].values, data['age'].values, \
-               data_turb['sigma'].values, data_turb['TL'].values, \
-               data_turb['epsilon'].values
+        return np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"origId.npy"),allow_pickle=True).astype(int).ravel(), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"globalPositions.npy"),allow_pickle=True), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"mass.npy"),allow_pickle=True).ravel(), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"age.npy"),allow_pickle=True).ravel(), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"sigma.npy"),allow_pickle=True).ravel(), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"TL.npy"),allow_pickle=True).ravel(), \
+            np.load(os.path.join(self.toolkit.path,f"{float(t):g}",f"epsilon.npy"),allow_pickle=True).ravel()
 
     def get_uniform_grid(self, domain_edges, dxdydz, overwrite=False, **kwargs):
         """
@@ -130,7 +90,7 @@ class volumetricParticleAnalysis:
 
         # 4. Resolve unique path and save via Handler
         default_path = os.path.join(self.toolkit.path, self.toolkit.uniformGridFileName)
-        filepath = default_path if overwrite else self._get_unique_path(default_path)
+        filepath = default_path if overwrite else self.toolkit._get_unique_path(default_path)
 
         handler = getHandler(self.toolkit.UNIFORM_GRID)
         handler.saveData(resource=grid_data, fileName=filepath)
@@ -360,6 +320,23 @@ class volumetricParticleAnalysis:
                         read_foam_field(os.path.join(self.toolkit.path, f"{float(t):g}", "lagrangian", "kinematicCloud", field)))
             print(f"Processed time step {i}")
 
+    def _preProcessCase_FORTRAN(self, nTimesteps):
+
+        for i in range(1, nTimesteps+1):
+            t = Decimal(format(i * self.toolkit.dt, '.12g')).normalize()
+            os.makedirs(os.path.join(self.toolkit.path,f"{float(t):g}"), exist_ok=True)
+            data = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTP3d03_3_{i:05d}"),
+                            names = ["origId","mass","age","x","y","z"], sep='\s+')
+            data_turb = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTTurbProp03_3_{i:05d}"),
+                            names = ["sigma","TL","epsilon"], sep='\s+')
+            for field in ["mass","age"]:
+                np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"{field}.npy"), data[field].values)
+            for field in ["TL","sigma","epsilon"]:
+                np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"{field}.npy"), data_turb[field].values)
+            np.save(os.path.join(self.toolkit.path,f"{float(t):g}","origId.npy"), data["origId"].values.astype(int))
+            np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"globalPositions.npy"), data[['x', 'y', 'z']].values)
+            print(f"Processed time step {i}")
+
     def _save_interval(self, f, t_str, n_steps, is_uniform, occupied_blocks, block_accumulators, uniform_accumulator=None):
         """
         Saves the temporal average of the second moment for the current interval.
@@ -414,7 +391,7 @@ class volumetricParticleAnalysis:
 
     def calculate(self, grid_doc, nParticles, nTimesteps, initialVolume, sigma0,
                 Cr=0.3, mu=0.47, Cphi=1, savedt=1, fileName=None, tm_mode='mean',
-                printEvery=100, overwrite=False, debugMode=False, **kwargs):
+                printEvery=100, overwrite=False, savetm=None, saveke=None, **kwargs):
         """
         Calculate volumetric particle metrics and save temporal averages.
         Saves averages every `savedt` timesteps:
@@ -429,6 +406,8 @@ class volumetricParticleAnalysis:
 
         existing_C = self.toolkit.getCacheDocuments(type=self.toolkit.CONCENTRATION_GRID, 
                      grid_params=grid_doc.desc, nTimesteps=nTimesteps, savedt=1, path=self.toolkit.path)
+        import pdb
+        pdb.set_trace()
         if not existing_C:
             grid = grid_doc.getData()
             is_uniform = (isinstance(grid, (list, tuple)) and len(grid) == 3 and not isinstance(grid[0], dict))
@@ -509,12 +488,12 @@ class volumetricParticleAnalysis:
         return self.__getattribute__(f"_calculate_{self.toolkit.model}")(
                 grid_doc=grid_doc, nParticles=nParticles, nTimesteps=nTimesteps, initialVolume=initialVolume, sigma0=sigma0,
                 Cr=Cr, mu=mu, Cphi=Cphi, savedt=savedt, fileName=fileName, tm_mode=tm_mode,
-                printEvery=printEvery, overwrite=overwrite, debugMode=debugMode, **kwargs)
+                printEvery=printEvery, overwrite=overwrite, savetm=savetm, saveke=saveke, **kwargs)
 
     def _calculate_VPA(self, grid_doc, nParticles, nTimesteps, initialVolume, sigma0,
                 Cr=0.3, mu=0.47, Cphi=1, savedt=1,
                 scale_exceeding_volumes=True, tm_mode='mean',
-                printEvery=100, overwrite=False, debugMode=False, **kwargs):
+                printEvery=100, overwrite=False, savetm=None, saveke=None, **kwargs):
 
         # ---------------------------------------------------------
         # 1. Initialization
@@ -558,8 +537,6 @@ class volumetricParticleAnalysis:
                 results_file = existing_sims[0]["desc"]["config"]["results_file"]
             else:
                 print(f"Found existing document: {existing_sims[0].resource}")
-                import pdb
-                pdb.set_trace()
                 return existing_C, existing_sims
         else:
             # test if there is a non-averaged doc
@@ -623,6 +600,8 @@ class volumetricParticleAnalysis:
 
                 t = Decimal(format(i * self.toolkit.dt, ".12g")).normalize()
                 t_str = f"{float(t):g}"
+                savetm_ = savetm if savetm is None else os.path.join(self.toolkit.path, t_str, f"{savetm}.npy")
+                saveke_ = saveke if saveke is None else os.path.join(self.toolkit.path, t_str, f"{saveke}.npy")
 
                 # --- Particle loading ---
 
@@ -679,7 +658,8 @@ class volumetricParticleAnalysis:
                         age=age,
                         sigma_sqrd=sigma_sqrd,
                         particlesTL=particlesTL,
-                        warn=True
+                        warn=True,
+                        savetm=savetm_, saveke=saveke_
                     )
 
                     tm = self.calculator.adjustTmByCell(
@@ -759,14 +739,6 @@ class volumetricParticleAnalysis:
                             np.add(block_accumulators[idx], sm_block, out=block_accumulators[idx])
                             occupied_blocks.add(idx)
 
-                    # --- Debug output ---
-
-                    if debugMode:
-                        timestep_dir = os.path.join(self.toolkit.path, t_str)
-                        os.makedirs(timestep_dir, exist_ok=True)
-                        np.save(os.path.join(timestep_dir, "sig_r.npy"), sig_r_active**0.5)
-                        np.save(os.path.join(timestep_dir, "tm.npy"), tm)
-
                 # -------------------------------------------------
                 # STEP 6: Interval management and saving
                 # -------------------------------------------------
@@ -805,12 +777,10 @@ class volumetricParticleAnalysis:
 
         return existing_C, existing_sims
 
-    def _extract_profile_data(self, master_grid, results, profile_dim, fixed_dim1, val1, fixed_dim2, val2):
+    def _extract_profile_data(self, master_grid, conc_res, sm_res, profile_dim, fixed_dim1, val1, fixed_dim2, val2):
         """
-        Internal helper to extract 1D profile data.
-        profile_dim: 'x', 'y', or 'z'
-        fixed_dim1/2: the other two dimensions
-        val1/2: value or [low, high] range
+        Internal helper to extract 1D profile data. 
+        Handles both raw arrays and dictionary-wrapped arrays (from Max Grid docs).
         """
         def get_range(val):
             is_range = isinstance(val, (list, tuple, np.ndarray)) and len(val) == 2
@@ -821,38 +791,32 @@ class volumetricParticleAnalysis:
         low1, high1, is_range1 = get_range(val1)
         low2, high2, is_range2 = get_range(val2)
 
-        is_list_format = isinstance(results, list)
-        has_extra = False
-        if is_list_format:
-            has_extra = 'occupied_volume' in results[0] if results else False
-        elif isinstance(results, dict):
-            has_extra = 'occupied_volume' in results and results['occupied_volume'] is not None
-
+        is_adaptive = isinstance(conc_res, list)
         raw_profiles = []
         edges_list = []
 
-        for idx, slice_info in enumerate(master_grid):
-            if not isinstance(slice_info, dict): continue
-            edges_map = {
-                'x': slice_info.get('x_edges'),
-                'y': slice_info.get('y_edges'),
-                'z': slice_info.get('z_edges')
-            }
+        grid_iterator = master_grid if is_adaptive else [master_grid]
+        conc_iterator = conc_res if is_adaptive else [conc_res]
+        sm_iterator = sm_res if is_adaptive else [sm_res]
+
+        for idx, slice_info in enumerate(grid_iterator):
+            if is_adaptive:
+                edges_map = {'x': slice_info.get('x_edges'), 'y': slice_info.get('y_edges'), 'z': slice_info.get('z_edges')}
+                c_val = conc_iterator[idx]
+                s_val = sm_iterator[idx] if sm_iterator else None
+            else:
+                edges_map = {'x': slice_info[0], 'y': slice_info[1], 'z': slice_info[2]}
+                c_val = conc_iterator[0]
+                s_val = sm_iterator[0] if sm_iterator else None
+
+            # --- UNWRAP DICTIONARIES ---
+            # If the data is {"concentration": array}, extract the array
+            conc_grid = c_val['concentration'] if isinstance(c_val, dict) else c_val
+            sec_grid = s_val['second_moment'] if isinstance(s_val, dict) else s_val
+
+            if conc_grid is None: continue
             if any(v is None for v in edges_map.values()): continue
 
-            if is_list_format:
-                res_dict = results[idx]
-                concentration = res_dict.get('concentration')
-                second_moment = res_dict.get('second_moment')
-            else:
-                concentration = results.get('concentration')[idx] if results.get('concentration') else None
-                second_moment = results.get('second_moment')[idx] if results.get('second_moment') else None
-
-            if concentration is None: continue
-            conc_grid = concentration
-            sec_grid = second_moment
-
-            # Find matching indices for fixed dimensions
             def find_matching(dim_name, l, h, is_rng):
                 edges = edges_map[dim_name]
                 matches = []
@@ -868,7 +832,6 @@ class volumetricParticleAnalysis:
             match2 = find_matching(fixed_dim2, low2, high2, is_range2)
             if not match1 or not match2: continue
 
-            # Resolve profile dimension
             prof_edges = edges_map[profile_dim]
             n_prof = len(prof_edges) - 1
             s_conc = np.full(n_prof, np.nan)
@@ -878,13 +841,11 @@ class volumetricParticleAnalysis:
                 vals_c, vals_s= [], []
                 for i1 in match1:
                     for i2 in match2:
-                        # Map coordinates based on profile_dim
                         coords = {'x': 0, 'y': 1, 'z': 2}
                         idx_map = [0, 0, 0]
                         idx_map[coords[profile_dim]] = ip
                         idx_map[coords[fixed_dim1]] = i1
                         idx_map[coords[fixed_dim2]] = i2
-
                         c_idx = tuple(idx_map)
                         if 0 <= c_idx[0] < conc_grid.shape[0] and 0 <= c_idx[1] < conc_grid.shape[1] and 0 <= c_idx[2] < conc_grid.shape[2]:
                             vals_c.append(conc_grid[c_idx])
@@ -898,8 +859,7 @@ class volumetricParticleAnalysis:
             raw_profiles.append({'edges': prof_edges, 'conc': s_conc, 'sec': s_sec})
             edges_list.append(prof_edges)
 
-        if not raw_profiles:
-            return (np.array([]), np.array([]))
+        if not raw_profiles: return (np.array([]), np.array([]))
 
         # Create a global reference grid spanning the entire domain at the coarsest resolution
         all_edges_flat = np.concatenate(edges_list)
@@ -932,63 +892,38 @@ class volumetricParticleAnalysis:
 
         return ref_centers, avg_c, avg_s
 
-    def get_profiles_x(self, master_grid, results, y0=0.0, z0=0.0):
-        """
-        Extracts and returns the concentration, second moment, and optional occupied volume
-        profiles along the x-axis at a specific (y0, z0) coordinate or averaged over ranges (y0, z0).
-        """
-        return self._extract_profile_data(master_grid, results, 'x', 'y', y0, 'z', z0)
-
-    def get_profiles_y(self, master_grid, results, x0=0.0, z0=0.0):
-        """
-        Extracts and returns the y-coordinate profile along the y-axis.
-        """
-        return self._extract_profile_data(master_grid, results, 'y', 'x', x0, 'z', z0)
-
-    def get_profiles_z(self, master_grid, results, x0=0.0, y0=0.0):
-        """
-        Extracts vertical profiles along z at (x0, y0) or ranges.
-        """
-        return self._extract_profile_data(master_grid, results, 'z', 'x', x0, 'y', y0)
-
-    def _extract_slice_data(self, master_grid, results, fixed_dim, fixed_val):
+    def _extract_slice_data(self, master_grid, conc_res, sm_res, fixed_dim, fixed_val):
         """
         Internal helper to extract 2D slice data.
-        fixed_dim: 'x', 'y', or 'z'
-        fixed_val: value or [low, high] range
+        Handles both raw arrays and dictionary-wrapped arrays.
         """
-
-        # 1. Setup range for the fixed dimension
         is_range = isinstance(fixed_val, (list, tuple, np.ndarray)) and len(fixed_val) == 2
         low, high = (fixed_val[0], fixed_val[1]) if is_range else (fixed_val, fixed_val)
         if low > high: low, high = high, low
 
-        is_list_format = isinstance(results, list)
-
-        # We will store results as a list of DataFrames (one per block) and then concatenate
+        is_adaptive = isinstance(conc_res, list)
         block_dfs = []
 
-        for idx, slice_info in enumerate(master_grid):
-            if not isinstance(slice_info, dict): continue
-            x_edges = slice_info.get('x_edges')
-            y_edges = slice_info.get('y_edges')
-            z_edges = slice_info.get('z_edges')
-            if x_edges is None or y_edges is None or z_edges is None: continue
+        grid_iterator = master_grid if is_adaptive else [master_grid]
+        conc_iterator = conc_res if is_adaptive else [conc_res]
+        sm_iterator = sm_res if is_adaptive else [sm_res]
 
-            # Extract data for this block
-            if is_list_format:
-                res_dict = results[idx]
-                concentration = res_dict.get('concentration')
-                second_moment = res_dict.get('second_moment')
+        for idx, slice_info in enumerate(grid_iterator):
+            if is_adaptive:
+                x_edges, y_edges, z_edges = slice_info.get('x_edges'), slice_info.get('y_edges'), slice_info.get('z_edges')
+                c_val = conc_iterator[idx]
+                s_val = sm_iterator[idx] if sm_iterator else None
             else:
-                concentration = results.get('concentration')[idx] if results.get('concentration') else None
-                second_moment = results.get('second_moment')[idx] if results.get('second_moment') else None
+                x_edges, y_edges, z_edges = slice_info[0], slice_info[1], slice_info[2]
+                c_val = conc_iterator[0]
+                s_val = sm_iterator[0] if sm_iterator else None
 
-            if concentration is None: continue
-            conc_grid = concentration
-            sec_grid = second_moment
+            # --- UNWRAP DICTIONARIES ---
+            conc_grid = c_val['concentration'] if isinstance(c_val, dict) else c_val
+            sec_grid = s_val['second_moment'] if isinstance(s_val, dict) else s_val
 
-            # Find matching indices for the fixed dimension
+            if conc_grid is None: continue
+
             edges = {'x': x_edges, 'y': y_edges, 'z': z_edges}[fixed_dim]
             matching_indices = []
             for i in range(len(edges) - 1):
@@ -1000,33 +935,27 @@ class volumetricParticleAnalysis:
 
             if not matching_indices: continue
 
-            # Resolve the other two dimensions
             if fixed_dim == 'x':
                 dim1_edges, dim2_edges = y_edges, z_edges
                 dim1_name, dim2_name = 'y', 'z'
             elif fixed_dim == 'y':
                 dim1_edges, dim2_edges = x_edges, z_edges
                 dim1_name, dim2_name = 'x', 'z'
-            else: # fixed_dim == 'z'
+            else: # 'z'
                 dim1_edges, dim2_edges = x_edges, y_edges
                 dim1_name, dim2_name = 'x', 'y'
 
-            # Create the 2D arrays for this block
-            ny, nz = len(dim1_edges)-1, len(dim2_edges)-1 # Generic names for the other 2 dims
+            ny, nz = len(dim1_edges)-1, len(dim2_edges)-1
             s_conc, s_sec = np.zeros((ny, nz)), np.zeros((ny, nz)) if sec_grid is not None else None
 
             for i1 in range(ny):
                 for i2 in range(nz):
                     vals_c, vals_s = [], []
-                    # Loop over the fixed dimension indices
                     for ifix in matching_indices:
-                        # Map 3D coords based on fixed_dim
-                        if fixed_dim == 'x':
-                            coords = (ifix, i1, i2)
-                        elif fixed_dim == 'y':
-                            coords = (i1, ifix, i2)
-                        else:
-                            coords = (i1, i2, ifix)
+                        if fixed_dim == 'x': coords = (ifix, i1, i2)
+                        elif fixed_dim == 'y': coords = (i1, ifix, i2)
+                        else: coords = (i1, i2, ifix)
+
                         if 0 <= coords[0] < conc_grid.shape[0] and 0 <= coords[1] < conc_grid.shape[1] and 0 <= coords[2] < conc_grid.shape[2]:
                             vals_c.append(conc_grid[coords])
                             if sec_grid is not None and 0 <= coords[0] < sec_grid.shape[0] and 0 <= coords[1] < sec_grid.shape[1] and 0 <= coords[2] < sec_grid.shape[2]:
@@ -1035,50 +964,45 @@ class volumetricParticleAnalysis:
                     if vals_c:
                         s_conc[i1, i2] = np.nanmean(vals_c)
                         if s_sec is not None: s_sec[i1, i2] = np.nanmean(vals_s) if vals_s else np.nan
-                    else:
-                        s_conc[i1, i2] = np.nan
-                        if s_sec is not None: s_sec[i1, i2] = np.nan
 
-            # Convert this block's 2D slice to a DataFrame
             d1_centers = 0.5 * (dim1_edges[:-1] + dim1_edges[1:])
             d2_centers = 0.5 * (dim2_edges[:-1] + dim2_edges[1:])
-
             block_data = []
             for i1 in range(ny):
                 for i2 in range(nz):
-                    row = {dim1_name: d1_centers[i1], dim2_name: d2_centers[i2]}
-                    row['concentration'] = s_conc[i1, i2]
-                    row['second_moment'] = s_sec[i1, i2] if s_sec is not None else np.nan
+                    row = {dim1_name: d1_centers[i1], dim2_name: d2_centers[i2],
+                            'concentration': s_conc[i1, i2], 'second_moment': s_sec[i1, i2] if s_sec is not None else np.nan}
                     block_data.append(row)
 
             block_dfs.append(pd.DataFrame(block_data))
 
-        return pd.concat(block_dfs, ignore_index=True)
+        return pd.concat(block_dfs, ignore_index=True) if block_dfs else pd.DataFrame()
 
-    def get_slice_xy(self, master_grid, results, z0=0.0):
-        """
-        Returns a 2D slice in the XY plane at z0 (or averaged over range z0).
-        """
-        return self._extract_slice_data(master_grid, results, 'z', z0)
+    def get_profiles_x(self, master_grid, conc_res, sm_res, y0=0.0, z0=0.0):
+        return self._extract_profile_data(master_grid, conc_res, sm_res, 'x', 'y', y0, 'z', z0)
 
-    def get_slice_xz(self, master_grid, results, y0=0.0):
-        """
-        Returns a 2D slice in the XZ plane at y0 (or averaged over range y0).
-        """
-        return self._extract_slice_data(master_grid, results, 'y', y0)
+    def get_profiles_y(self, master_grid, conc_res, sm_res, x0=0.0, z0=0.0):
+        return self._extract_profile_data(master_grid, conc_res, sm_res, 'y', 'x', x0, 'z', z0)
 
-    def get_slice_yz(self, master_grid, results, x0=0.0):
-        """
-        Returns a 2D slice in the YZ plane at x0 (or averaged over range x0).
-        """
-        return self._extract_slice_data(master_grid, results, 'x', x0)
+    def get_profiles_z(self, master_grid, conc_res, sm_res, x0=0.0, y0=0.0):
+        return self._extract_profile_data(master_grid, conc_res, sm_res, 'z', 'x', x0, 'y', y0)
 
-    def get_max_cell_grids_over_time(self, concentration_doc=None,second_moment_doc=None,
+    def get_slice_xy(self, master_grid, conc_res, sm_res, z0=0.0):
+        return self._extract_slice_data(master_grid, conc_res, sm_res, 'z', z0)
+
+    def get_slice_xz(self, master_grid, conc_res, sm_res, y0=0.0):
+        return self._extract_slice_data(master_grid, conc_res, sm_res, 'y', y0)
+
+    def get_slice_yz(self, master_grid, conc_res, sm_res, x0=0.0):
+        return self._extract_slice_data(master_grid, conc_res, sm_res, 'x', x0)
+
+    def get_max_cell_grids_over_time(self, concentration_doc=None, second_moment_doc=None,
                                     grid_doc=None, conc_file_name=None, sm_file_name=None,
-                                    timesteps_list=None, printRate=None, overwrite=False, **kwargs):
+                                    timesteps_list=None, printEvery=100, overwrite=False, **kwargs):
         """
         Resolves the maximum cell grids over time for an adaptive or uniform grid simulation.
-        Reads from separate concentration and second moment files.
+        Concentration and second moment maxima are calculated separately, saved to different files,
+        and registered as separate cache documents.
         """
         # ---------------------------------------------------------
         # 1. Resolve file paths
@@ -1091,26 +1015,31 @@ class volumetricParticleAnalysis:
             sim_dir = self.toolkit.path
             conc_file = os.path.join(sim_dir, conc_file_name)
             sm_file = os.path.join(sim_dir, sm_file_name)
-            grid_params = None # We have grid_doc
+            grid_params = None
         else:
-            raise ValueError("Must provide either (concentration_doc ANDsecond_moment_doc) "
+            raise ValueError("Must provide either (concentration_doc AND second_moment_doc) "
                             "OR (grid_doc, conc_file_name, AND sm_file_name).")
 
         if timesteps_list is None:
             raise ValueError("timesteps_list must be provided.")
 
-        # Define fingerprint for the output cache
-        fingerprint = {
-            "conc_file": conc_file,
-            "sm_file": sm_file,
-            "timesteps": sorted(timesteps_list),
-            **kwargs
-        }
+        # Define separate fingerprints for the output caches
+        conc_fingerprint = {"conc_file": conc_file, "timesteps": sorted(timesteps_list), **kwargs}
+        sm_fingerprint = {"sm_file": sm_file, "timesteps": sorted(timesteps_list), **kwargs}
+
+        # Resolve cache types
+        conc_type = self.toolkit.MAX_CONCENTRATION_GRID
+        sm_type = self.toolkit.MAX_SECOND_MOMENT_GRID
 
         # Check cache
-        docs = self.toolkit.getCacheDocuments(type=self.toolkit.MAX_CELL_GRID, **fingerprint)
-        if docs and not overwrite:
-            return docs
+        conc_docs = self.toolkit.getCacheDocuments(type=conc_type, **conc_fingerprint)
+        sm_docs = self.toolkit.getCacheDocuments(type=sm_type, **sm_fingerprint)
+
+        do_conc = overwrite or not conc_docs
+        do_sm = overwrite or not sm_docs
+
+        if not do_conc and not do_sm:
+            return conc_docs[0], sm_docs[0]
 
         # ---------------------------------------------------------
         # 2. Resolve grid document
@@ -1129,158 +1058,150 @@ class volumetricParticleAnalysis:
         is_uniform = (isinstance(master_grid, (list, tuple)) and len(master_grid) == 3 and not isinstance(master_grid[0], dict))
 
         # ---------------------------------------------------------
-        # 3. Initialize maximum arrays
+        # 3. Initialize maximum arrays (Raw arrays for calculation)
         # ---------------------------------------------------------
-        max_results = []
-        if is_uniform:
-            # Single array for concentration, single for SM
-            max_results = {
-                "concentration": np.zeros(np.shape(master_grid[0]), dtype=np.float64),
-                "second_moment": np.zeros(np.shape(master_grid[0]), dtype=np.float64)
-            }
-            
-            nx = len(master_grid[0]) - 1
-            ny = len(master_grid[1]) - 1
-            nz = len(master_grid[2]) - 1
-            max_results = {"concentration": np.zeros((nx, ny, nz),dtype=np.float64),"second_moment": np.zeros((nx, ny, nz),dtype=np.float64)
-            }
-        else:
-            # List of dicts (one per block)
-            for slice_info in master_grid:
-                nx = len(slice_info["x_edges"]) - 1
-                ny = len(slice_info["y_edges"]) - 1
-                nz = len(slice_info["z_edges"]) - 1
-                max_results.append({
-                    "concentration": np.zeros((nx, ny, nz),dtype=np.float64),
-                    "second_moment": np.zeros((nx, ny, nz),dtype=np.float64)
-                })
+        def init_raw_max():
+            if is_uniform:
+                nx, ny, nz = [len(e) - 1 for e in master_grid]
+                return np.zeros((nx, ny, nz), dtype=np.float64)
+            else:
+                return [np.zeros((len(s["x_edges"])-1, len(s["y_edges"])-1, len(s["z_edges"])-1), dtype=np.float64)
+                        for s in master_grid]
+
+        raw_max_conc = init_raw_max() if do_conc else None
+        raw_max_sm = init_raw_max() if do_sm else None
 
         # ---------------------------------------------------------
-        # 4. Read and calculate maxima
+        # 4. Read and calculate maxima (Optimized HDF5 access)
         # ---------------------------------------------------------
         count = 0
-        with h5py.File(conc_file, "r") as f_conc, h5py.File(sm_file,"r") as f_sm:
+        f_conc_h = h5py.File(conc_file, "r") if do_conc else None
+        f_sm_h = h5py.File(sm_file, "r") if do_sm else None
+
+        try:
             for i in timesteps_list:
-                t = Decimal(format(i * self.toolkit.dt,".12g")).normalize()
+                t = Decimal(format(i * self.toolkit.dt, ".12g")).normalize()
                 t_str = f"{float(t):g}"
 
-                # Handle Concentration
-                if t_str in f_conc:
-                    conc_item = f_conc[t_str]
+                # Process Concentration
+                if do_conc and f_conc_h and t_str in f_conc_h:
+                    item = f_conc_h[t_str]
                     if is_uniform:
-                        # Uniform: t_str is the dataset
-                        c_val = conc_item[:]
-                        np.maximum(max_results["concentration"], c_val,out=max_results["concentration"])
+                        np.maximum(raw_max_conc, item[:], out=raw_max_conc)
                     else:
-                        # Adaptive: t_str is a group of slices
-                        for idx in range(len(master_grid)):
-                            slice_name = f"slice_{idx:03d}"
-                            if slice_name in conc_item:
-                                np.maximum(max_results[idx]["concentration"], conc_item[slice_name][:], out=max_results[idx]["concentration"])
+                        # Optimization: Iterate only over existing slices
+                        for slice_name in item.keys():
+                            idx = int(slice_name.split('_')[1])
+                            if idx < len(raw_max_conc):
+                                np.maximum(raw_max_conc[idx], item[slice_name][:], out=raw_max_conc[idx])
 
-                # Handle Second Moment
-                if t_str in f_sm:
-                    sm_item = f_sm[t_str]
+                # Process Second Moment
+                if do_sm and f_sm_h and t_str in f_sm_h:
+                    item = f_sm_h[t_str]
                     if is_uniform:
-                        # Uniform: t_str is the dataset
-                        sm_val = sm_item[:]
-                        np.maximum(max_results["second_moment"], sm_val,out=max_results["second_moment"])
+                        np.maximum(raw_max_sm, item[:], out=raw_max_sm)
                     else:
-                        # Adaptive: t_str is a group of slices
-                        for idx in range(len(master_grid)):
-                            slice_name = f"slice_{idx:03d}"
-                            if slice_name in sm_item:
-                                np.maximum(max_results[idx]["second_moment"], conc_item[slice_name][:], out=max_results[idx]["second_moment"])
+                        for slice_name in item.keys():
+                            idx = int(slice_name.split('_')[1])
+                            if idx < len(raw_max_sm):
+                                np.maximum(raw_max_sm[idx], item[slice_name][:], out=raw_max_sm[idx])
 
                 count += 1
-                if printRate is not None and count % printRate == 0:
+                if count % printEvery == 0:
                     print(f"Finished calculation for time step number {count}")
+        finally:
+            if f_conc_h: f_conc_h.close()
+            if f_sm_h: f_sm_h.close()
 
         # ---------------------------------------------------------
-        # 5. Save and register
+        # 5. Wrap in dictionary and save (Preserving original format)
         # ---------------------------------------------------------
         handler = getHandler("max_cell_grids")
-        # Ensure we use a unique path for the output
-        default_path = os.path.join(self.toolkit.path, "max_cell_grids.h5")
-        filepath = default_path if overwrite else self.toolkit._get_unique_path(default_path)
 
-        handler.saveData(resource=max_results, fileName=filepath)
+        def wrap_and_save(raw_data, key_name, default_file, cache_type, fingerprint):
+            # Wrap raw arrays into the dictionary structure the handler/reader expects
+            if is_uniform:
+                final_data = {key_name: raw_data}
+            else:
+                final_data = [{key_name: arr} for arr in raw_data]
 
-        if not docs:
-            docs = [self.toolkit.addCacheDocument(
-                type=self.toolkit.MAX_CELL_GRID,
-                resource=filepath,
-                dataFormat="max_cell_grids",
-                desc=fingerprint
-            )]
-        return docs
+            default_path = os.path.join(self.toolkit.path, default_file)
+            filepath = default_path if overwrite else self.toolkit._get_unique_path(default_path)
+            handler.saveData(resource=final_data, fileName=filepath)
+            return self.toolkit.addCacheDocument(
+                type=cache_type, resource=filepath, dataFormat="max_cell_grids", desc=fingerprint
+            )
 
-    def get_results_for_timesteps(self, sim_doc=None, h5_file=None, timesteps_list=None):
-        """
-        Retrieves time-averaged simulation results for a list of saved timesteps.
-
-        Returns a list of dictionaries, with None for timesteps that were not saved.
-
-        Adaptive grids:
-            Each field contains a list of arrays, one per block.
-            Missing blocks are represented by None.
-
-        Uniform grids:
-            Each field contains a single numpy array.
-        """
-
-        if sim_doc is not None:
-            results_file = sim_doc.resource
-        elif h5_file is not None:
-            results_file = h5_file
+        if do_conc:
+            conc_doc = wrap_and_save(raw_max_conc, "concentration", "max_concentration_grid.h5", conc_type, conc_fingerprint)
         else:
-            raise ValueError("Must provide either 'sim_doc' or 'h5_file'.")
+            conc_doc = conc_docs[0]
 
+        if do_sm:
+            sm_doc = wrap_and_save(raw_max_sm, "second_moment", "max_second_moment_grid.h5", sm_type, sm_fingerprint)
+        else:
+            sm_doc = sm_docs[0]
+
+        return conc_doc, sm_doc
+
+    def get_results_for_timesteps(self, concentration_doc=None, second_moment_doc=None,
+                                conc_h5_file=None, sm_h5_file=None, timesteps_list=None):
+        """
+        Retrieves simulation results for a list of saved timesteps from separate
+        concentration and second moment files.
+        
+        Returns a list of dictionaries (one per timestep). If a timestep is entirely
+        missing from both files, it returns None for that entry.
+        """
         if timesteps_list is None:
             raise ValueError("timesteps_list must be provided.")
 
+        # ---------------------------------------------------------
+        # 1. Resolve File Paths
+        # ---------------------------------------------------------
+        conc_file = concentration_doc.resource if concentration_doc else conc_h5_file
+        sm_file = second_moment_doc.resource if second_moment_doc else sm_h5_file
+
+        if not conc_file or not sm_file:
+            raise ValueError("Must provide both concentration and second moment sources "
+                            "(either as documents or file paths).")
+
         results_list = []
+        fields = ['concentration', 'second_moment']
 
-
-        with h5py.File(results_file, "r") as f:
-
+        # ---------------------------------------------------------
+        # 2. Processing Loop
+        # ---------------------------------------------------------
+        with h5py.File(conc_file, "r") as f_conc, h5py.File(sm_file, "r") as f_sm:
             for i in timesteps_list:
-
-                # Match the time string format used in calculate()
                 t = Decimal(format(i * self.toolkit.dt, '.12g')).normalize()
                 t_str = f"{float(t):g}"
-                if t_str not in f:
+
+                # If the timestep doesn't exist in either file, skip it
+                if t_str not in f_conc and t_str not in f_sm:
                     results_list.append(None)
                     continue
-                grp = f[t_str]
 
-                # -------------------------------------------------
-                # Adaptive grid retrieval
-                # -------------------------------------------------
+                timestep_res = {}
 
-                if any(k.startswith('slice_') for k in grp.keys()):
+                # Extract data for each field from its respective file
+                for field, f_handle in zip(fields, [f_conc, f_sm]):
+                    if t_str not in f_handle:
+                        timestep_res[field] = None
+                        continue
 
-                    timestep_res = {}
-                    n_blocks = grp.attrs.get('n_blocks', 0)
-                    slice_keys = sorted(k for k in grp.keys() if k.startswith('slice_'))
+                    item = f_handle[t_str]
 
-                    for field in self.dataset_names:
-                        field_data = [None] * n_blocks
-                        for sk in slice_keys:
-                            idx = int(sk.split('_')[1])
-                            if idx < n_blocks:
-                                grp_slice = grp[sk]
-                                if field in grp_slice:
-                                    field_data[idx] = grp_slice[field][:]
-
-                        timestep_res[field] = field_data
-
-                # -------------------------------------------------
-                # Uniform grid retrieval
-                # -------------------------------------------------
-
-                else:
-                    timestep_res = {field: (grp[field][:] if field in grp else None) for field in self.dataset_names}
+                    # Check if adaptive (contains 'slice_' keys) or uniform
+                    if isinstance(item, h5py.Group) and any(k.startswith('slice_') for k in item.keys()):
+                        # Adaptive: List of arrays (one per block)
+                        slice_keys = sorted(k for k in item.keys() if k.startswith('slice_'))
+                        timestep_res[field] = [item[sk][:] for sk in slice_keys]
+                    elif isinstance(item, h5py.Dataset):
+                        # Uniform: Single array
+                        timestep_res[field] = item[:]
+                    else:
+                        timestep_res[field] = None
 
                 results_list.append(timestep_res)
 
@@ -1288,7 +1209,7 @@ class volumetricParticleAnalysis:
 
     def _calculate_clipped(self, grid_doc, nParticles, nTimesteps, initialVolume, sigma0,
                         Cr=0.3, mu=0.47, Cphi=1, savedt=1, tm_mode='mean',
-                        printEvery=100, overwrite=False, debugMode=False, **kwargs):
+                        printEvery=100, overwrite=False, **kwargs):
         """
         Calculate volumetric particle metrics for the clipped case where volume is constant.
         The particle volume is fixed at `initialVolume`.
@@ -1529,14 +1450,6 @@ class volumetricParticleAnalysis:
                             np.add(block_accumulators[idx], sm_block, out=block_accumulators[idx])
                             occupied_blocks.add(idx)
 
-                    # --- Debug output ---
-
-                    if debugMode:
-                        timestep_dir = os.path.join(self.toolkit.path, t_str)
-                        os.makedirs(timestep_dir, exist_ok=True)
-                        np.save(os.path.join(timestep_dir, "sig_r.npy"), sig_r_active**0.5)
-                        np.save(os.path.join(timestep_dir, "tm.npy"), tm)
-
                 # -------------------------------------------------
                 # STEP 5: Interval management and saving
                 # -------------------------------------------------
@@ -1687,7 +1600,8 @@ class volumetricParticle(abstractToolkit):
         self._analysis = volumetricParticleAnalysis(self)
         self.ADAPTIVE_GRID = "adaptive_grid"
         self.UNIFORM_GRID = "uniform_grid"
-        self.MAX_CELL_GRID = "max_cell_grid"
+        self.MAX_CONCENTRATION_GRID = "max_concentration_grid"
+        self.MAX_SECOND_MOMENT_GRID = "max_second_moment_grid"
         self.CONCENTRATION_GRID = "concentration_grid"
         self.SECOND_MOMENT_GRID = "second_moment_grid"
         self.CONCENTRATION_MAPPING = "concentration_mapping"

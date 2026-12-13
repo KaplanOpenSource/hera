@@ -96,12 +96,6 @@ class DataHandler_max_cell_grids(object):
                     grp.create_dataset('concentration', data=grid_dict['concentration'], compression="gzip")
                 if 'second_moment' in grid_dict:
                     grp.create_dataset('second_moment', data=grid_dict['second_moment'], compression="gzip")
-                if 'occupied_volume' in grid_dict:
-                    grp.create_dataset('occupied_volume', data=grid_dict['occupied_volume'], compression="gzip")
-                if 'fluctuation_intensity' in grid_dict:
-                    grp.create_dataset('fluctuation_intensity', data=grid_dict['fluctuation_intensity'], compression="gzip")
-                if 'coefficient_of_variation' in grid_dict:
-                    grp.create_dataset('coefficient_of_variation', data=grid_dict['coefficient_of_variation'], compression="gzip")
         return dict()
 
     @staticmethod
@@ -116,11 +110,5 @@ class DataHandler_max_cell_grids(object):
                     slice_data['concentration'] = grp['concentration'][:]
                 if 'second_moment' in grp:
                     slice_data['second_moment'] = grp['second_moment'][:]
-                if 'occupied_volume' in grp:
-                    slice_data['occupied_volume'] = grp['occupied_volume'][:]
-                if 'fluctuation_intensity' in grp:
-                    slice_data['fluctuation_intensity'] = grp['fluctuation_intensity'][:]
-                if 'coefficient_of_variation' in grp:
-                    slice_data['coefficient_of_variation'] = grp['coefficient_of_variation'][:]
                 max_results.append(slice_data)
         return max_results

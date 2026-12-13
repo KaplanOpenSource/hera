@@ -929,7 +929,7 @@ class absractStochasticLagrangianSolver_toolkitExtension:
 
         # Step 2: Check cache — return early if cached and not overwriting.
         cacheDoc, cachedData = self._checkCache(
-            caseDescriptorName, self.DOCTYPE_LAGRANGIAN_CACHE, overwrite
+            caseDescriptorName, self.DOCTYPE_LAGRANGIAN_CACHE, overwrite, useDask=useDask
         )
         if cachedData is not None:
             return cachedData
@@ -972,7 +972,7 @@ class absractStochasticLagrangianSolver_toolkitExtension:
         else:
             raise ValueError("caseDescriptor must be a string or MetadataFrame.")
 
-    def _checkCache(self, caseDescriptorName, doctype, overwrite):
+    def _checkCache(self, caseDescriptorName, doctype, overwrite, useDask=True):
         """Check if cached results exist in the DB.
 
         Returns
@@ -1007,7 +1007,7 @@ class absractStochasticLagrangianSolver_toolkitExtension:
 
         # Try to load from cache.
         try:
-            data = cacheDoc.getData()
+            data = cacheDoc.getData(usePandas=not useDask)
             logger.info("Returning cached data.")
             return cacheDoc, data
         except FileNotFoundError:

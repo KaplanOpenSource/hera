@@ -416,7 +416,7 @@ class volumetricParticleCalculator:
         return tm_adj
 
     def updatePhysicsState(self, t0_active, d_r_active, sig_r_active, sigma0_sqrd, Cr, mu, Cphi, dt,
-                             particlesEpsilon, age, sigma_sqrd, particlesTL, warn=False):
+                             particlesEpsilon, age, sigma_sqrd, particlesTL, warn=False, savetm=None, saveke=None):
         """
         Update particle physics state and calculate relaxation time tm.
         """
@@ -444,6 +444,11 @@ class volumetricParticleCalculator:
             mu * np.sqrt(sig_r_active / sigma_ur_sqrd),
             k / particlesEpsilon / Cphi
         )
+        if savetm is not None:
+            np.save(savetm, tm)
+        
+        if saveke is not None:
+            np.save(saveke, k/particlesEpsilon)
 
         if warn and tm.min() < dt:
             print(f"Warning: minimum calculated tm {tm.min()} < dt!")
