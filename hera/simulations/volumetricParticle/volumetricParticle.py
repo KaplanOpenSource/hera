@@ -283,11 +283,11 @@ class volumetricParticleAnalysis:
                 clamped_occ_list.append(np.minimum(block_grid, 1.0))
             return clamped_occ_list
     
-    def preProcessCase(self, nTimesteps):
+    def preProcessCase(self, nTimesteps, xshift=0, yshift=0):
 
-        self.__getattribute__(f"_preProcessCase_{self.toolkit.source}")(nTimesteps)
+        self.__getattribute__(f"_preProcessCase_{self.toolkit.source}")(nTimesteps,xshift, yshift)
 
-    def _preProcessCase_openFOAM(self, nTimesteps):
+    def _preProcessCase_openFOAM(self, nTimesteps, **kwargs):
 
         def read_foam_field(filename):
             with open(filename, 'r') as f:
@@ -320,13 +320,15 @@ class volumetricParticleAnalysis:
                         read_foam_field(os.path.join(self.toolkit.path, f"{float(t):g}", "lagrangian", "kinematicCloud", field)))
             print(f"Processed time step {i}")
 
-    def _preProcessCase_FORTRAN(self, nTimesteps):
+    def _preProcessCase_FORTRAN(self, nTimesteps, xshift, yshift):
 
         for i in range(1, nTimesteps+1):
             t = Decimal(format(i * self.toolkit.dt, '.12g')).normalize()
             os.makedirs(os.path.join(self.toolkit.path,f"{float(t):g}"), exist_ok=True)
             data = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTP3d03_3_{i:05d}"),
                             names = ["origId","mass","age","x","y","z"], sep='\s+')
+            data["x"] -= xshift
+            data["y"] -= yshift
             data_turb = pd.read_csv(os.path.join(self.toolkit.path, f"tozaot/machsan/OUTTurbProp03_3_{i:05d}"),
                             names = ["sigma","TL","epsilon"], sep='\s+')
             for field in ["mass","age"]:
@@ -1085,24 +1087,32 @@ class volumetricParticleAnalysis:
                 if do_conc and f_conc_h and t_str in f_conc_h:
                     item = f_conc_h[t_str]
                     if is_uniform:
-                        np.maximum(raw_max_conc, item[:], out=raw_max_conc)
+                        data = item[:]
+                        if np.any(data):
+                            np.maximum(raw_max_conc, data, out=raw_max_conc)
                     else:
                         # Optimization: Iterate only over existing slices
                         for slice_name in item.keys():
                             idx = int(slice_name.split('_')[1])
                             if idx < len(raw_max_conc):
-                                np.maximum(raw_max_conc[idx], item[slice_name][:], out=raw_max_conc[idx])
+                                data = item[slice_name][:]
+                                if np.any(data):
+                                    np.maximum(raw_max_conc[idx], data, out=raw_max_conc[idx])
 
                 # Process Second Moment
                 if do_sm and f_sm_h and t_str in f_sm_h:
                     item = f_sm_h[t_str]
                     if is_uniform:
-                        np.maximum(raw_max_sm, item[:], out=raw_max_sm)
+                        data = item[:]
+                        if np.any(data):
+                            np.maximum(raw_max_sm, data, out=raw_max_sm)
                     else:
                         for slice_name in item.keys():
                             idx = int(slice_name.split('_')[1])
                             if idx < len(raw_max_sm):
-                                np.maximum(raw_max_sm[idx], item[slice_name][:], out=raw_max_sm[idx])
+                                data = item[slice_name][:]
+                                if np.any(data):
+                                    np.maximum(raw_max_sm[idx], data, out=raw_max_sm[idx])
 
                 count += 1
                 if count % printEvery == 0:
@@ -1147,9 +1157,9 @@ class volumetricParticleAnalysis:
         """
         Retrieves simulation results for a list of saved timesteps from separate
         concentration and second moment files.
-        
-        Returns a list of dictionaries (one per timestep). If a timestep is entirely
-        missing from both files, it returns None for that entry.
+
+        Returns a tuple of two lists (concentration_results, second_moment_results).
+        If a timestep is entirely missing from both files, it returns None for both entries.
         """
         if timesteps_list is None:
             raise ValueError("timesteps_list must be provided.")
@@ -1164,8 +1174,19 @@ class volumetricParticleAnalysis:
             raise ValueError("Must provide both concentration and second moment sources "
                             "(either as documents or file paths).")
 
-        results_list = []
-        fields = ['concentration', 'second_moment']
+        def extract_field_data(f_handle, t_str):
+            if t_str not in f_handle:
+                return None
+            item = f_handle[t_str]
+            if isinstance(item, h5py.Group) and any(k.startswith('slice_') for k in item.keys()):
+                slice_keys = sorted(k for k in item.keys() if k.startswith('slice_'))
+                return [item[sk][:] for sk in slice_keys]
+            elif isinstance(item, h5py.Dataset):
+                return item[:]
+            return None
+
+        conc_results = []
+        sm_results = []
 
         # ---------------------------------------------------------
         # 2. Processing Loop
@@ -1175,35 +1196,15 @@ class volumetricParticleAnalysis:
                 t = Decimal(format(i * self.toolkit.dt, '.12g')).normalize()
                 t_str = f"{float(t):g}"
 
-                # If the timestep doesn't exist in either file, skip it
                 if t_str not in f_conc and t_str not in f_sm:
-                    results_list.append(None)
+                    conc_results.append(None)
+                    sm_results.append(None)
                     continue
 
-                timestep_res = {}
+                conc_results.append(extract_field_data(f_conc, t_str))
+                sm_results.append(extract_field_data(f_sm, t_str))
 
-                # Extract data for each field from its respective file
-                for field, f_handle in zip(fields, [f_conc, f_sm]):
-                    if t_str not in f_handle:
-                        timestep_res[field] = None
-                        continue
-
-                    item = f_handle[t_str]
-
-                    # Check if adaptive (contains 'slice_' keys) or uniform
-                    if isinstance(item, h5py.Group) and any(k.startswith('slice_') for k in item.keys()):
-                        # Adaptive: List of arrays (one per block)
-                        slice_keys = sorted(k for k in item.keys() if k.startswith('slice_'))
-                        timestep_res[field] = [item[sk][:] for sk in slice_keys]
-                    elif isinstance(item, h5py.Dataset):
-                        # Uniform: Single array
-                        timestep_res[field] = item[:]
-                    else:
-                        timestep_res[field] = None
-
-                results_list.append(timestep_res)
-
-        return results_list
+        return conc_results, sm_results
 
     def _calculate_clipped(self, grid_doc, nParticles, nTimesteps, initialVolume, sigma0,
                         Cr=0.3, mu=0.47, Cphi=1, savedt=1, tm_mode='mean',
