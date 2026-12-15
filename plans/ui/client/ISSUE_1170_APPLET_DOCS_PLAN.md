@@ -178,3 +178,23 @@ Today only the tree can open a document tab. Add one general way, not tied to ap
 - Test: one new case in `classifyDocument.test.ts`.
 - `AppletsDialogRow.tsx`: the "Show the applet document" button uses the applet icon.
 - The count badge on the applet button sits at the top right, the usual place.
+
+## Step 5 - two small gaps
+
+### 1. Open the applet from its document
+
+- New `OpenAppletPageButton.tsx`, props `{ projectName, docId }`: opens the applet page in a new tab. Tooltip: "Open the applet in a new tab".
+- `DetailsViewDocumentContent.tsx`: one new line. The button shows on an applet document, before "Go to the workflow".
+
+### 2. Deleting a workflow deletes its applets
+
+- `appletDocs.ts`: new `withLinkedApplets(project, docOids)`. It gives the ids, plus the applets that link to a workflow among them.
+- `src/io/deleteDocuments.ts`: uses it, so every way to delete a document does this.
+- The delete question names the applets that go with it. `appletDocs.ts` has `deletedAppletsMessage(docOids)`, and the three delete questions pass it as their message.
+
+### Tests
+
+- New `openAppletPageButton.test.tsx`.
+- `appletDocs.test.ts`: `withLinkedApplets`.
+- `documentOperations.test.ts`: a deleted workflow takes its applet.
+- `detailsViewAppletButton.test.tsx`: the open button shows on an applet document.

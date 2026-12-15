@@ -2,6 +2,7 @@ import { NewDocument } from '../../api/DocumentApi';
 import { DocumentObj } from '../../objects/DocumentObj';
 import { ProjectObj } from '../../objects/ProjectObj';
 import { Collection, DocumentDesc } from '../../shared/types';
+import { useProjectStore } from '../../stores/useProjectStore';
 
 export const APPLET_DOC_TYPE = 'hermesApplet';
 
@@ -54,4 +55,29 @@ export const workflowDocOfAddress = (project: ProjectObj, docId: string | undefi
   const workflowDocId = (doc.data.desc as AppletDesc).workflowDocId;
   const workflowDoc = project.allDocuments.find(d => d.docid === workflowDocId);
   return { workflowDoc, appletDoc: doc };
+};
+
+// The applets that link to a workflow among the ids and are not among them.
+export const linkedApplets = (project: ProjectObj | null, docOids: string[]) => {
+  if (!project) {
+    return [];
+  }
+  return project.allDocuments.filter(doc => {
+    const workflowDocId = (doc.data.desc as AppletDesc).workflowDocId;
+    return isAppletDoc(doc) && workflowDocId !== undefined && docOids.includes(workflowDocId) && !docOids.includes(doc.docid);
+  });
+};
+
+// The given ids, plus the applets that link to a workflow among them.
+export const withLinkedApplets = (project: ProjectObj | null, docOids: string[]) => {
+  return [...docOids, ...linkedApplets(project, docOids).map(d => d.docid)];
+};
+
+// The line a delete question adds when applets go with the documents.
+export const deletedAppletsMessage = (docOids: string[]) => {
+  const applets = linkedApplets(useProjectStore.getState().getProject(), docOids);
+  if (applets.length === 0) {
+    return undefined;
+  }
+  return `These applets will be deleted too: ${applets.map(d => d.name).join(', ')}.`;
 };

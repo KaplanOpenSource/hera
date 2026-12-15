@@ -51,6 +51,7 @@ describe('Go to the workflow button in the document title row', () => {
     );
 
     expect(screen.getAllByRole('button', { name: GO_TOOLTIP })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Open the applet in a new tab' })).toHaveLength(1);
   });
 
   it('does not show for a workflow document', () => {
@@ -58,5 +59,6 @@ describe('Go to the workflow button in the document title row', () => {
     render(<DetailsViewDocumentContent doc={makeDoc(WORKFLOW_DOC_TYPE, { workflow })} />);
 
     expect(screen.queryByRole('button', { name: GO_TOOLTIP })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open the applet in a new tab' })).toBeNull();
   });
 });

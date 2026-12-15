@@ -2,12 +2,15 @@ import { describe, it, expect } from 'vitest';
 import {
   APPLET_DOC_TYPE,
   appletsOfWorkflow,
+  deletedAppletsMessage,
   isAppletDoc,
   newAppletDocument,
+  withLinkedApplets,
   workflowDocOfAddress,
 } from '../src/components/applet/appletDocs';
 import { ProjectObj } from '../src/objects/ProjectObj';
 import { Collection } from '../src/shared/types';
+import { NO_PROJECT, useProjectStore } from '../src/stores/useProjectStore';
 
 const workflowDoc = (id: string): any => {
   return {
@@ -122,5 +125,33 @@ describe('workflowDocOfAddress', () => {
 
   it('gives nothing for an unknown id', () => {
     expect(workflowDocOfAddress(project, 'missing')).toEqual({ workflowDoc: undefined, appletDoc: undefined });
+  });
+});
+
+describe('withLinkedApplets', () => {
+  it('adds the applets of a workflow in the list, once', () => {
+    const project = makeProject([workflowDoc('wf1'), appletDoc('a1', 'A', 'wf1'), appletDoc('a2', 'B', 'wf1'), appletDoc('a3', 'C', 'wf2')]);
+
+    expect(withLinkedApplets(project, ['wf1', 'a2'])).toEqual(['wf1', 'a2', 'a1']);
+  });
+
+  it('keeps the list as it is when no workflow has applets, or there is no project', () => {
+    const project = makeProject([workflowDoc('wf1'), appletDoc('a3', 'C', 'wf2')]);
+
+    expect(withLinkedApplets(project, ['wf1'])).toEqual(['wf1']);
+    expect(withLinkedApplets(null, ['wf1'])).toEqual(['wf1']);
+  });
+});
+
+describe('deletedAppletsMessage', () => {
+  it('names the applets that go with a workflow, and says nothing when there are none', () => {
+    const documents = [workflowDoc('wf1'), workflowDoc('wf2'), appletDoc('a1', 'Alpha', 'wf1'), appletDoc('a2', 'Beta', 'wf1')];
+    useProjectStore.setState({ currProjectName: 'P', currProject: { name: 'P', documents } as any });
+
+    expect(deletedAppletsMessage(['wf1'])).toBe('These applets will be deleted too: Alpha, Beta.');
+    expect(deletedAppletsMessage(['wf1', 'a1'])).toBe('These applets will be deleted too: Beta.');
+    expect(deletedAppletsMessage(['wf2'])).toBeUndefined();
+
+    useProjectStore.setState({ currProjectName: NO_PROJECT, currProject: null, editedDocs: {} });
   });
 });

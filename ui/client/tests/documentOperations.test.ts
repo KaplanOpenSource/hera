@@ -111,6 +111,16 @@ describe('deleteDocuments', () => {
     expect(useProjectStore.getState().currProject?.documents).toEqual([]);
   });
 
+  it('deletes the applets of a deleted workflow with it', async () => {
+    const applet = doc('app1', 'applet', { type: 'hermesApplet', desc: { datasourceName: 'applet', workflowDocId: 'doc1' } });
+    setProject([doc('doc1', 'a'), applet]);
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'P', documents: [] } });
+
+    expect(await deleteDocuments(['doc1'])).toBe(true);
+
+    expect(sent()).toEqual({ docIds: ['doc1', 'app1'] });
+  });
+
   it('says so and keeps the project when the call fails', async () => {
     const documents = [doc('doc1', 'a')];
     setProject(documents);

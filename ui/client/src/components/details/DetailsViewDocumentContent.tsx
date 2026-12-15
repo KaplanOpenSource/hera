@@ -15,6 +15,7 @@ import { AgentConfigEditor } from '../agents/AgentConfigEditor';
 import { AppletWorkflowButton } from '../applet/AppletWorkflowButton';
 import { AppletDesc, isAppletDoc } from '../applet/appletDocs';
 import { OpenAppletButton } from '../applet/OpenAppletButton';
+import { OpenAppletPageButton } from '../applet/OpenAppletPageButton';
 import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
 import { DeleteDocumentButton } from './DeleteDocumentButton';
 import { DetailsViewDocumentHeader } from './DetailsViewDocumentHeader';
@@ -86,6 +87,7 @@ export const DetailsViewDocumentContent = ({
             save={saveShownDoc}
           />
         )}
+        {isAppletDoc(doc) && <OpenAppletPageButton projectName={doc.project.name} docId={doc.docid} />}
         {isAppletDoc(doc) && <AppletWorkflowButton workflowDocId={(doc.data.desc as AppletDesc).workflowDocId} />}
         {isChanged
           ? (<>
