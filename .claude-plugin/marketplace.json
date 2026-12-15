@@ -1,0 +1,16 @@
+{
+  "name": "hera",
+  "owner": {
+    "name": "KaplanOpenSource"
+  },
+  "metadata": {
+    "description": "Claude Code skills for working with Hera and Hermes from any project"
+  },
+  "plugins": [
+    {
+      "name": "hera",
+      "source": "./claude-plugin",
+      "description": "Skills that teach Claude the Hera data layer, its toolkits, and Hermes workflows"
+    }
+  ]
+}
