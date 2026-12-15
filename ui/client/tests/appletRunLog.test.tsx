@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { AppletRunLog } from '../src/components/applet/AppletRunLog';
 import { useWorkflowRunStore, WorkflowRunStatus } from '../src/stores/useWorkflowRunStore';
 
@@ -64,5 +64,26 @@ describe('AppletRunLog', () => {
     render(<AppletRunLog workflowName="w" />);
     expect(screen.queryByRole('button', { name: 'Past runs' })).toBeNull();
     expect(screen.queryByTestId('past-runs-badge')).toBeNull();
+  });
+
+  it('hides the info and debug lines at first', () => {
+    setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'INFO: info line\nDEBUG: debug line\nplain output line' }]);
+    render(<AppletRunLog workflowName="w" />);
+
+    expect(screen.getByText('plain output line')).toBeTruthy();
+    expect(screen.queryByText('INFO: info line')).toBeNull();
+    expect(screen.queryByText('DEBUG: debug line')).toBeNull();
+  });
+
+  it('saves a filter change apart from the normal log filters', () => {
+    const normalSaved = localStorage.getItem('hera-workflow-log-filters');
+    setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'INFO: info line\nplain output line' }]);
+    render(<AppletRunLog workflowName="w" />);
+
+    fireEvent.click(screen.getByText('Info 1'));
+
+    expect(screen.getByText('INFO: info line')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('hera-applet-log-filters')!).state.visible.INFO).toBe(true);
+    expect(localStorage.getItem('hera-workflow-log-filters')).toBe(normalSaved);
   });
 });

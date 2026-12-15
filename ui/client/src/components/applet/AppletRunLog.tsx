@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { useWorkflowRunStore, WorkflowRunStatus } from '../../stores/useWorkflowRunStore';
 import { WorkflowOutputView } from '../workflow/log/WorkflowOutputView';
+import { useAppletLogFilters } from './useAppletLogFilters';
 
 // The log of this browser tab's run of one workflow, with no past-runs list.
 export const AppletRunLog = ({
@@ -9,6 +10,7 @@ export const AppletRunLog = ({
   workflowName: string,
 }) => {
   const run = useWorkflowRunStore((state) => { return state.runs[workflowName]; });
+  useAppletLogFilters();
 
   let error: string | null = null;
   if (run?.status === WorkflowRunStatus.Error) {

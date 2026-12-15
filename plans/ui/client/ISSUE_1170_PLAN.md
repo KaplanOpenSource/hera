@@ -95,6 +95,7 @@ All new code goes in `ui/client/src/components/applet/`. The feature stays self-
 
 - New `AppletCanvas.tsx`: shows the graph read-only. It outlines the step that runs. Edits go nowhere.
 - New `AppletRunLog.tsx`: shows `WorkflowOutputView` fed from `useWorkflowRunStore` for this workflow. No past-runs list.
+- New `useAppletLogFilters.ts`: in the applet tab, the log hides Info, Debug and Technical lines at first, and saves its filter choices apart.
 - `AppletPage` renders the existing `RunWorkflowButton` with the edited doc, without `save` and `isChanged`.
 - "Busy" uses the snackbar the button already shows. No change to the button.
 - New `OpenAppletButton.tsx`, props `{ projectName, docId, isChanged, save, sx }`:
