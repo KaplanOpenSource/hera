@@ -1,13 +1,14 @@
-import { Box, Menu, MenuItem, SxProps, Theme } from '@mui/material';
-import { MouseEvent, useState } from 'react';
+import { OpenInNew } from '@mui/icons-material';
+import { SxProps, Theme } from '@mui/material';
+import { useMemo, useState } from 'react';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
-import { appletPath } from '../../shared/projectPath';
-import { useViewSettingsStore } from '../../stores/useViewSettingsStore';
-import { OpenAppletButtonIcon } from './OpenAppletButtonIcon';
+import { WorkflowDesc } from '../../shared/types';
+import { useProjectStore } from '../../stores/useProjectStore';
+import { AppletsDialog } from './AppletsDialog';
 
-const TITLE = 'Open as applet in a new tab (shows the saved workflow, right click for options)';
+const TITLE = 'Applets of this workflow';
 
-// Opens a workflow document's applet page in a new browser tab, optionally saving first.
+// Opens the dialog that lists, opens and makes the applets of a workflow document.
 export const OpenAppletButton = ({
   projectName,
   docId,
@@ -23,92 +24,38 @@ export const OpenAppletButton = ({
   save?: () => Promise<void>,
   sx?: SxProps<Theme>,
 }) => {
-  const [menuAnchor, setMenuAnchor] = useState<{ x: number, y: number } | null>(null);
-  const saveBeforeOpen = useViewSettingsStore(state => state.viewSettings.alwaysSaveBeforeRun);
-  const setViewSettings = useViewSettingsStore(state => state.setViewSettings);
+  const [open, setOpen] = useState(false);
+  const currProject = useProjectStore(state => state.currProject);
+  const getProject = useProjectStore(state => state.getProject);
 
-  const canSave = Boolean(save);
-  // Only save on click when there is something to save.
-  const saveOnClick = saveBeforeOpen && canSave && Boolean(isChanged);
-
-  const doOpen = async (withSave: boolean) => {
-    const address = appletPath(projectName, docId);
-    if (!withSave || !save) {
-      window.open(address, '_blank');
-      return;
+  // getProject builds a new object on every call, so keep one per loaded project.
+  const workflowName = useMemo(() => {
+    const doc = getProject()?.allDocuments.find(d => d.docid === docId);
+    if (!doc) {
+      return '';
     }
-    // Open the tab inside the click; browsers may block it after the save.
-    const tab = window.open('', '_blank');
-    await save();
-    if (tab) {
-      tab.location.href = address;
-    } else {
-      window.open(address, '_blank');
-    }
-  };
-
-  const openMenu = (e: MouseEvent) => {
-    e.preventDefault();
-    setMenuAnchor({ x: e.clientX, y: e.clientY });
-  };
-
-  const closeMenu = () => {
-    return setMenuAnchor(null);
-  };
-
-  const openFromMenu = (withSave: boolean) => {
-    closeMenu();
-    doOpen(withSave);
-  };
-
-  const setSaveBeforeOpen = (value: boolean) => {
-    setViewSettings({ alwaysSaveBeforeRun: value });
-    closeMenu();
-  };
-
-  let anchorPosition: { top: number, left: number } | undefined = undefined;
-  if (menuAnchor) {
-    anchorPosition = { top: menuAnchor.y, left: menuAnchor.x };
-  }
+    return (doc.data.desc as WorkflowDesc).workflowName ?? doc.name;
+  }, [currProject, getProject, docId]);
 
   return (
     <>
-      {/* The context menu lives on the wrapper, like the Run button's. */}
-      <Box component="span" onContextMenu={openMenu} sx={{ display: 'inline-flex' }}>
-        <ButtonTooltip
-          title={TITLE}
-          aria-label={TITLE}
-          onClick={() => doOpen(saveOnClick)}
-          sx={sx}
-        >
-          <OpenAppletButtonIcon showSaveBadge={saveBeforeOpen && canSave} />
-        </ButtonTooltip>
-      </Box>
-      <Menu
-        open={Boolean(menuAnchor)}
-        onClose={closeMenu}
-        anchorReference="anchorPosition"
-        anchorPosition={anchorPosition}
+      <ButtonTooltip
+        title={TITLE}
+        aria-label={TITLE}
+        onClick={() => setOpen(true)}
+        sx={sx}
       >
-        <MenuItem onClick={() => openFromMenu(false)}>
-          Open applet
-        </MenuItem>
-        {canSave && (
-          <MenuItem onClick={() => openFromMenu(true)} disabled={!isChanged}>
-            Save and open applet
-          </MenuItem>
-        )}
-        {canSave && !saveBeforeOpen && (
-          <MenuItem onClick={() => setSaveBeforeOpen(true)}>
-            Auto save before run
-          </MenuItem>
-        )}
-        {canSave && saveBeforeOpen && (
-          <MenuItem onClick={() => setSaveBeforeOpen(false)}>
-            Stop auto save before run
-          </MenuItem>
-        )}
-      </Menu>
+        <OpenInNew />
+      </ButtonTooltip>
+      <AppletsDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        projectName={projectName}
+        workflowDocId={docId}
+        workflowName={workflowName}
+        isChanged={isChanged}
+        save={save}
+      />
     </>
   );
 };

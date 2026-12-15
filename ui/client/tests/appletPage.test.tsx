@@ -51,7 +51,21 @@ const PLAIN_DOC: any = {
   desc: { datasourceName: 'Stations' },
 };
 
-const loadProject = (name: string, documents: any[]) => {
+const APPLET_ID = 'applet1';
+
+const appletDoc = (name: string, workflowDocId: string): any => {
+  return {
+    _cls: 'Simulations',
+    _id: { $oid: APPLET_ID },
+    projectName: 'P',
+    type: 'hermesApplet',
+    resource: '',
+    dataFormat: 'string',
+    desc: { datasourceName: name, workflowDocId },
+  };
+};
+
+const loadProject =(name: string, documents: any[]) => {
   useProjectStore.setState({ currProjectName: name, currProject: { name, documents } });
 };
 
@@ -150,6 +164,23 @@ describe('AppletPage', () => {
 
     expect(screen.getByDisplayValue('of11')).toBeTruthy();
     expect(screen.queryByDisplayValue('of10')).toBeNull();
+  });
+
+  it('shows the linked workflow with the applet name as title for an applet id', () => {
+    loadProject('P', [workflowDoc('Flow'), appletDoc('My applet', WORKFLOW_ID)]);
+
+    renderApplet(`/P/applet/${APPLET_ID}`);
+
+    expect(screen.getByText('My applet')).toBeTruthy();
+    expect(screen.getByDisplayValue('of10')).toBeTruthy();
+  });
+
+  it('says the workflow was not found for an applet whose workflow is gone', () => {
+    loadProject('P', [appletDoc('My applet', 'gone')]);
+
+    renderApplet(`/P/applet/${APPLET_ID}`);
+
+    expect(screen.getByText('Workflow not found')).toBeTruthy();
   });
 
   it('does not put edits in the project store', () => {

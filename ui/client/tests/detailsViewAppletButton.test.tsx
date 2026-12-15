@@ -5,7 +5,7 @@ import { DocumentObj, ProjectObj } from '../src/objects/ProjectObj';
 import { WORKFLOW_DOC_TYPE } from '../src/shared/workflow';
 import { useProjectStore } from '../src/stores/useProjectStore';
 
-const TOOLTIP = 'Open as applet in a new tab (shows the saved workflow, right click for options)';
+const TOOLTIP = 'Applets of this workflow';
 
 const makeDoc = (type: string, desc: { [key: string]: unknown }) => {
   const data = { _id: { $oid: '1' }, _cls: 'C', type, desc, resource: '/r' } as any;

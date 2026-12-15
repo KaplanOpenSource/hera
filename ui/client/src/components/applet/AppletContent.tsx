@@ -10,19 +10,22 @@ import { AppletRunLog } from './AppletRunLog';
 export const AppletContent = ({
   projectName,
   workflowName,
+  title,
   savedDoc,
   desc,
   setDesc,
 }: {
   projectName: string,
   workflowName: string,
+  // The applet name for an applet document, else the workflow name.
+  title: string,
   savedDoc: DocumentObj,
   desc: WorkflowDesc,
   setDesc: (desc: WorkflowDesc) => void,
 }) => {
   return (<>
     <Typography variant="h4">
-      {workflowName}
+      {title}
     </Typography>
     {/* A long form scrolls inside its own box, so the page never does. */}
     <Box sx={{ maxWidth: '900px', flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>

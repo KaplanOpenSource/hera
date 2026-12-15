@@ -8,6 +8,7 @@ import { useProjectStore } from '../../stores/useProjectStore';
 import { AppletContent } from './AppletContent';
 import { AppletPageStatus } from './AppletPageStatus';
 import { AppletStatusMessage } from './AppletStatusMessage';
+import { workflowDocOfAddress } from './appletDocs';
 import { appletWorkflowStatus, isShowableWorkflow } from './appletWorkflowStatus';
 
 // A saved workflow as a simple page: no header, no tree, no tabs, no graph.
@@ -24,11 +25,11 @@ export const AppletPage = () => {
   const project = useMemo(() => {
     return getProject();
   }, [currProject, getProject]);
-  const savedDoc = useMemo(() => {
+  const { workflowDoc: savedDoc, appletDoc } = useMemo(() => {
     if (!project || project.name !== projectName) {
-      return undefined;
+      return { workflowDoc: undefined, appletDoc: undefined };
     }
-    return project.allDocuments.find(d => d.docid === docId);
+    return workflowDocOfAddress(project, docId);
   }, [project, projectName, docId]);
 
   // Started once per document, so a project reload does not drop typed values.
@@ -40,6 +41,11 @@ export const AppletPage = () => {
   }, [savedDoc, descDocId, docId]);
 
   const workflowName = desc?.workflowName ?? savedDoc?.name ?? '';
+  // An applet document shows its own name; the default applet shows the workflow name.
+  let title = workflowName;
+  if (appletDoc) {
+    title = appletDoc.name;
+  }
   const descStarted = desc !== undefined && descDocId === docId;
   const status = appletWorkflowStatus({ project, projectName, projectNames, savedDoc, descStarted });
 
@@ -61,6 +67,7 @@ export const AppletPage = () => {
         <AppletContent
           projectName={projectName}
           workflowName={workflowName}
+          title={title}
           savedDoc={savedDoc}
           desc={desc}
           setDesc={setDesc}
