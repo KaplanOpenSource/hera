@@ -53,7 +53,7 @@ const PLAIN_DOC: any = {
 
 const APPLET_ID = 'applet1';
 
-const appletDoc = (name: string, workflowDocId: string): any => {
+const appletDoc = (name: string, workflowDocId: string, layout?: any): any => {
   return {
     _cls: 'Simulations',
     _id: { $oid: APPLET_ID },
@@ -61,8 +61,16 @@ const appletDoc = (name: string, workflowDocId: string): any => {
     type: 'hermesApplet',
     resource: '',
     dataFormat: 'string',
-    desc: { datasourceName: name, workflowDocId },
+    desc: { datasourceName: name, workflowDocId, layout },
   };
+};
+
+const LAYOUT = {
+  items: [
+    { id: 'title', kind: 'title', x: 0, y: 0, w: 12, h: 1 },
+    { id: 'note', kind: 'text', text: 'Read me first', size: 'small', x: 0, y: 1, w: 12, h: 1 },
+    { id: 'p', kind: 'param', nodeName: 'Parameters', path: 'OFversion', x: 0, y: 2, w: 6, h: 1 },
+  ],
 };
 
 const loadProject =(name: string, documents: any[]) => {
@@ -190,5 +198,39 @@ describe('AppletPage', () => {
 
     expect(screen.getByText('Flow')).toBeTruthy();
     expect(useProjectStore.getState().editedDocs).toEqual({});
+  });
+
+  it('shows the layout of an applet that has one', () => {
+    loadProject('P', [workflowDoc('Flow'), appletDoc('My applet', WORKFLOW_ID, LAYOUT)]);
+
+    const { container } = renderApplet(`/P/applet/${APPLET_ID}`);
+
+    expect(screen.getByRole('heading', { name: 'My applet' })).toBeTruthy();
+    expect(screen.getByText('Read me first')).toBeTruthy();
+    expect(screen.getByDisplayValue('of10')).toBeTruthy();
+    expect(container.querySelector('.react-grid-layout')).not.toBeNull();
+    // The plain form's per-node section is not there.
+    expect(screen.queryByRole('region', { name: 'Parameters' })).toBeNull();
+  });
+
+  it('shows an applet with no layout as the plain form', () => {
+    loadProject('P', [workflowDoc('Flow'), appletDoc('My applet', WORKFLOW_ID)]);
+
+    const { container } = renderApplet(`/P/applet/${APPLET_ID}`);
+
+    expect(screen.getByRole('heading', { name: 'My applet' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Parameters' })).toBeTruthy();
+    expect(container.querySelector('.react-grid-layout')).toBeNull();
+  });
+
+  it('shows the default applet as the plain form', () => {
+    loadProject('P', [workflowDoc('Flow'), appletDoc('My applet', WORKFLOW_ID, LAYOUT)]);
+
+    const { container } = renderApplet(`/P/applet/${WORKFLOW_ID}`);
+
+    expect(screen.getByRole('heading', { name: 'Flow' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Parameters' })).toBeTruthy();
+    expect(screen.queryByText('Read me first')).toBeNull();
+    expect(container.querySelector('.react-grid-layout')).toBeNull();
   });
 });

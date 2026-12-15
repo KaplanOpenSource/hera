@@ -5,6 +5,8 @@ import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
 import { AppletCanvas } from './AppletCanvas';
 import { AppletParamsForm } from './AppletParamsForm';
 import { AppletRunLog } from './AppletRunLog';
+import { AppletLayout } from './layout/AppletLayout';
+import { AppletLayoutView } from './layout/AppletLayoutView';
 
 // The ready applet: the title, the form, the Run button, the read-only graph and the log.
 export const AppletContent = ({
@@ -14,6 +16,7 @@ export const AppletContent = ({
   savedDoc,
   desc,
   setDesc,
+  layout,
 }: {
   projectName: string,
   workflowName: string,
@@ -22,15 +25,26 @@ export const AppletContent = ({
   savedDoc: DocumentObj,
   desc: WorkflowDesc,
   setDesc: (desc: WorkflowDesc) => void,
+  // The author's arrangement of the title and form; without it they show as a plain list.
+  layout?: AppletLayout,
 }) => {
   return (<>
-    <Typography variant="h4">
-      {title}
-    </Typography>
+    {!layout && (
+      <Typography variant="h4">
+        {title}
+      </Typography>
+    )}
     {/* A long form scrolls inside its own box, so the page never does. */}
-    <Box sx={{ maxWidth: '900px', flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
-      <AppletParamsForm desc={desc} setDesc={setDesc} />
-    </Box>
+    {!layout && (
+      <Box sx={{ maxWidth: '900px', flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
+        <AppletParamsForm desc={desc} setDesc={setDesc} />
+      </Box>
+    )}
+    {layout && (
+      <Box sx={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
+        <AppletLayoutView layout={layout} title={title} desc={desc} setDesc={setDesc} />
+      </Box>
+    )}
     {/* No save is passed: the applet never saves the document. */}
     <Box sx={{ display: 'flex' }}>
       <RunWorkflowButton

@@ -62,3 +62,34 @@ describe('Go to the workflow button in the document title row', () => {
     expect(screen.queryByRole('button', { name: 'Open the applet in a new tab' })).toBeNull();
   });
 });
+
+describe('Applet layout editor in the document view', () => {
+  const workflowData = {
+    _id: { $oid: 'wf1' },
+    _cls: 'C',
+    type: WORKFLOW_DOC_TYPE,
+    desc: { workflow: { nodeList: ['Parameters'], nodes: { Parameters: { type: 'general.Parameters', Execution: { input_parameters: { OFversion: 'of10' } } } } } },
+    resource: '',
+  };
+  const layout = { items: [{ id: 'title', kind: 'title', x: 0, y: 0, w: 12, h: 1 }] };
+
+  it('shows for an applet document, without layout in the tree', () => {
+    useProjectStore.setState({ currProjectName: 'P', currProject: { name: 'P', documents: [workflowData] } as any });
+    render(
+      <MemoryRouter>
+        <DetailsViewDocumentContent doc={makeDoc('hermesApplet', { datasourceName: 'App', workflowDocId: 'wf1', layout })} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Applet layout')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reset layout' })).toBeTruthy();
+    expect(screen.getByText('workflowDocId')).toBeTruthy();
+    expect(screen.queryByText('layout')).toBeNull();
+  });
+
+  it('does not show for a workflow document', () => {
+    render(<DetailsViewDocumentContent doc={makeDoc(WORKFLOW_DOC_TYPE, { workflow: workflowData.desc.workflow })} />);
+
+    expect(screen.queryByText('Applet layout')).toBeNull();
+  });
+});

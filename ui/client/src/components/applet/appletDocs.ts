@@ -3,12 +3,14 @@ import { DocumentObj } from '../../objects/DocumentObj';
 import { ProjectObj } from '../../objects/ProjectObj';
 import { Collection, DocumentDesc } from '../../shared/types';
 import { useProjectStore } from '../../stores/useProjectStore';
+import { AppletLayout } from './layout/AppletLayout';
 
 export const APPLET_DOC_TYPE = 'hermesApplet';
 
-// The desc of an applet document: its name and the workflow it shows.
+// The desc of an applet document: its name, the workflow it shows and how its page is arranged.
 export interface AppletDesc extends DocumentDesc {
   workflowDocId?: string;
+  layout?: AppletLayout;
 }
 
 // The documents an applet address points at.

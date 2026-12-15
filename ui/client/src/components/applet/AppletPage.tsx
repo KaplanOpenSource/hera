@@ -3,13 +3,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FetchProjects } from '../../io/FetchProjects';
 import { WorkflowDesc } from '../../shared/types';
+import { getWorkflowBlock } from '../../shared/workflow';
 import { useProjectListStore } from '../../stores/useProjectListStore';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { AppletContent } from './AppletContent';
 import { AppletPageStatus } from './AppletPageStatus';
 import { AppletStatusMessage } from './AppletStatusMessage';
-import { workflowDocOfAddress } from './appletDocs';
+import { AppletDesc, workflowDocOfAddress } from './appletDocs';
 import { appletWorkflowStatus, isShowableWorkflow } from './appletWorkflowStatus';
+import { AppletLayout } from './layout/AppletLayout';
+import { layoutForWorkflow } from './layout/appletLayouts';
 
 // A saved workflow as a simple page: no header, no tree, no tabs, no graph.
 export const AppletPage = () => {
@@ -47,6 +50,16 @@ export const AppletPage = () => {
     title = appletDoc.name;
   }
   const descStarted = desc !== undefined && descDocId === docId;
+  // Only an applet document with a layout is arranged; any other applet shows the plain list.
+  const savedLayout = (appletDoc?.data.desc as AppletDesc | undefined)?.layout;
+  const workflowValue = desc?.workflow;
+  const layout = useMemo(() => {
+    let fitted: AppletLayout | undefined = undefined;
+    if (savedLayout) {
+      fitted = layoutForWorkflow(savedLayout, getWorkflowBlock(workflowValue));
+    }
+    return fitted;
+  }, [savedLayout, workflowValue]);
   const status = appletWorkflowStatus({ project, projectName, projectNames, savedDoc, descStarted });
 
   return (<>
@@ -71,6 +84,7 @@ export const AppletPage = () => {
           savedDoc={savedDoc}
           desc={desc}
           setDesc={setDesc}
+          layout={layout}
         />
       )}
     </Box>
