@@ -3,6 +3,15 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
+
+// The applet shows the graph; stub it and the node catalog, so no React Flow and no fetch.
+vi.mock('../src/components/workflow/useNodeCatalog', () => ({
+  useNodeCatalog: (selector: (state: { catalog: unknown[] }) => unknown) => selector({ catalog: [] }),
+  NodeCatalogReader: () => null,
+}));
+vi.mock('../src/components/workflow/WorkflowGraph', () => ({
+  WorkflowGraphWrapper: () => null,
+}));
 vi.mock('../src/io/snackbar', () => ({
   pushRunning: () => 'k',
   pushError: () => 'k',

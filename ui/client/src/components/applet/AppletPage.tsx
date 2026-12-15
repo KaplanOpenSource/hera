@@ -47,7 +47,9 @@ export const AppletPage = () => {
     <FetchProjects urlProjectName={projectName} />
     <Box
       sx={{
-        minHeight: '100vh',
+        height: '100vh',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         gap: 2,

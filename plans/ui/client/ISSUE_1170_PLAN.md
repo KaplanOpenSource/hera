@@ -5,7 +5,8 @@ Issue: https://github.com/KaplanOpenSource/hera/issues/1170
 ## Goal
 
 Let a person run a saved workflow from a simple page.
-The page shows only the workflow's parameters, a Run button and the log.
+The page shows the workflow's parameters, a Run button, the graph and the log.
+The graph is read-only. The user sees the flow and which step runs.
 The person does not need to know Hera or Hermes.
 
 ## What an applet is
@@ -15,7 +16,8 @@ An applet is another view of the same workflow document.
 
 Address: `/<projectName>/applet/<docId>`
 
-The page shows no Hera-UI controls: no header, no tree, no tabs, no graph.
+The page shows no Hera-UI controls: no header, no tree, no tabs.
+It shows the graph read-only, so the user sees the flow and which step runs.
 An "Open as applet" button on a workflow opens this address in a new browser tab.
 To share an applet, copy the address.
 
@@ -29,7 +31,7 @@ To share an applet, copy the address.
 - Typed values stay in the browser. They are never saved to the document.
 - Run sends the whole edited document, as the normal Run does.
 - After a run the user sees the log only.
-- Read-only means the editor is not shown. The server does not block anything.
+- Read-only means the graph cannot be edited. The server does not block anything.
 - Values that are references (text with `{`) are shown locked.
 
 ## Not in this version
@@ -65,11 +67,11 @@ All new code goes in `ui/client/src/components/applet/`. The feature stays self-
   - Reads the project from `useProjectStore` and finds the document by `docid`.
   - Shows a message when: still loading, project not found, document not found, not a workflow.
   - Holds the edited `desc` in `useState`. It must not reset when the project reloads.
-  - Shows the workflow name, the form, the Run button and the log.
-  - The log sits in a box of fixed height and scrolls inside it.
+  - Shows the workflow name, the form, the Run button, the read-only graph and the log.
+  - The graph and the log sit side by side, in boxes of fixed height. The log scrolls inside its box.
 - New `AppletStatusMessage.tsx`: shows the message for a page status.
 - New `appletWorkflowStatus.ts`: tells what the page can show.
-- New `AppletContent.tsx`: shows the title, the form, the Run button and the log.
+- New `AppletContent.tsx`: shows the title, the form, the Run button, the graph and the log.
 - Does not mount `Dashboard`, `DashboardHeader` or `ProjectLayout`.
 - `WorkflowRunPoller` is already mounted in `App.tsx` above the routes. Do not mount it again.
 
@@ -91,6 +93,7 @@ All new code goes in `ui/client/src/components/applet/`. The feature stays self-
 
 ### Part C - run, log and button
 
+- New `AppletCanvas.tsx`: shows the graph read-only. It outlines the step that runs. Edits go nowhere.
 - New `AppletRunLog.tsx`: shows `WorkflowOutputView` fed from `useWorkflowRunStore` for this workflow. No past-runs list.
 - `AppletPage` renders the existing `RunWorkflowButton` with the edited doc, without `save` and `isChanged`.
 - "Busy" uses the snackbar the button already shows. No change to the button.

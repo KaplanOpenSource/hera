@@ -8,6 +8,15 @@ vi.mock('../src/io/FetchProjects', () => ({
   FetchProjects: () => null,
 }));
 
+// The applet shows the graph; stub it and the node catalog, so no React Flow and no fetch.
+vi.mock('../src/components/workflow/useNodeCatalog', () => ({
+  useNodeCatalog: (selector: (state: { catalog: unknown[] }) => unknown) => selector({ catalog: [] }),
+  NodeCatalogReader: () => null,
+}));
+vi.mock('../src/components/workflow/WorkflowGraph', () => ({
+  WorkflowGraphWrapper: () => null,
+}));
+
 const mockPushError = vi.fn();
 vi.mock('../src/io/snackbar', () => ({
   pushInfo: vi.fn(),
