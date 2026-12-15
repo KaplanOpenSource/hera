@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyLog, LogLineKind } from '../src/components/workflow/log/classifyLog';
+import { classifyChunk, classifyLog, LogLineKind } from '../src/components/workflow/log/classifyLog';
 
 describe('classifyLog', () => {
   it('classifies lines by their level prefix', () => {
@@ -62,5 +62,12 @@ describe('classifyLog', () => {
       LogLineKind.Technical,
       LogLineKind.Technical,
     ]);
+  });
+
+  it('treats the untagged lines of a filler chunk as technical, not task output', () => {
+    const text = 'UserWarning: opened before fork\nDEBUG: checking';
+    expect(classifyChunk('__preamble__', text).map((l) => { return l.kind; })).toEqual([LogLineKind.Technical, LogLineKind.Debug]);
+    expect(classifyChunk('__between__', text)[0].kind).toBe(LogLineKind.Technical);
+    expect(classifyChunk('SayHello_0', text)[0].kind).toBe(LogLineKind.Output);
   });
 });

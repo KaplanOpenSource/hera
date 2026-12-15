@@ -31,7 +31,7 @@ describe('AppletRunLog', () => {
   });
 
   it('shows the chunks of a running run with a running hint', () => {
-    setRun(WorkflowRunStatus.Running, '', [{ name: '__preamble__', text: 'partial line while running' }]);
+    setRun(WorkflowRunStatus.Running, '', [{ name: 'SayHello_0', text: 'partial line while running' }]);
     render(<AppletRunLog workflowName="w" />);
 
     expect(screen.getByText('Running…')).toBeTruthy();
@@ -39,7 +39,7 @@ describe('AppletRunLog', () => {
   });
 
   it('shows the chunks of a finished run', () => {
-    setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'final output line' }]);
+    setRun(WorkflowRunStatus.Done, '', [{ name: 'SayHello_0', text: 'final output line' }]);
     render(<AppletRunLog workflowName="w" />);
 
     expect(screen.queryByText('Running…')).toBeNull();
@@ -47,7 +47,7 @@ describe('AppletRunLog', () => {
   });
 
   it('shows the error of a failed run', () => {
-    setRun(WorkflowRunStatus.Error, 'it broke', [{ name: '__between__', text: 'log that led to the failure' }]);
+    setRun(WorkflowRunStatus.Error, 'it broke', [{ name: 'SayHello_0', text: 'log that led to the failure' }]);
     render(<AppletRunLog workflowName="w" />);
 
     expect(screen.getByText('it broke')).toBeTruthy();
@@ -60,14 +60,14 @@ describe('AppletRunLog', () => {
     expect(screen.queryByTestId('past-runs-badge')).toBeNull();
     cleanup();
 
-    setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'final output line' }]);
+    setRun(WorkflowRunStatus.Done, '', [{ name: 'SayHello_0', text: 'final output line' }]);
     render(<AppletRunLog workflowName="w" />);
     expect(screen.queryByRole('button', { name: 'Past runs' })).toBeNull();
     expect(screen.queryByTestId('past-runs-badge')).toBeNull();
   });
 
   it('hides the info and debug lines at first', () => {
-    setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'INFO: info line\nDEBUG: debug line\nplain output line' }]);
+    setRun(WorkflowRunStatus.Done, '', [{ name: 'SayHello_0', text: 'INFO: info line\nDEBUG: debug line\nplain output line' }]);
     render(<AppletRunLog workflowName="w" />);
 
     expect(screen.getByText('plain output line')).toBeTruthy();
@@ -86,6 +86,19 @@ describe('AppletRunLog', () => {
     expect(screen.getByText('hello from hera')).toBeTruthy();
     expect(screen.queryByText('between')).toBeNull();
     expect(screen.getByText('Quiet_0')).toBeTruthy();
+  });
+
+  it('treats the untagged lines of a filler as technical, so they start hidden', () => {
+    setRun(WorkflowRunStatus.Done, '', [
+      { name: '__preamble__', text: 'UserWarning: opened before fork\n' },
+      { name: 'SayHello_0', text: 'hello from hera\n' },
+    ]);
+    render(<AppletRunLog workflowName="w" />);
+
+    expect(screen.queryByText('UserWarning: opened before fork')).toBeNull();
+    fireEvent.click(screen.getByText('Technical 2'));
+    expect(screen.getByText('UserWarning: opened before fork')).toBeTruthy();
+    fireEvent.click(screen.getByText('Technical 2'));
   });
 
   it('saves a filter change apart from the normal log filters', () => {

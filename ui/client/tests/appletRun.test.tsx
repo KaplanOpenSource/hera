@@ -195,7 +195,7 @@ describe('AppletPage run', () => {
     mocks.getJson.mockResolvedValueOnce({
       status: 'done',
       error: '',
-      chunks: [{ name: '__between__', text: 'hello from the applet run\n' }],
+      chunks: [{ name: 'SayHello_0', text: 'hello from the applet run\n' }],
     });
     renderApplet();
     expect(screen.getByText('No run yet.')).toBeTruthy();
