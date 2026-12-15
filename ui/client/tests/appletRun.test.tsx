@@ -67,7 +67,7 @@ const renderApplet = () => {
     <MemoryRouter initialEntries={[`/P/applet/${WORKFLOW_ID}`]}>
       <WorkflowRunPoller />
       <Routes>
-        <Route path="/:projectName/applet/:docId" element={<AppletPage />} />
+        <Route path="/:projectName/applet/:appletKey" element={<AppletPage />} />
       </Routes>
     </MemoryRouter>
   );
