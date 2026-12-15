@@ -6,9 +6,11 @@ import {
   itemLabel,
   layoutForWorkflow,
   paramLeafOf,
+  shownParamLabel,
   shownPlaces,
   withItemRemoved,
   withItemRestored,
+  withLabel,
   withNewText,
   withPlaces,
   withText,
@@ -39,7 +41,7 @@ describe('defaultLayout', () => {
     const block: WorkflowBlock = { nodeList: ['run'], nodes: { run: { type: 'general.RunOsCommand' } } };
 
     expect(defaultLayout(block)).toEqual({
-      items: [{ id: 'title', kind: AppletItemKind.Title, x: 0, y: 0, w: 6, h: 1 }],
+      items: [{ id: 'title', kind: AppletItemKind.Title, x: 0, y: 0, w: 12, h: 1 }],
     });
   });
 
@@ -55,8 +57,8 @@ describe('defaultLayout', () => {
       'param:Second:mesh.fine',
     ]);
     expect(layout.items.map(item => item.y)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(layout.items[1]).toMatchObject({ kind: AppletItemKind.Text, text: 'First', size: AppletTextSize.Heading, w: 6 });
-    expect(layout.items[5]).toMatchObject({ kind: AppletItemKind.Param, nodeName: 'Second', path: 'mesh.fine', x: 0, w: 6, h: 1 });
+    expect(layout.items[1]).toMatchObject({ kind: AppletItemKind.Text, text: 'First', size: AppletTextSize.Heading, w: 12 });
+    expect(layout.items[5]).toMatchObject({ kind: AppletItemKind.Param, nodeName: 'Second', path: 'mesh.fine', x: 0, w: 12, h: 1 });
   });
 });
 
@@ -90,7 +92,7 @@ describe('layoutForWorkflow', () => {
     const fitted = layoutForWorkflow(layout, block);
 
     expect(fitted.items.slice(0, 6)).toEqual(layout.items);
-    expect(fitted.items[6]).toMatchObject({ id: 'param:First:extra', kind: AppletItemKind.Param, nodeName: 'First', path: 'extra', x: 0, y: 6, w: 6, h: 1 });
+    expect(fitted.items[6]).toMatchObject({ id: 'param:First:extra', kind: AppletItemKind.Param, nodeName: 'First', path: 'extra', x: 0, y: 6, w: 12, h: 1 });
   });
 
   it('finds a value by its node and path, not by the box id', () => {
@@ -125,14 +127,14 @@ describe('shownPlaces', () => {
     const places = shownPlaces(hidden);
 
     expect(places.map(place => place.id)).not.toContain('param:First:name');
-    expect(places[0]).toEqual({ id: 'title', x: 0, y: 0, w: 6, h: 1 });
+    expect(places[0]).toEqual({ id: 'title', x: 0, y: 0, w: 12, h: 1 });
     expect(places.length).toBe(hidden.items.length - 1);
   });
 });
 
 describe('withItemRemoved and withItemRestored', () => {
-  it('hides a parameter and brings it back at the bottom', () => {
-    const layout = defaultLayout(twoNodes());
+  it('hides a parameter and brings it back full width at the bottom', () => {
+    const layout = withPlaces(defaultLayout(twoNodes()), [{ id: 'param:First:name', x: 0, y: 2, w: 4, h: 1 }]);
 
     const hidden = withItemRemoved(layout, 'param:First:name');
     expect(hidden.items[2].hidden).toBe(true);
@@ -140,7 +142,7 @@ describe('withItemRemoved and withItemRestored', () => {
 
     const restored = withItemRestored(hidden, 'param:First:name');
     expect(restored.items[2].hidden).toBeUndefined();
-    expect(restored.items[2]).toMatchObject({ x: 0, y: 6, w: 6, h: 1 });
+    expect(restored.items[2]).toMatchObject({ x: 0, y: 5, w: 12, h: 1 });
     expect(hiddenItems(restored)).toEqual([]);
   });
 
@@ -162,7 +164,7 @@ describe('withNewText and withText', () => {
   it('adds an empty normal text at the bottom with a free id', () => {
     const layout = withNewText(withNewText(defaultLayout(twoNodes())));
 
-    expect(layout.items[6]).toEqual({ id: 'text-1', kind: AppletItemKind.Text, text: '', size: AppletTextSize.Normal, x: 0, y: 6, w: 6, h: 2 });
+    expect(layout.items[6]).toEqual({ id: 'text-1', kind: AppletItemKind.Text, text: '', size: AppletTextSize.Normal, x: 0, y: 6, w: 12, h: 2 });
     expect(layout.items[7]).toMatchObject({ id: 'text-2', y: 8 });
   });
 
@@ -186,5 +188,25 @@ describe('paramLeafOf and itemLabel', () => {
     expect(itemLabel(layout.items[0], twoNodes())).toBe('Title');
     expect(itemLabel(layout.items[2], twoNodes())).toBe('First / Name');
     expect(itemLabel(layout.items[1], twoNodes())).toBe('First');
+  });
+});
+
+describe('withLabel and shownParamLabel', () => {
+  it('sets a label and shows it instead of the own name', () => {
+    const layout = withLabel(defaultLayout(twoNodes()), 'param:First:name', 'Case name');
+
+    expect(layout.items[2]).toMatchObject({ id: 'param:First:name', label: 'Case name' });
+    expect(shownParamLabel(layout.items[2], 'Name')).toBe('Case name');
+    expect(layout.items[0]).toEqual(defaultLayout(twoNodes()).items[0]);
+  });
+
+  it('removes the label when it is cleared, so the own name shows again', () => {
+    const labelled = withLabel(defaultLayout(twoNodes()), 'param:First:name', 'Case name');
+
+    const cleared = withLabel(labelled, 'param:First:name', '');
+
+    expect('label' in cleared.items[2]).toBe(false);
+    expect(cleared).toEqual(defaultLayout(twoNodes()));
+    expect(shownParamLabel(cleared.items[2], 'Name')).toBe('Name');
   });
 });

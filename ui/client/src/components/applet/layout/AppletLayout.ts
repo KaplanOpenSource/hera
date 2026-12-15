@@ -28,6 +28,8 @@ export interface AppletLayoutItem extends BoxPlace {
   // For a parameter: the general.Parameters node and the value's path in it.
   nodeName?: string;
   path?: string;
+  // For a parameter: the author's label, shown instead of the parameter's own name.
+  label?: string;
   // For a text.
   text?: string;
   size?: AppletTextSize;

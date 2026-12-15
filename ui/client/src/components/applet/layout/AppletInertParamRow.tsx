@@ -1,29 +1,40 @@
-import { Box } from '@mui/material';
-import { useEffect, useRef } from 'react';
+import { Typography } from '@mui/material';
 import { AppletParamRow } from '../AppletParamRow';
+import { AppletInPlaceText } from './AppletInPlaceText';
 
 const noChange = () => {
   return undefined;
 };
 
-// A parameter in the layout editor: the real row, which a mouse or the keyboard cannot reach.
+// A parameter in the layout editor: the label can be typed in place; the value cannot be reached.
 export const AppletInertParamRow = ({
+  ownName,
   label,
+  setLabel,
   value,
 }: {
+  // The parameter's own name, shown when there is no label.
+  ownName: string,
   label: string,
+  setLabel: (label: string) => void,
   value: any,
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
-
-  // React 18 has no inert prop, so it is set on the element.
-  useEffect(() => {
-    ref.current?.setAttribute('inert', '');
-  }, []);
+  let shown = ownName;
+  if (label !== '') {
+    shown = label;
+  }
 
   return (
-    <Box ref={ref} style={{ pointerEvents: 'none' }}>
-      <AppletParamRow label={label} value={value} setValue={noChange} />
-    </Box>
+    <AppletParamRow
+      label={shown}
+      value={value}
+      setValue={noChange}
+      inertValue
+      labelNode={(
+        <AppletInPlaceText text={label} setText={setLabel} ariaLabel="Label" placeholder={ownName} variant="body1">
+          <Typography>{shown}</Typography>
+        </AppletInPlaceText>
+      )}
+    />
   );
 };

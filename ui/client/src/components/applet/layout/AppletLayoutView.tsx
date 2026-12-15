@@ -7,7 +7,7 @@ import { AppletParamRow } from '../AppletParamRow';
 import { descWithParamValue } from '../appletParams';
 import { APPLET_GRID_COLS, APPLET_ROW_HEIGHT, AppletItemKind, AppletLayout, AppletTextSize } from './AppletLayout';
 import { AppletTextItem } from './AppletTextItem';
-import { paramLeafOf, shownPlaces } from './appletLayouts';
+import { paramLeafOf, shownParamLabel, shownPlaces } from './appletLayouts';
 
 // The applet's title and form, arranged as the author laid them out; nothing moves.
 export const AppletLayoutView = ({
@@ -45,7 +45,7 @@ export const AppletLayoutView = ({
     }
     return (
       <AppletParamRow
-        label={leaf.label}
+        label={shownParamLabel(item, leaf.label)}
         value={leaf.value}
         setValue={value => setDesc(descWithParamValue(desc, nodeName, path, value))}
       />

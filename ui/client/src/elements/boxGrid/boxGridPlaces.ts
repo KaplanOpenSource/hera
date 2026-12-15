@@ -66,6 +66,32 @@ export const boxesOnRow = (places: BoxPlace[], y: number): BoxPlace[] => {
   return row;
 };
 
+// Closes every row that no box covers: the boxes below move up one row per closed row.
+export const closeEmptyRows = (places: BoxPlace[]): BoxPlace[] => {
+  let bottom = 0;
+  for (const place of places) {
+    bottom = Math.max(bottom, place.y + place.h);
+  }
+  const emptyRows: number[] = [];
+  for (let y = 0; y < bottom; y++) {
+    if (boxesOnRow(places, y).length === 0) {
+      emptyRows.push(y);
+    }
+  }
+  return places.map((place) => {
+    let shift = 0;
+    for (const row of emptyRows) {
+      if (row < place.y) {
+        shift += 1;
+      }
+    }
+    if (shift === 0) {
+      return place;
+    }
+    return { ...place, y: place.y - shift };
+  });
+};
+
 // Splits the row width: each gets floor(cols / n), the last ones get the remainder.
 export const shareWidths = (count: number, cols: number): number[] => {
   const base = Math.floor(cols / count);

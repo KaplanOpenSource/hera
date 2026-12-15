@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BoxPlace } from '../src/elements/boxGrid/BoxPlace';
-import { boxesOverlap, dropBox, resizeBox, shareWidths } from '../src/elements/boxGrid/boxGridPlaces';
+import { boxesOverlap, closeEmptyRows, dropBox, resizeBox, shareWidths } from '../src/elements/boxGrid/boxGridPlaces';
 
 const COLS = 12;
 
@@ -192,5 +192,30 @@ describe('resizeBox', () => {
   it('keeps the box inside the grid', () => {
     const out = resizeBox([box('a', 6, 0, 6)], 'a', box('a', 6, 0, 9), COLS);
     expect(byId(out, 'a').w).toBe(6);
+  });
+});
+
+describe('closeEmptyRows', () => {
+  it('moves the boxes below a fully empty row up', () => {
+    const out = closeEmptyRows([box('a', 0, 0, 6), box('b', 0, 2, 12), box('c', 0, 5, 4, 2)]);
+    expect(out).toEqual([box('a', 0, 0, 6), box('b', 0, 1, 12), box('c', 0, 2, 4, 2)]);
+  });
+
+  it('closes empty rows at the top', () => {
+    expect(closeEmptyRows([box('a', 3, 4, 6)])).toEqual([box('a', 3, 0, 6)]);
+  });
+
+  it('never moves a box up next to others when no row is fully empty', () => {
+    const before = [box('a', 0, 0, 6), box('t', 6, 0, 6, 3), box('b', 0, 2, 6)];
+    expect(closeEmptyRows(before)).toEqual(before);
+  });
+
+  it('keeps the list order and the same objects for boxes that do not move', () => {
+    const before = [box('b', 0, 3, 12), box('a', 0, 0, 12)];
+    const out = closeEmptyRows(before);
+    expect(out.map((place) => {
+      return place.id;
+    })).toEqual(['b', 'a']);
+    expect(out[1]).toBe(before[1]);
   });
 });

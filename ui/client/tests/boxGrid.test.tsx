@@ -90,7 +90,7 @@ describe('BoxGrid', () => {
     expect(container.querySelectorAll('.react-resizable-handle').length).toBe(3);
   });
 
-  it('keeps a box in its row with empty rows above', () => {
+  it('shows a box in its saved row with empty rows above, without closing them', () => {
     render(<BoxGrid boxes={boxes} editable={true} renderBox={renderBox} rowHeight={ROW_HEIGHT} />);
     expect(translateY(gridItem('a'))).toBe(0);
     expect(translateY(gridItem('c'))).toBe(4 * (ROW_HEIGHT + BOX_GRID_GAP));
@@ -133,21 +133,54 @@ describe('BoxGrid', () => {
     ]);
   });
 
-  it('pushes covered boxes down on a finished resize', () => {
+  it('pushes covered boxes down on a finished resize and closes empty rows', () => {
     const onPlaces = vi.fn();
     render(<BoxGrid boxes={boxes} editable={true} renderBox={renderBox} onPlaces={onPlaces} />);
     const props = gridProps();
     const layout = layoutOf(boxes);
+    const resized: LayoutItem = { ...layout[0], w: 8 };
     act(() => {
       props.onResizeStart?.(layout, layout[0], layout[0], null, fakeEvent, null);
     });
+    const preview = gridProps().compactor?.compact([resized, layout[1], layout[2]], 12);
+    expect(preview?.map((item) => {
+      return [item.i, item.y];
+    })).toEqual([['a', 0], ['b', 1], ['c', 4]]);
     act(() => {
-      props.onResizeStop?.(layout, layout[0], { ...layout[0], w: 8 }, null, fakeEvent, null);
+      props.onResizeStop?.(layout, layout[0], resized, null, fakeEvent, null);
     });
     expect(onPlaces).toHaveBeenCalledWith([
       { id: 'a', x: 0, y: 0, w: 8, h: 1 },
       { id: 'b', x: 6, y: 1, w: 6, h: 1 },
-      { id: 'c', x: 0, y: 4, w: 12, h: 2 },
+      { id: 'c', x: 0, y: 2, w: 12, h: 2 },
+    ]);
+  });
+
+  it('closes the row a dropped box left, but not in the preview', () => {
+    const onPlaces = vi.fn();
+    const stacked: BoxPlace[] = [
+      { id: 'a', x: 0, y: 0, w: 6, h: 1 },
+      { id: 'b', x: 0, y: 1, w: 12, h: 1 },
+      { id: 'c', x: 0, y: 2, w: 12, h: 1 },
+    ];
+    render(<BoxGrid boxes={stacked} editable={true} renderBox={renderBox} onPlaces={onPlaces} />);
+    const props = gridProps();
+    const layout = layoutOf(stacked);
+    const droppedItem: LayoutItem = { ...layout[1], x: 6, y: 0, w: 12 };
+    act(() => {
+      props.onDragStart?.(layout, layout[1], layout[1], null, fakeEvent, null);
+    });
+    const preview = gridProps().compactor?.compact([layout[0], droppedItem, layout[2]], 12);
+    expect(preview?.map((item) => {
+      return [item.i, item.y];
+    })).toEqual([['a', 0], ['b', 0], ['c', 2]]);
+    act(() => {
+      props.onDragStop?.(layout, layout[1], droppedItem, null, fakeEvent, null);
+    });
+    expect(onPlaces).toHaveBeenCalledWith([
+      { id: 'a', x: 0, y: 0, w: 6, h: 1 },
+      { id: 'b', x: 6, y: 0, w: 6, h: 1 },
+      { id: 'c', x: 0, y: 1, w: 12, h: 1 },
     ]);
   });
 

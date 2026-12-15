@@ -58,6 +58,21 @@ describe('AppletLayoutView', () => {
     expect(screen.getByRole('heading', { name: 'Big words' }).className).toContain('MuiTypography-h6');
   });
 
+  it('shows the author label of a parameter instead of its own name', () => {
+    const layout: AppletLayout = { items: [{ ...LAYOUT.items[1], label: 'Solver version' }] };
+    render(<AppletLayoutView layout={layout} title="My applet" desc={makeDesc()} setDesc={() => {}} />);
+
+    expect(screen.getByText('Solver version')).toBeTruthy();
+    expect(screen.queryByText('O Fversion')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Solver version' })).toBeTruthy();
+  });
+
+  it('shows the own name of a parameter with no label', () => {
+    render(<AppletLayoutView layout={LAYOUT} title="My applet" desc={makeDesc()} setDesc={() => {}} />);
+
+    expect(screen.getByText('O Fversion')).toBeTruthy();
+  });
+
   it('does not show a hidden item', () => {
     render(<AppletLayoutView layout={LAYOUT} title="My applet" desc={makeDesc()} setDesc={() => {}} />);
 

@@ -14,6 +14,7 @@ The applet page shows the result. The applet user cannot change it.
 - Move and resize the title and each parameter.
 - Hide a parameter or the title, and bring it back.
 - Add plain text, in three sizes: small, normal, heading.
+- Change the label of a parameter. An empty label goes back to the parameter's own name.
 - Go back to today's look with one "Reset layout" button.
 
 ## Decisions
@@ -28,6 +29,8 @@ The applet page shows the result. The applet user cannot change it.
 - The default applet has no layout. An applet with no layout looks as today.
 - Run, the graph and the log stay where they are.
 - A hidden parameter still runs with its saved value.
+- Boxes start at full width.
+- The mouse shows a text caret over words that can be edited.
 - A new workflow parameter shows at the bottom. A removed one is dropped.
 - Boxes snap to a grid. The grid is the general box grid, see "The grid" below.
 

@@ -21,7 +21,9 @@ When the demo feels right, the applet layout will use it.
 - It has a switch for "can edit". When off, nothing moves.
 - The package `react-grid-layout` is used only inside this folder.
 - The rules for places are plain functions with their own tests.
-- Boxes never jump up by themselves to fill empty rows.
+- A box stays in the row where it is dropped. It does not jump up next to other boxes.
+- A row that is fully empty is closed after a drop, a resize or a removal. Not while dragging.
+- The resize mark is small and soft.
 
 ## The demo
 

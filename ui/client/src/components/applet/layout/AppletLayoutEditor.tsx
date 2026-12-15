@@ -21,6 +21,7 @@ import {
   shownPlaces,
   withItemRemoved,
   withItemRestored,
+  withLabel,
   withNewText,
   withPlaces,
   withText,
@@ -87,7 +88,14 @@ export const AppletLayoutEditor = ({
     if (!leaf) {
       return null;
     }
-    return <AppletInertParamRow label={leaf.label} value={leaf.value} />;
+    return (
+      <AppletInertParamRow
+        ownName={leaf.label}
+        label={item.label ?? ''}
+        setLabel={label => change(withLabel(layout, item.id, label))}
+        value={leaf.value}
+      />
+    );
   };
 
   const renderBox = (id: string) => {

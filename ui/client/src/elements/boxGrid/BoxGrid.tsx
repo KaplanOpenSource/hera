@@ -5,6 +5,7 @@ import type { Layout, LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { BoxPlace } from './BoxPlace';
 import { BoxGridAction, BoxGridMotion, layoutToPlaces, makeBoxGridCompactor, motionPlaces } from './boxGridCompactor';
+import { closeEmptyRows } from './boxGridPlaces';
 
 // Put this class on inputs or buttons inside a box so they do not start a drag.
 export const BOX_GRID_NO_DRAG_CLASS = 'box-grid-no-drag';
@@ -13,23 +14,26 @@ export const BOX_GRID_NO_DRAG_CLASS = 'box-grid-no-drag';
 export const BOX_GRID_GAP = 8;
 
 const handleStyle = {
+  // The grab area stays 20px; only the corner mark inside it is small.
   '& .react-grid-item > .react-resizable-handle': {
-    opacity: 1,
-    width: 16,
-    height: 16,
-    right: 2,
-    bottom: 2,
-    borderRadius: '4px',
-    backgroundColor: 'primary.main',
+    opacity: 0.4,
+    width: 20,
+    height: 20,
+    right: 0,
+    bottom: 0,
     zIndex: 4,
   },
+  '& .react-grid-item:hover > .react-resizable-handle': {
+    opacity: 1,
+  },
   '& .react-grid-item > .react-resizable-handle::after': {
-    right: 4,
-    bottom: 4,
-    width: 6,
-    height: 6,
-    borderRight: '2px solid #fff',
-    borderBottom: '2px solid #fff',
+    right: 3,
+    bottom: 3,
+    width: 8,
+    height: 8,
+    borderRight: '2px solid',
+    borderBottom: '2px solid',
+    borderColor: 'text.disabled',
   },
   '& .react-grid-item.react-grid-placeholder': {
     backgroundColor: 'primary.main',
@@ -98,7 +102,7 @@ export const BoxGrid = ({
     if (!motion || !newItem) {
       return;
     }
-    onPlaces?.(motionPlaces(motion, newItem, cols));
+    onPlaces?.(closeEmptyRows(motionPlaces(motion, newItem, cols)));
   }, [onPlaces, cols]);
 
   let gridSx = {};
