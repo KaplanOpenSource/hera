@@ -118,7 +118,7 @@ describe('AppletsDialog list', () => {
     fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: OPEN }));
 
     expect(open).toHaveBeenNthCalledWith(1, '/P/applet/wf1', '_blank');
-    expect(open).toHaveBeenNthCalledWith(2, '/P/applet/a2', '_blank');
+    expect(open).toHaveBeenNthCalledWith(2, '/P/applet/Alpha', '_blank');
   });
 });
 
@@ -164,7 +164,7 @@ describe('AppletsDialog create', () => {
     expect(screen.getByText('New one')).toBeTruthy();
   });
 
-  it('turns Create off for an empty name or a name already used', () => {
+  it('turns Create off for an empty name or a name used by any applet of the project', () => {
     renderDialog({});
     const createButton = screen.getByRole('button', { name: CREATE }) as HTMLButtonElement;
     const field = screen.getByLabelText('New applet name');
@@ -173,6 +173,8 @@ describe('AppletsDialog create', () => {
     fireEvent.change(field, { target: { value: 'Alpha' } });
     expect(createButton.disabled).toBe(true);
     fireEvent.change(field, { target: { value: 'Other' } });
+    expect(createButton.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: 'Fresh' } });
     expect(createButton.disabled).toBe(false);
   });
 });
@@ -200,7 +202,7 @@ describe('AppletsDialog save and delete', () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith('', '_blank');
     expect(hrefAtSave).toBe('');
-    expect(tab.location.href).toBe('/P/applet/a2');
+    expect(tab.location.href).toBe('/P/applet/Alpha');
   });
 
   it('does not save when the checkbox is off', () => {

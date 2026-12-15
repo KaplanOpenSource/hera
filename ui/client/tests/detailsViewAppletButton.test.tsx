@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { DetailsViewDocumentContent } from '../src/components/details/DetailsViewDocumentContent';
 import { DocumentObj, ProjectObj } from '../src/objects/ProjectObj';
@@ -20,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   useProjectStore.setState({ currProjectName: NO_PROJECT, currProject: null });
 });
 
@@ -52,6 +53,19 @@ describe('Go to the workflow button in the document title row', () => {
 
     expect(screen.getAllByRole('button', { name: GO_TOOLTIP })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Open the applet in a new tab' })).toHaveLength(1);
+  });
+
+  it('opens the applet page at the applet name', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => { return null; });
+    render(
+      <MemoryRouter>
+        <DetailsViewDocumentContent doc={makeDoc('hermesApplet', { datasourceName: 'My app', workflowDocId: 'wf1' })} />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the applet in a new tab' }));
+
+    expect(open).toHaveBeenCalledWith('/P/applet/My%20app', '_blank');
   });
 
   it('does not show for a workflow document', () => {

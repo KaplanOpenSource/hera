@@ -89,7 +89,7 @@ export const DetailsViewDocumentContent = ({
             save={saveShownDoc}
           />
         )}
-        {isAppletDoc(doc) && <OpenAppletPageButton projectName={doc.project.name} docId={doc.docid} />}
+        {isAppletDoc(doc) && <OpenAppletPageButton projectName={doc.project.name} appletKey={doc.name} />}
         {isAppletDoc(doc) && <AppletWorkflowButton workflowDocId={(doc.data.desc as AppletDesc).workflowDocId} />}
         {isChanged
           ? (<>

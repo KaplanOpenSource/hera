@@ -7,13 +7,14 @@ const TITLE = 'Open the applet in a new tab';
 // Opens the applet page of an applet document in a new browser tab.
 export const OpenAppletPageButton = ({
   projectName,
-  docId,
+  appletKey,
 }: {
   projectName: string,
-  docId: string,
+  // The applet name, or a document id.
+  appletKey: string,
 }) => {
   const openApplet = () => {
-    window.open(appletPath(projectName, docId), '_blank');
+    window.open(appletPath(projectName, appletKey), '_blank');
   };
 
   return (

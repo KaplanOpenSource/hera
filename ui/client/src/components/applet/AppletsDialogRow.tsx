@@ -12,6 +12,7 @@ import { DocumentKindIcon } from '../project/DocumentKindIcon';
 export const AppletsDialogRow = ({
   projectName,
   docId,
+  appletKey,
   name,
   canDelete,
   saveFirst,
@@ -21,6 +22,8 @@ export const AppletsDialogRow = ({
   projectName: string,
   // The workflow id for the default applet, else the applet document id.
   docId: string,
+  // The last part of the applet address: the applet name, or the workflow id for the default applet.
+  appletKey: string,
   name: string,
   canDelete: boolean,
   // True when the workflow must be saved before the applet opens.
@@ -33,7 +36,7 @@ export const AppletsDialogRow = ({
   const showDocumentTab = useShowDocument();
 
   const doOpen = async () => {
-    const address = appletPath(projectName, docId);
+    const address = appletPath(projectName, appletKey);
     if (!saveFirst || !save) {
       window.open(address, '_blank');
       return;

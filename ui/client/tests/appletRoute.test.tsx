@@ -39,8 +39,17 @@ const WORKFLOW_DOC = {
     workflow: { nodeList: ['Parameters'], nodes: { Parameters: { type: 'general.Parameters' } } },
   },
 };
+const APPLET_DOC = {
+  _cls: 'Simulations',
+  _id: { $oid: 'applet1' },
+  projectName: 'P',
+  type: 'hermesApplet',
+  resource: '',
+  dataFormat: 'string',
+  desc: { datasourceName: 'My applet', workflowDocId: WORKFLOW_ID },
+};
 const FIRST = { name: 'First', documents: [] };
-const WANTED = { name: 'P', documents: [WORKFLOW_DOC] };
+const WANTED = { name: 'P', documents: [WORKFLOW_DOC, APPLET_DOC] };
 const NAMES = [{ name: 'First' }, { name: 'P' }];
 
 const json = (data: any) => {
@@ -119,6 +128,13 @@ describe('the applet address', () => {
 
     await screen.findByText('Flow', {}, { timeout: 5000 });
     expect(screen.getByTestId('address').textContent).toBe(`/P/applet/${WORKFLOW_ID}`);
+  });
+
+  it('reaches the applet page by the applet name', async () => {
+    renderApp('/P/applet/My%20applet');
+
+    expect(await screen.findByText('My applet', {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText('Hera UI')).toBeNull();
   });
 
   it('stays on the address and says so when the project does not exist', async () => {

@@ -48,9 +48,26 @@ export const newAppletDocument = (projectName: string, appletName: string, workf
   };
 };
 
+// True when an applet document of the project has this name.
+export const appletNameUsed = (project: ProjectObj, name: string) => {
+  return project.allDocuments.some(d => isAppletDoc(d) && d.name === name);
+};
+
+// The address key of a document: the name for an applet document, else the id.
+export const appletAddressKey = (doc: DocumentObj) => {
+  if (isAppletDoc(doc)) {
+    return doc.name;
+  }
+  return doc.docid;
+};
+
 // The workflow of the address, and the applet document when the address is one.
-export const workflowDocOfAddress = (project: ProjectObj, docId: string | undefined): AddressDocs => {
-  const doc = project.allDocuments.find(d => d.docid === docId);
+export const workflowDocOfAddress = (project: ProjectObj, appletKey: string | undefined): AddressDocs => {
+  // An id wins over a name, so old id links keep working.
+  let doc = project.allDocuments.find(d => d.docid === appletKey);
+  if (!doc) {
+    doc = project.allDocuments.find(d => isAppletDoc(d) && d.name === appletKey);
+  }
   if (!doc || !isAppletDoc(doc)) {
     return { workflowDoc: doc, appletDoc: undefined };
   }

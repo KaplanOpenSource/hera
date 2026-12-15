@@ -16,7 +16,7 @@ import { layoutForWorkflow } from './layout/appletLayouts';
 
 // A saved workflow as a simple page: no header, no tree, no tabs, no graph.
 export const AppletPage = () => {
-  const { projectName, docId } = useParams<{ projectName: string, docId: string }>();
+  const { projectName, appletKey } = useParams<{ projectName: string, appletKey: string }>();
   const currProject = useProjectStore(state => state.currProject);
   const getProject = useProjectStore(state => state.getProject);
   const projectNames = useProjectListStore(state => state.projectNames);
@@ -32,16 +32,18 @@ export const AppletPage = () => {
     if (!project || project.name !== projectName) {
       return { workflowDoc: undefined, appletDoc: undefined };
     }
-    return workflowDocOfAddress(project, docId);
-  }, [project, projectName, docId]);
+    return workflowDocOfAddress(project, appletKey);
+  }, [project, projectName, appletKey]);
+  // The id of the document the address found, whether given by id or by name.
+  const foundDocId = appletDoc?.docid ?? savedDoc?.docid;
 
   // Started once per document, so a project reload does not drop typed values.
   useEffect(() => {
-    if (savedDoc && descDocId !== docId && isShowableWorkflow(savedDoc)) {
+    if (savedDoc && descDocId !== foundDocId && isShowableWorkflow(savedDoc)) {
       setDesc(savedDoc.data.desc as WorkflowDesc);
-      setDescDocId(docId);
+      setDescDocId(foundDocId);
     }
-  }, [savedDoc, descDocId, docId]);
+  }, [savedDoc, descDocId, foundDocId]);
 
   const workflowName = desc?.workflowName ?? savedDoc?.name ?? '';
   // An applet document shows its own name; the default applet shows the workflow name.
@@ -49,7 +51,7 @@ export const AppletPage = () => {
   if (appletDoc) {
     title = appletDoc.name;
   }
-  const descStarted = desc !== undefined && descDocId === docId;
+  const descStarted = desc !== undefined && descDocId === foundDocId;
   // Only an applet document with a layout is arranged; any other applet shows the plain list.
   const savedLayout = (appletDoc?.data.desc as AppletDesc | undefined)?.layout;
   const workflowValue = desc?.workflow;

@@ -16,7 +16,7 @@ import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useViewSettingsStore } from '../../stores/useViewSettingsStore';
 import { AppletsDialogRow } from './AppletsDialogRow';
-import { appletsOfWorkflow, newAppletDocument } from './appletDocs';
+import { appletAddressKey, appletNameUsed, appletsOfWorkflow, newAppletDocument } from './appletDocs';
 
 // Lists the applets of a workflow, opens them, and makes new ones.
 export const AppletsDialog = ({
@@ -57,7 +57,8 @@ export const AppletsDialog = ({
   }, [project, workflowDocId]);
 
   const trimmedName = newName.trim();
-  const nameUsed = applets.some(a => a.name === trimmedName);
+  // An applet name is its address, so it must be unique in the whole project.
+  const nameUsed = project !== null && appletNameUsed(project, trimmedName);
   const canCreate = trimmedName !== '' && !nameUsed;
   const saveFirst = saveBeforeOpen && Boolean(save) && Boolean(isChanged);
 
@@ -79,6 +80,7 @@ export const AppletsDialog = ({
         <AppletsDialogRow
           projectName={projectName}
           docId={workflowDocId}
+          appletKey={workflowDocId}
           name="Default"
           canDelete={false}
           saveFirst={saveFirst}
@@ -90,6 +92,7 @@ export const AppletsDialog = ({
             key={applet.docid}
             projectName={projectName}
             docId={applet.docid}
+            appletKey={appletAddressKey(applet)}
             name={applet.name}
             canDelete={true}
             saveFirst={saveFirst}

@@ -16,7 +16,7 @@ export default function App() {
         <ServerReadyGate>
           <WorkflowRunPoller />
           <Routes>
-            <Route path="/:projectName/applet/:docId" element={<AppletPage />} />
+            <Route path="/:projectName/applet/:appletKey" element={<AppletPage />} />
             <Route path="/:projectName/:docId" element={<Dashboard />} />
             <Route path="/:projectName" element={<Dashboard />} />
             <Route path="/" element={<Dashboard />} />

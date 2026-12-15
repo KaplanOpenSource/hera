@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   APPLET_DOC_TYPE,
+  appletAddressKey,
+  appletNameUsed,
   appletsOfWorkflow,
   deletedAppletsMessage,
   isAppletDoc,
@@ -125,6 +127,42 @@ describe('workflowDocOfAddress', () => {
 
   it('gives nothing for an unknown id', () => {
     expect(workflowDocOfAddress(project, 'missing')).toEqual({ workflowDoc: undefined, appletDoc: undefined });
+  });
+
+  it('gives the linked workflow and the applet for an applet name', () => {
+    const { workflowDoc: found, appletDoc: applet } = workflowDocOfAddress(project, 'One');
+
+    expect(found?.docid).toBe('wf1');
+    expect(applet?.docid).toBe('a1');
+  });
+
+  it('takes the id before a name', () => {
+    const named = makeProject([workflowDoc('wf1'), appletDoc('a1', 'a2', 'wf1'), appletDoc('a2', 'Two', 'wf1')]);
+
+    expect(workflowDocOfAddress(named, 'a2').appletDoc?.docid).toBe('a2');
+  });
+
+  it('gives nothing for an unknown name', () => {
+    expect(workflowDocOfAddress(project, 'No such applet')).toEqual({ workflowDoc: undefined, appletDoc: undefined });
+  });
+});
+
+describe('appletNameUsed', () => {
+  it('is true only for the name of an applet document of the project', () => {
+    const project = makeProject([workflowDoc('wf1'), workflowDoc('wf2'), appletDoc('a1', 'One', 'wf2')]);
+
+    expect(appletNameUsed(project, 'One')).toBe(true);
+    expect(appletNameUsed(project, 'Two')).toBe(false);
+    expect(appletNameUsed(project, 'Flow wf1')).toBe(false);
+  });
+});
+
+describe('appletAddressKey', () => {
+  it('gives the name of an applet document and the id of any other document', () => {
+    const project = makeProject([workflowDoc('wf1'), appletDoc('a1', 'One', 'wf1')]);
+
+    expect(appletAddressKey(project.allDocuments[0])).toBe('wf1');
+    expect(appletAddressKey(project.allDocuments[1])).toBe('One');
   });
 });
 

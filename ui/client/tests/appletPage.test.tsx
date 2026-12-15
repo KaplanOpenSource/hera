@@ -81,7 +81,7 @@ const renderApplet = (path: string) => {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/:projectName/applet/:docId" element={<AppletPage />} />
+        <Route path="/:projectName/applet/:appletKey" element={<AppletPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -180,6 +180,15 @@ describe('AppletPage', () => {
     renderApplet(`/P/applet/${APPLET_ID}`);
 
     expect(screen.getByText('My applet')).toBeTruthy();
+    expect(screen.getByDisplayValue('of10')).toBeTruthy();
+  });
+
+  it('shows the applet for an applet name address', () => {
+    loadProject('P', [workflowDoc('Flow'), appletDoc('My applet', WORKFLOW_ID)]);
+
+    renderApplet('/P/applet/My%20applet');
+
+    expect(screen.getByRole('heading', { name: 'My applet' })).toBeTruthy();
     expect(screen.getByDisplayValue('of10')).toBeTruthy();
   });
 
