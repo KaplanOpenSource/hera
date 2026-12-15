@@ -1,6 +1,7 @@
 import { Done } from '@mui/icons-material';
 import { Box, Typography } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
+import { OpenAppletButton } from '../applet/OpenAppletButton';
 import { DocumentObj, ProjectObj } from '../../objects/ProjectObj';
 import { WorkflowDesc } from '../../shared/types';
 import { useShownDoc } from '../details/useShownDoc';
@@ -53,6 +54,7 @@ const WorkflowCanvas = ({
               save={saveShownDoc}
               sx={CANVAS_BUTTON_SX}
             />
+            <OpenAppletButton projectName={project.name} docId={doc.docid} sx={CANVAS_BUTTON_SX} />
             {/* The details toolbar is out of reach when the canvas tab is maximized. */}
             {isChanged && (
               <ButtonTooltip title="Update Document" onClick={saveShownDoc} sx={CANVAS_BUTTON_SX}>

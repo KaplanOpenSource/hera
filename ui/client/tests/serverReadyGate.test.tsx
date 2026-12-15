@@ -69,6 +69,16 @@ describe('ServerReadyGate', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/Alpha', { replace: true });
   });
 
+  it('leaves an applet address alone when another project was loaded', async () => {
+    mockFetchInit.mockResolvedValue({ ready: true, project: { name: 'Alpha', documents: [] } });
+
+    renderGate('/NoSuchProject/applet/doc1');
+
+    await screen.findByText('app mounted');
+    expect(mockFetchInit).toHaveBeenCalledWith('NoSuchProject');
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   it('keeps polling when the server does not answer', async () => {
     mockFetchInit.mockRejectedValueOnce(new Error('down'));
     mockFetchInit.mockResolvedValue({ ready: true, project: { name: 'Alpha', documents: [] } });

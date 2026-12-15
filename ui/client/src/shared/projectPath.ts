@@ -6,3 +6,8 @@ export const projectPath = (projectName: string, docOid?: string): string => {
   }
   return base;
 };
+
+// URL path of a workflow document's applet page.
+export const appletPath = (projectName: string, docId: string): string => {
+  return `/${encodeURIComponent(projectName)}/applet/${docId}`;
+};

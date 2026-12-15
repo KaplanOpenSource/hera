@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom';
 import { SnackbarProvider } from 'notistack';
 import { Dashboard } from './Dashboard';
 import { ServerReadyGate } from './components/ServerReadyGate';
+import { AppletPage } from './components/applet/AppletPage';
 import { WorkflowRunPoller } from './components/workflow/WorkflowRunPoller';
 import { useAppTheme } from './theme';
 
@@ -15,6 +16,7 @@ export default function App() {
         <ServerReadyGate>
           <WorkflowRunPoller />
           <Routes>
+            <Route path="/:projectName/applet/:docId" element={<AppletPage />} />
             <Route path="/:projectName/:docId" element={<Dashboard />} />
             <Route path="/:projectName" element={<Dashboard />} />
             <Route path="/" element={<Dashboard />} />
