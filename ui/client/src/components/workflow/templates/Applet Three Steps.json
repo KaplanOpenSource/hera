@@ -23,9 +23,7 @@
                 "Execution": {
                     "input_parameters": {
                         "Method": "Command list",
-                        "Command": [
-                            "echo 'preparing the run for {Site.output.city}'"
-                        ]
+                        "Command": "echo 'preparing the run for {Site.output.city}'"
                     }
                 },
                 "type": "general.RunOsCommand"
@@ -35,11 +33,7 @@
                 "Execution": {
                     "input_parameters": {
                         "Method": "Command list",
-                        "Command": [
-                            "echo 'computing, this takes {Run.output.waitSeconds} seconds'",
-                            "sleep {Run.output.waitSeconds}",
-                            "echo 'wind speed is {Site.output.windSpeed} m/s'"
-                        ]
+                        "Command": "echo 'computing, this takes {Run.output.waitSeconds} seconds' && sleep {Run.output.waitSeconds} && echo 'wind speed is {Site.output.windSpeed} m/s'"
                     }
                 },
                 "type": "general.RunOsCommand"
@@ -49,10 +43,7 @@
                 "Execution": {
                     "input_parameters": {
                         "Method": "Command list",
-                        "Command": [
-                            "echo 'report for {Site.output.city} is ready'",
-                            "echo 'verbose is {Run.output.verbose}'"
-                        ]
+                        "Command": "echo 'report for {Site.output.city} is ready' && echo 'verbose is {Run.output.verbose}'"
                     }
                 },
                 "type": "general.RunOsCommand"

@@ -127,6 +127,7 @@ Run only the relevant test files, not the full suite.
 Two new files in `ui/client/src/components/workflow/templates/`.
 A file there shows up in the canvas templates menu by itself. No code change.
 Both use only `echo` and `sleep`. Steps read values as `{<node>.output.<name>}`.
+Each step's command is one text, because Hermes does not fill references inside a list.
 
 - `Applet One Step.json`: one `general.Parameters` node and one step.
 - `Applet Three Steps.json`: two `general.Parameters` nodes and three steps in a row.

@@ -14,10 +14,7 @@
                 "Execution": {
                     "input_parameters": {
                         "Method": "Command list",
-                        "Command": [
-                            "echo 'hello {Parameters.output.name}'",
-                            "echo 'asked for {Parameters.output.times} times'"
-                        ]
+                        "Command": "echo 'hello {Parameters.output.name}' && echo 'asked for {Parameters.output.times} times'"
                     }
                 },
                 "type": "general.RunOsCommand"

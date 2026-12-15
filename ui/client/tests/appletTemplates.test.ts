@@ -18,4 +18,21 @@ describe('applet templates', () => {
     expect(template).toBeDefined();
     expect(parametersNodeNames(template!.block)).toEqual(['Site', 'Run']);
   });
+
+  // Hermes does not fill references inside a list, so each command is one text.
+  it('writes every step command as one string', () => {
+    const commands: unknown[] = [];
+    for (const label of ['Applet One Step', 'Applet Three Steps']) {
+      const nodes = Object.values(templateNamed(label)!.block.nodes ?? {});
+      for (const node of nodes) {
+        if (node.type === 'general.RunOsCommand') {
+          commands.push(node.Execution?.input_parameters?.Command);
+        }
+      }
+    }
+    expect(commands).toHaveLength(4);
+    for (const command of commands) {
+      expect(typeof command).toBe('string');
+    }
+  });
 });
