@@ -22,7 +22,8 @@ To share an applet, copy the address.
 ## Decisions
 
 - React, inside the Hera-UI client. No server change.
-- The applet shows the saved workflow. The button's tooltip says so.
+- The applet shows the saved workflow.
+- The "Open as applet" button can save first. It has the same right-click menu and the same "always save before run" setting as the Run button.
 - The form shows only `general.Parameters` nodes. One section per node. No merging.
 - A workflow with no such node shows only the Run button.
 - Typed values stay in the browser. They are never saved to the document.
@@ -93,10 +94,14 @@ All new code goes in `ui/client/src/components/applet/`. The feature stays self-
 - New `AppletRunLog.tsx`: shows `WorkflowOutputView` fed from `useWorkflowRunStore` for this workflow. No past-runs list.
 - `AppletPage` renders the existing `RunWorkflowButton` with the edited doc, without `save` and `isChanged`.
 - "Busy" uses the snackbar the button already shows. No change to the button.
-- New `OpenAppletButton.tsx`, props `{ projectName, docId, sx }`:
-  - Opens `appletPath(...)` with `window.open(url, '_blank')`.
-  - Tooltip: "Open as applet in a new tab (shows the saved workflow)".
-- `src/components/workflow/WorkflowCanvasPanel.tsx`: add `OpenAppletButton` to `actionButtons`, next to Run.
+- New `OpenAppletButton.tsx`, props `{ projectName, docId, isChanged, save, sx }`:
+  - Left click opens `appletPath(...)` in a new tab. It saves first when the `alwaysSaveBeforeRun` setting is on and there are unsaved edits.
+  - Right click opens a menu: "Open applet", "Save and open applet", and the same on/off items for the setting as the Run button.
+  - When it saves first, it opens an empty tab in the click, saves, then sends that tab to the applet address. Browsers can block a tab opened after the save.
+  - Tooltip: "Open as applet in a new tab (shows the saved workflow, right click for options)".
+- New `OpenAppletButtonIcon.tsx`: the icon, with a small save badge while the setting is on.
+- `src/components/workflow/WorkflowCanvasPanel.tsx`: add `OpenAppletButton` to `actionButtons`, next to Run. Pass `isChanged` and `save`.
+- `src/components/details/DetailsViewDocumentContent.tsx`: the button also sits in the document details title row, next to Run.
 
 ## Tests
 
@@ -109,7 +114,7 @@ New files in `ui/client/tests/`:
 - `appletRoute.test.tsx`: the address shows the applet, no header or tree, address unchanged.
 - `appletRun.test.tsx`: Run sends the edited doc and does not save, busy message, log after a run.
 - `appletRunLog.test.tsx`: no run, running, done, failed, no past-runs list.
-- `openAppletButton.test.tsx`: opens the right address, has the tooltip.
+- `openAppletButton.test.tsx`: opens the right address, has the tooltip, saves first when asked, the menu, the badge.
 - One new case in `serverReadyGate.test.tsx` for the no-redirect rule.
 
 `tests/execPython-coverage.md` needs no new row. No new server call is added.

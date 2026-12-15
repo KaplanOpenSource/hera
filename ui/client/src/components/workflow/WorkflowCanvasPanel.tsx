@@ -54,7 +54,13 @@ const WorkflowCanvas = ({
               save={saveShownDoc}
               sx={CANVAS_BUTTON_SX}
             />
-            <OpenAppletButton projectName={project.name} docId={doc.docid} sx={CANVAS_BUTTON_SX} />
+            <OpenAppletButton
+              projectName={project.name}
+              docId={doc.docid}
+              isChanged={isChanged}
+              save={saveShownDoc}
+              sx={CANVAS_BUTTON_SX}
+            />
             {/* The details toolbar is out of reach when the canvas tab is maximized. */}
             {isChanged && (
               <ButtonTooltip title="Update Document" onClick={saveShownDoc} sx={CANVAS_BUTTON_SX}>

@@ -12,6 +12,7 @@ import { ProjectDocument, WorkflowDesc } from '../../shared/types';
 import { getWorkflowSolver, isWorkflowDoc, setWorkflowSolver } from '../../shared/workflow';
 import { copyOnly, copyWithout, reorderEntries } from '../../utils/utils';
 import { AgentConfigEditor } from '../agents/AgentConfigEditor';
+import { OpenAppletButton } from '../applet/OpenAppletButton';
 import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
 import { DeleteDocumentButton } from './DeleteDocumentButton';
 import { DetailsViewDocumentHeader } from './DetailsViewDocumentHeader';
@@ -71,6 +72,14 @@ export const DetailsViewDocumentContent = ({
             projectName={doc.project.name}
             workflowName={(shownDoc.desc as WorkflowDesc).workflowName ?? doc.name}
             doc={shownDoc}
+            isChanged={isChanged}
+            save={saveShownDoc}
+          />
+        )}
+        {isWorkflow && (
+          <OpenAppletButton
+            projectName={doc.project.name}
+            docId={doc.docid}
             isChanged={isChanged}
             save={saveShownDoc}
           />
