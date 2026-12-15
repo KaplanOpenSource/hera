@@ -12,6 +12,11 @@ const projectFromPath = (pathname: string) => {
   return first ? decodeURIComponent(first) : undefined;
 };
 
+// True for an applet address, which must stay as it is.
+const isAppletPath = (pathname: string) => {
+  return pathname.split('/')[2] === 'applet';
+};
+
 // Spinner until the server warmed hera; polls /init, which answers with
 // everything the UI needs to start, then mounts the app with the data in place.
 export const ServerReadyGate = ({
@@ -51,7 +56,7 @@ export const ServerReadyGate = ({
           console.error('[ServerReadyGate] init problems:', data.problems);
         }
         console.log('[ServerReadyGate] server ready — mounting app');
-        if (data.project && data.project.name !== wanted) {
+        if (data.project && data.project.name !== wanted && !isAppletPath(pathname)) {
           navigate(projectPath(data.project.name), { replace: true });
         }
         setReady(true);

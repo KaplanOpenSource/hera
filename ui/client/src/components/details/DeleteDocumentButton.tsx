@@ -2,6 +2,7 @@ import { Delete } from '@mui/icons-material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useConfirm } from '../../elements/useConfirm';
 import { deleteDocuments } from '../../io/deleteDocuments';
+import { deletedAppletsMessage } from '../applet/appletDocs';
 import { ProjectDocument } from '../../shared/types';
 
 // Deletes a single document from the document interface. The project's open tab
@@ -23,7 +24,7 @@ export const DeleteDocumentButton = ({
       title={isConfig ? 'Project Config is deleted only with project' : 'Delete Document'}
       disabled={isConfig}
       onClick={async () => {
-        if ((await confirmOpen({ title: `Are you sure you want to delete ${displayName}?` })).confirmed) {
+        if ((await confirmOpen({ title: `Are you sure you want to delete ${displayName}?`, message: deletedAppletsMessage([document._id.$oid]) })).confirmed) {
           deleteDocuments([document._id.$oid]);
         }
       }}

@@ -49,6 +49,7 @@ const kindForLine = (
 // Before the block, a line without a level prefix is the task's own stdout (Output).
 export const classifyLog = (
   raw: string,
+  untaggedKind: LogLineKind = LogLineKind.Output,
 ): ClassifiedLine[] => {
   let insideSummary = false;
   let afterSummary = false;
@@ -73,6 +74,26 @@ export const classifyLog = (
       return { index, kind: LogLineKind.Technical, text };
     }
     const prefixKind = kindForLine(text);
-    return { index, kind: prefixKind ?? LogLineKind.Output, text };
+    return { index, kind: prefixKind ?? untaggedKind, text };
   });
+};
+
+// Segment names the server uses for output that is not tied to a task.
+export const PREAMBLE = '__preamble__';
+export const BETWEEN = '__between__';
+
+// Whether a chunk is a real task, not the setup / between / final filler.
+export const isTaskChunk = (name: string): boolean => {
+  return name !== PREAMBLE && name !== BETWEEN;
+};
+
+// One chunk's lines; a filler chunk has no task output, so its untagged lines are technical.
+export const classifyChunk = (
+  name: string,
+  text: string,
+): ClassifiedLine[] => {
+  if (isTaskChunk(name)) {
+    return classifyLog(text);
+  }
+  return classifyLog(text, LogLineKind.Technical);
 };
