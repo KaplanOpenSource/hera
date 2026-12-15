@@ -115,6 +115,17 @@ New files in `ui/client/tests/`:
 Before reporting done, follow `ui/client/TEST_UI.md` in order.
 Run only the relevant test files, not the full suite.
 
+## Templates for trying applets
+
+Two new files in `ui/client/src/components/workflow/templates/`.
+A file there shows up in the canvas templates menu by itself. No code change.
+Both use only `echo` and `sleep`. Steps read values as `{<node>.output.<name>}`.
+
+- `Applet One Step.json`: one `general.Parameters` node and one step.
+- `Applet Three Steps.json`: two `general.Parameters` nodes and three steps in a row.
+
+The values cover text, a whole number, a decimal number and a yes/no value.
+
 ## Work split (subagents)
 
 1. Part A: address, gate rule, `AppletPage` shell with messages, and its tests.

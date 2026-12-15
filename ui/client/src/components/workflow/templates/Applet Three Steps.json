@@ -1,0 +1,62 @@
+{
+    "workflow": {
+        "nodes": {
+            "Site": {
+                "Execution": {
+                    "input_parameters": {
+                        "city": "Tel Aviv",
+                        "windSpeed": 4.5
+                    }
+                },
+                "type": "general.Parameters"
+            },
+            "Run": {
+                "Execution": {
+                    "input_parameters": {
+                        "waitSeconds": 2,
+                        "verbose": true
+                    }
+                },
+                "type": "general.Parameters"
+            },
+            "Prepare": {
+                "Execution": {
+                    "input_parameters": {
+                        "Method": "Command list",
+                        "Command": [
+                            "echo 'preparing the run for {Site.output.city}'"
+                        ]
+                    }
+                },
+                "type": "general.RunOsCommand"
+            },
+            "Compute": {
+                "requires": "Prepare",
+                "Execution": {
+                    "input_parameters": {
+                        "Method": "Command list",
+                        "Command": [
+                            "echo 'computing, this takes {Run.output.waitSeconds} seconds'",
+                            "sleep {Run.output.waitSeconds}",
+                            "echo 'wind speed is {Site.output.windSpeed} m/s'"
+                        ]
+                    }
+                },
+                "type": "general.RunOsCommand"
+            },
+            "Report": {
+                "requires": "Compute",
+                "Execution": {
+                    "input_parameters": {
+                        "Method": "Command list",
+                        "Command": [
+                            "echo 'report for {Site.output.city} is ready'",
+                            "echo 'verbose is {Run.output.verbose}'"
+                        ]
+                    }
+                },
+                "type": "general.RunOsCommand"
+            }
+        }
+    }
+}
