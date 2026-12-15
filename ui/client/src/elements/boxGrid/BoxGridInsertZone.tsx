@@ -22,16 +22,6 @@ const zoneSx = {
   },
 };
 
-// With no boxes there is nothing to hover between, so the mark stays shown.
-const shownSx = {
-  [`& .${MARK_CLASS}`]: {
-    opacity: 1,
-  },
-  [`& button.${MARK_CLASS}`]: {
-    pointerEvents: 'auto',
-  },
-};
-
 const lineSx = {
   position: 'absolute',
   left: 0,
@@ -64,22 +54,15 @@ export const BoxGridInsertZone = ({
   y,
   top,
   height,
-  alwaysShown,
   onInsertAt,
 }: {
   y: number,
   top: number,
   height: number,
-  alwaysShown: boolean,
   onInsertAt: (y: number, anchor: HTMLElement) => void,
 }) => {
-  let markSx = {};
-  if (alwaysShown) {
-    markSx = shownSx;
-  }
-
   return (
-    <Box data-testid={`box-grid-insert-${y}`} sx={{ ...zoneSx, ...markSx, top, height }}>
+    <Box data-testid={`box-grid-insert-${y}`} sx={{ ...zoneSx, top, height }}>
       <Box className={MARK_CLASS} sx={lineSx} />
       <IconButton
         className={MARK_CLASS}

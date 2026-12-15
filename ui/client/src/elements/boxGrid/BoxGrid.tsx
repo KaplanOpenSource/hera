@@ -6,6 +6,7 @@ import 'react-grid-layout/css/styles.css';
 import { BoxPlace } from './BoxPlace';
 import { BoxGridAction, BoxGridMotion, layoutToPlaces, makeBoxGridCompactor, motionPlaces } from './boxGridCompactor';
 import { closeEmptyRows } from './boxGridPlaces';
+import { BoxGridAddButton } from './BoxGridAddButton';
 import { BoxGridInsertZones } from './BoxGridInsertZones';
 
 // Put this class on inputs or buttons inside a box so they do not start a drag.
@@ -144,6 +145,7 @@ export const BoxGrid = ({
           })}
         </GridLayout>
       </Box>
+      {editable && onInsertAt && <BoxGridAddButton boxes={boxes} onInsertAt={onInsertAt} />}
     </Box>
   );
 };

@@ -69,11 +69,11 @@ describe('BoxGrid insert zones', () => {
     expect(screen.getByTestId('box-grid-insert-4')).toBeTruthy();
   });
 
-  it('puts each zone in the gap above its row', () => {
+  it('puts each zone over the gap above its row, reaching 3 pixels into both rows', () => {
     render(<BoxGrid boxes={boxes} editable={true} renderBox={renderBox} rowHeight={ROW_HEIGHT} onInsertAt={vi.fn()} />);
     const zone = screen.getByTestId('box-grid-insert-2');
-    expect(getComputedStyle(zone).top).toBe(`${2 * (ROW_HEIGHT + BOX_GRID_GAP)}px`);
-    expect(getComputedStyle(zone).height).toBe(`${BOX_GRID_GAP}px`);
+    expect(getComputedStyle(zone).top).toBe(`${2 * (ROW_HEIGHT + BOX_GRID_GAP) - 3}px`);
+    expect(getComputedStyle(zone).height).toBe(`${BOX_GRID_GAP + 6}px`);
   });
 
   it('reports the row and the button on a click', () => {
@@ -119,5 +119,25 @@ describe('BoxGrid insert zones', () => {
       captured.props?.onDragStop?.([item], item, item, null, fakeEvent, null);
     });
     expect(plusButtons().length).toBe(4);
+  });
+
+  it('shows an add button below the grid that reports the row after the last one', () => {
+    const onInsertAt = vi.fn();
+    render(<BoxGrid boxes={boxes} editable={true} renderBox={renderBox} onInsertAt={onInsertAt} />);
+    const lastPlus = plusButtons()[plusButtons().length - 1];
+    fireEvent.click(lastPlus);
+    const lastRow = onInsertAt.mock.calls[0][0];
+
+    const button = screen.getByRole('button', { name: 'Add at the end' });
+    fireEvent.click(button);
+
+    expect(onInsertAt.mock.calls[1][0]).toBe(lastRow);
+    expect(onInsertAt.mock.calls[1][1]).toBe(button);
+  });
+
+  it('has no add button when it cannot be edited', () => {
+    render(<BoxGrid boxes={boxes} editable={false} renderBox={renderBox} onInsertAt={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Add at the end' })).toBeNull();
   });
 });
