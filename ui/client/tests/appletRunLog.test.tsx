@@ -75,6 +75,19 @@ describe('AppletRunLog', () => {
     expect(screen.queryByText('DEBUG: debug line')).toBeNull();
   });
 
+  it('drops a filler card when the filter hides all its text, but keeps a task card', () => {
+    setRun(WorkflowRunStatus.Done, '', [
+      { name: 'SayHello_0', text: 'hello from hera\n' },
+      { name: '__between__', text: 'INFO: scheduler line\nDEBUG: asking for work\n' },
+      { name: 'Quiet_0', text: 'INFO: only info here\n' },
+    ]);
+    render(<AppletRunLog workflowName="w" />);
+
+    expect(screen.getByText('hello from hera')).toBeTruthy();
+    expect(screen.queryByText('between')).toBeNull();
+    expect(screen.getByText('Quiet_0')).toBeTruthy();
+  });
+
   it('saves a filter change apart from the normal log filters', () => {
     const normalSaved = localStorage.getItem('hera-workflow-log-filters');
     setRun(WorkflowRunStatus.Done, '', [{ name: '__between__', text: 'INFO: info line\nplain output line' }]);

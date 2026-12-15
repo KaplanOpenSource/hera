@@ -62,8 +62,13 @@ export const WorkflowChunkLog = ({
   const style = styleForName(chunk.name, isLast);
   const lines = classifyLog(withoutEventLines(chunk.text));
   const hasContent = lines.some((line) => { return line.text.trim() !== ''; });
+  const shownLines = lines.filter((line) => { return visible[line.kind]; });
+  // Only blank lines are left when the filter hides all the text.
+  const hasShownText = shownLines.some((line) => { return line.text.trim() !== ''; });
+  // A task keeps its card so the node list can still scroll to it; a filler does not.
+  const showCard = hasContent && (hasShownText || isTaskChunk(chunk.name));
 
-  return hasContent && (
+  return showCard && (
     <Paper
       variant="outlined"
       data-chunk-index={index}
@@ -82,9 +87,7 @@ export const WorkflowChunkLog = ({
       >
         {style.label}
       </Typography>
-      {lines
-        .filter((line) => { return visible[line.kind]; })
-        .map((line) => { return <LogLine key={line.index} line={line} />; })}
+      {hasShownText && shownLines.map((line) => { return <LogLine key={line.index} line={line} />; })}
     </Paper>
   );
 };
