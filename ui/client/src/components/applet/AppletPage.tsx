@@ -1,22 +1,14 @@
-import { Box, Paper, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FetchProjects } from '../../io/FetchProjects';
-import { DocumentObj } from '../../objects/DocumentObj';
 import { WorkflowDesc } from '../../shared/types';
-import { getWorkflowBlock, isWorkflowDoc } from '../../shared/workflow';
 import { useProjectListStore } from '../../stores/useProjectListStore';
 import { useProjectStore } from '../../stores/useProjectStore';
-import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
-import { AppletParamsForm } from './AppletParamsForm';
+import { AppletContent } from './AppletContent';
 import { AppletPageStatus } from './AppletPageStatus';
-import { AppletRunLog } from './AppletRunLog';
 import { AppletStatusMessage } from './AppletStatusMessage';
-
-// True when the saved document holds a workflow that can be shown.
-const isShowableWorkflow = (savedDoc: DocumentObj) => {
-  return isWorkflowDoc(savedDoc.data) && getWorkflowBlock((savedDoc.data.desc as WorkflowDesc).workflow) !== undefined;
-};
+import { appletWorkflowStatus, isShowableWorkflow } from './appletWorkflowStatus';
 
 // A saved workflow as a simple page: no header, no tree, no tabs, no graph.
 export const AppletPage = () => {
@@ -32,13 +24,12 @@ export const AppletPage = () => {
   const project = useMemo(() => {
     return getProject();
   }, [currProject, getProject]);
-  const projectLoaded = project?.name === projectName;
   const savedDoc = useMemo(() => {
-    if (!project || !projectLoaded) {
+    if (!project || project.name !== projectName) {
       return undefined;
     }
     return project.allDocuments.find(d => d.docid === docId);
-  }, [project, projectLoaded, docId]);
+  }, [project, projectName, docId]);
 
   // Started once per document, so a project reload does not drop typed values.
   useEffect(() => {
@@ -49,23 +40,8 @@ export const AppletPage = () => {
   }, [savedDoc, descDocId, docId]);
 
   const workflowName = desc?.workflowName ?? savedDoc?.name ?? '';
-
-  let status = AppletPageStatus.Ready;
-  if (!project) {
-    status = AppletPageStatus.Loading;
-  } else if (!projectLoaded) {
-    // A project in the list is still on its way; any other name does not exist.
-    status = AppletPageStatus.NoProject;
-    if (projectNames.some(p => p.name === projectName)) {
-      status = AppletPageStatus.Loading;
-    }
-  } else if (!savedDoc) {
-    status = AppletPageStatus.NoDocument;
-  } else if (!isShowableWorkflow(savedDoc)) {
-    status = AppletPageStatus.NotWorkflow;
-  } else if (!desc || descDocId !== docId) {
-    status = AppletPageStatus.Loading;
-  }
+  const descStarted = desc !== undefined && descDocId === docId;
+  const status = appletWorkflowStatus({ project, projectName, projectNames, savedDoc, descStarted });
 
   return (<>
     <FetchProjects urlProjectName={projectName} />
@@ -79,26 +55,15 @@ export const AppletPage = () => {
       }}
     >
       {status !== AppletPageStatus.Ready && <AppletStatusMessage status={status} />}
-      {status === AppletPageStatus.Ready && project && desc && savedDoc && (<>
-        <Typography variant="h4">
-          {workflowName}
-        </Typography>
-        <Box sx={{ maxWidth: '900px' }}>
-          <AppletParamsForm desc={desc} setDesc={setDesc} />
-        </Box>
-        {/* No save is passed: the applet never saves the document. */}
-        <Box sx={{ display: 'flex' }}>
-          <RunWorkflowButton
-            projectName={project.name}
-            workflowName={workflowName}
-            doc={{ ...savedDoc.data, desc }}
-          />
-        </Box>
-        {/* A fixed height, so a long log scrolls inside its own box. */}
-        <Paper variant="outlined" sx={{ height: '70vh', minHeight: '320px', display: 'flex', flexDirection: 'column' }}>
-          <AppletRunLog workflowName={workflowName} />
-        </Paper>
-      </>)}
+      {status === AppletPageStatus.Ready && projectName && savedDoc && desc && (
+        <AppletContent
+          projectName={projectName}
+          workflowName={workflowName}
+          savedDoc={savedDoc}
+          desc={desc}
+          setDesc={setDesc}
+        />
+      )}
     </Box>
   </>);
 };

@@ -67,6 +67,8 @@ All new code goes in `ui/client/src/components/applet/`. The feature stays self-
   - Shows the workflow name, the form, the Run button and the log.
   - The log sits in a box of fixed height and scrolls inside it.
 - New `AppletStatusMessage.tsx`: shows the message for a page status.
+- New `appletWorkflowStatus.ts`: tells what the page can show.
+- New `AppletContent.tsx`: shows the title, the form, the Run button and the log.
 - Does not mount `Dashboard`, `DashboardHeader` or `ProjectLayout`.
 - `WorkflowRunPoller` is already mounted in `App.tsx` above the routes. Do not mount it again.
 
