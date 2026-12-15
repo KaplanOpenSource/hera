@@ -33,6 +33,10 @@ describe('classifyDocument', () => {
     expect(classifyDocument(makeDoc({ type: 'hermesWorkflow' }))).toBe(TabKind.Workflow);
   });
 
+  it('classifies an applet document by its type', () => {
+    expect(classifyDocument(makeDoc({ type: 'hermesApplet' }))).toBe(TabKind.Applet);
+  });
+
   it('classifies an agent document (resource holds effects)', () => {
     expect(classifyDocument(makeDoc({ resource: { effects: {} } }))).toBe(TabKind.Agent);
   });

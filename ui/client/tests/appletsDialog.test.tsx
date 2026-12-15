@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { AppletsDialog } from '../src/components/applet/AppletsDialog';
 import { NO_PROJECT, useProjectStore } from '../src/stores/useProjectStore';
+import { useShowDocumentStore } from '../src/stores/useShowDocumentStore';
 import { useViewSettingsStore } from '../src/stores/useViewSettingsStore';
 
 const { create, deleteDocs } = vi.hoisted(() => {
@@ -41,23 +43,30 @@ const loadProject = (documents: any[]) => {
   useProjectStore.setState({ currProjectName: 'P', currProject: { name: 'P', documents } as any });
 };
 
+const OPEN = 'Open the applet in a new tab';
+const CREATE = 'Create the applet';
+
 const renderDialog = ({
   isChanged,
   save,
+  onClose,
 }: {
   isChanged?: boolean,
   save?: () => Promise<void>,
+  onClose?: () => void,
 }) => {
   return render(
-    <AppletsDialog
-      open={true}
-      onClose={() => {}}
-      projectName="P"
-      workflowDocId="wf1"
-      workflowName="Flow"
-      isChanged={isChanged}
-      save={save}
-    />
+    <MemoryRouter>
+      <AppletsDialog
+        open={true}
+        onClose={onClose ?? (() => {})}
+        projectName="P"
+        workflowDocId="wf1"
+        workflowName="Flow"
+        isChanged={isChanged}
+        save={save}
+      />
+    </MemoryRouter>
   );
 };
 
@@ -76,6 +85,7 @@ beforeEach(() => {
   loadProject([workflowDoc, appletDoc('a1', 'Zeta', 'wf1'), appletDoc('a2', 'Alpha', 'wf1'), appletDoc('a3', 'Other', 'wf2')]);
   create.mockReset();
   deleteDocs.mockReset();
+  useShowDocumentStore.setState({ request: null });
 });
 
 afterEach(() => {
@@ -104,11 +114,30 @@ describe('AppletsDialog list', () => {
     const open = mockOpen(null);
     renderDialog({});
 
-    fireEvent.click(within(rowOf('Default')).getByRole('button', { name: 'Open' }));
-    fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: 'Open' }));
+    fireEvent.click(within(rowOf('Default')).getByRole('button', { name: OPEN }));
+    fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: OPEN }));
 
     expect(open).toHaveBeenNthCalledWith(1, '/P/applet/wf1', '_blank');
     expect(open).toHaveBeenNthCalledWith(2, '/P/applet/a2', '_blank');
+  });
+});
+
+describe('AppletsDialog show document', () => {
+  it('asks to show the applet document, opens no browser tab, and closes the dialog', () => {
+    loadProject([workflowDoc, appletDoc('a1', 'Alpha', 'wf1')]);
+    const open = mockOpen(null);
+    const onClose = vi.fn();
+    renderDialog({ onClose });
+    fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: 'Show the applet document' }));
+    expect(useShowDocumentStore.getState().request).toEqual({ docOid: 'a1', seq: 1 });
+    expect(open).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no document button on the Default row', () => {
+    loadProject([workflowDoc, appletDoc('a1', 'Alpha', 'wf1')]);
+    renderDialog({});
+    expect(within(rowOf('Default')).queryByRole('button', { name: 'Show the applet document' })).toBeNull();
   });
 });
 
@@ -120,7 +149,7 @@ describe('AppletsDialog create', () => {
 
     fireEvent.change(screen.getByLabelText('New applet name'), { target: { value: 'New one' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      fireEvent.click(screen.getByRole('button', { name: CREATE }));
     });
 
     expect(create).toHaveBeenCalledTimes(1);
@@ -137,7 +166,7 @@ describe('AppletsDialog create', () => {
 
   it('turns Create off for an empty name or a name already used', () => {
     renderDialog({});
-    const createButton = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement;
+    const createButton = screen.getByRole('button', { name: CREATE }) as HTMLButtonElement;
     const field = screen.getByLabelText('New applet name');
 
     expect(createButton.disabled).toBe(true);
@@ -165,7 +194,7 @@ describe('AppletsDialog save and delete', () => {
     fireEvent.click(screen.getByLabelText('Save the workflow before opening'));
     expect(useViewSettingsStore.getState().viewSettings.alwaysSaveBeforeRun).toBe(true);
     await act(async () => {
-      fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: 'Open' }));
+      fireEvent.click(within(rowOf('Alpha')).getByRole('button', { name: OPEN }));
     });
 
     expect(save).toHaveBeenCalledTimes(1);
@@ -179,7 +208,7 @@ describe('AppletsDialog save and delete', () => {
     const save = vi.fn(async () => {});
     renderDialog({ isChanged: true, save });
 
-    fireEvent.click(within(rowOf('Default')).getByRole('button', { name: 'Open' }));
+    fireEvent.click(within(rowOf('Default')).getByRole('button', { name: OPEN }));
 
     expect(save).not.toHaveBeenCalled();
     expect(open).toHaveBeenCalledWith('/P/applet/wf1', '_blank');

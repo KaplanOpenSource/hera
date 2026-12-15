@@ -3,11 +3,12 @@ import { Action, Actions, ITabRenderValues, Layout, TabNode } from 'flexlayout-r
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
-import { classifyItemId, idFromDocId, ItemKind } from '../../shared/idDocId';
+import { classifyItemId, idDocId, idFromDocId, ItemKind } from '../../shared/idDocId';
 import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
 import { useProjectStore } from '../../stores/useProjectStore';
+import { useShowDocumentStore } from '../../stores/useShowDocumentStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
 import { useFlexlayoutTheme } from '../../theme';
 import { useChatLayout } from '../chat/useChatLayout';
@@ -90,6 +91,16 @@ export const ProjectLayout = ({
     layout.openOrFocusDetailsTab(showItemId, project);
     setActiveShowItemId(showItemId);
   }, [layout, chatLayout, project]);
+
+  // A show request from outside the tree opens that document's tab; a request from before mount is skipped.
+  const showRequest = useShowDocumentStore(state => state.request);
+  const handledShowSeq = useRef(useShowDocumentStore.getState().request?.seq ?? 0);
+  useEffect(() => {
+    if (!showRequest || showRequest.seq === handledShowSeq.current) return;
+    handledShowSeq.current = showRequest.seq;
+    if (!project.documentIds.has(showRequest.docOid)) return;
+    handleSelectItem(idDocId(showRequest.docOid));
+  }, [showRequest, handleSelectItem, project]);
 
   // Follows the document, not the selection: a new workflow is selected before it
   // loads. Keyed on the docid, not the document object, which is rebuilt on every

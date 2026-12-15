@@ -12,6 +12,8 @@ import { ProjectDocument, WorkflowDesc } from '../../shared/types';
 import { getWorkflowSolver, isWorkflowDoc, setWorkflowSolver } from '../../shared/workflow';
 import { copyOnly, copyWithout, reorderEntries } from '../../utils/utils';
 import { AgentConfigEditor } from '../agents/AgentConfigEditor';
+import { AppletWorkflowButton } from '../applet/AppletWorkflowButton';
+import { AppletDesc, isAppletDoc } from '../applet/appletDocs';
 import { OpenAppletButton } from '../applet/OpenAppletButton';
 import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
 import { DeleteDocumentButton } from './DeleteDocumentButton';
@@ -84,6 +86,7 @@ export const DetailsViewDocumentContent = ({
             save={saveShownDoc}
           />
         )}
+        {isAppletDoc(doc) && <AppletWorkflowButton workflowDocId={(doc.data.desc as AppletDesc).workflowDocId} />}
         {isChanged
           ? (<>
             <ButtonTooltip

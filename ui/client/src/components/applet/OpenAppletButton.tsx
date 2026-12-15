@@ -1,10 +1,11 @@
-import { OpenInNew } from '@mui/icons-material';
-import { SxProps, Theme } from '@mui/material';
+import { AccountTreeOutlined } from '@mui/icons-material';
+import { Badge, SxProps, Theme } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { WorkflowDesc } from '../../shared/types';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { AppletsDialog } from './AppletsDialog';
+import { appletsOfWorkflow } from './appletDocs';
 
 const TITLE = 'Applets of this workflow';
 
@@ -36,6 +37,13 @@ export const OpenAppletButton = ({
     }
     return (doc.data.desc as WorkflowDesc).workflowName ?? doc.name;
   }, [currProject, getProject, docId]);
+  const appletCount = useMemo(() => {
+    const project = getProject();
+    if (!project) {
+      return 0;
+    }
+    return appletsOfWorkflow(project, docId).length;
+  }, [currProject, getProject, docId]);
 
   return (
     <>
@@ -45,7 +53,14 @@ export const OpenAppletButton = ({
         onClick={() => setOpen(true)}
         sx={sx}
       >
-        <OpenInNew />
+        {/* Small, at the top right; hidden at zero. */}
+        <Badge
+          badgeContent={appletCount}
+          color="primary"
+          sx={{ '& .MuiBadge-badge': { fontSize: 9, height: 14, minWidth: 14, padding: '0 3px' } }}
+        >
+          <AccountTreeOutlined />
+        </Badge>
       </ButtonTooltip>
       <AppletsDialog
         open={open}

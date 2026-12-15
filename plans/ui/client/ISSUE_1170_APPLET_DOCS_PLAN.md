@@ -98,3 +98,83 @@ In `ui/client/tests/`. Keep each file under about 300 lines.
 ## Work split
 
 One subagent does Part A, then Part B, then the checks. Part B needs `appletDocs.ts` from Part A.
+
+## Step 2 - connections
+
+Three small links between a workflow and its applets.
+
+### 1. From the applet page to the workflow document
+
+Removed in step 3. The button is on the applet document instead.
+
+- `AppletContent.tsx`: a small icon button next to the title.
+- It is a plain link to `projectPath(projectName, workflowDocId)`, the workflow document in Hera-UI. It opens in the same tab.
+- Tooltip: "Open the workflow in Hera".
+- It shows on the default applet and on applet documents.
+
+### 2. From the dialog to the applet document
+
+- `AppletsDialogRow.tsx`: a new icon button on each applet document row, between "Open" and delete.
+- It opens the applet document in Hera-UI in a new browser tab, at `projectPath(projectName, appletDocId)`.
+- Not the same tab: only the tree can open a document tab today, and a page load would drop unsaved edits.
+- Tooltip: "Show the applet document".
+- The "Default" row does not have it. It has no applet document.
+
+### 3. A badge on the applet button
+
+- `OpenAppletButton.tsx`: a small MUI `Badge` on the icon with the number of applet documents of the workflow.
+- No badge when the number is zero.
+- The number comes from `appletsOfWorkflow`.
+
+### Tests
+
+- `appletPage.test.tsx` or a new small file: the link is there and points at the workflow document, for the default applet and for an applet document.
+- `appletsDialog.test.tsx`: the new button opens the applet document's address; the Default row has none. Split the file if it passes about 300 lines.
+- `openAppletButton.test.tsx`: no badge with no applets, the right number with two.
+
+Checks are the same as above.
+
+## Step 3 - go to a document in the same tab
+
+### 1. Show a document from anywhere
+
+Today only the tree can open a document tab. Add one general way, not tied to applets.
+
+- New `src/stores/useShowDocumentStore.ts`: holds a request `{ docOid, seq }` and a `showDocument(docOid)` call. The counter makes a repeat request fresh, as in `useWorkflowFocusStore`.
+- `src/components/layout/ProjectLayout.tsx`: an effect listens to the request and calls the existing `handleSelectItem(idDocId(docOid))`. It skips a document that is not in the project.
+- New `src/shared/useShowDocument.ts`: a hook that gives `(docOid) => void`. It sets the address to `projectPath(projectName, docOid)` with the router, so the tree highlight follows, and then calls `showDocument(docOid)`.
+- No page load. Open tabs and unsaved edits stay.
+
+### 2. From the dialog to the applet document
+
+- `AppletsDialogRow.tsx`: the document icon uses `useShowDocument` and no longer opens a new browser tab. Then the dialog closes, through a new `onShown` prop given by `AppletsDialog`.
+
+### 3. From the applet document to the workflow document
+
+- New `src/components/applet/AppletWorkflowButton.tsx`, props `{ workflowDocId }`: an icon button with the workflow icon. It uses `useShowDocument` to show the linked workflow document. Tooltip: "Go to the workflow". It is off, with the tooltip "The workflow was not found", when no document has that id.
+- `src/components/details/DetailsViewDocumentContent.tsx`: one new line in the title row. It shows the button when the document is an applet document.
+- The button on the applet page (from step 2) is removed. Applet users may not know Hera, so the page stays simple.
+
+### 4. Icon buttons in the dialog
+
+- `AppletsDialogRow.tsx`: "Open" becomes an icon button with the `OpenInNew` icon. Tooltip: "Open the applet in a new tab".
+- `AppletsDialog.tsx`: "Create" becomes an icon button with the `Add` icon. Tooltip: "Create the applet". It is still off for an empty or used name.
+- Use the existing `ButtonTooltip`.
+
+### Tests
+
+- New `useShowDocument.test.tsx`: the hook sets the address and makes a request; a repeat makes a new request.
+- New `projectLayoutShowDocument.test.tsx`, or a case in an existing ProjectLayout test: a request opens the document's tab.
+- `appletsDialog.test.tsx`: update for the icon buttons; the document icon asks to show the applet document, opens no browser tab, and closes the dialog. Split the file if it passes about 300 lines.
+- New `appletWorkflowButton.test.tsx`: asks to show the workflow; off when the workflow is missing.
+- `detailsViewAppletButton.test.tsx`: the button shows on an applet document and not on a workflow.
+
+## Step 4 - the applet icon
+
+- The applet icon is the workflow icon in its outlined form (`AccountTreeOutlined`), in a slightly greener color.
+- `src/shared/tabKind.ts`: a new kind `TabKind.Applet` for a document of type `hermesApplet`.
+- `src/shared/tabKindConfig.ts`: the icon and colors of the new kind. The tree, the tabs and the details title use it.
+- `OpenAppletButton.tsx`: the button uses the same icon in place of `OpenInNew`.
+- Test: one new case in `classifyDocument.test.ts`.
+- `AppletsDialogRow.tsx`: the "Show the applet document" button uses the applet icon.
+- The count badge on the applet button sits at the top right, the usual place.

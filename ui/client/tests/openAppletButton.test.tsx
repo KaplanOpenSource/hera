@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { OpenAppletButton } from '../src/components/applet/OpenAppletButton';
 import { NO_PROJECT, useProjectStore } from '../src/stores/useProjectStore';
 
@@ -15,8 +16,24 @@ const WORKFLOW_DOC: any = {
   desc: { workflowName: 'Flow', workflow: { nodeList: [], nodes: {} } },
 };
 
+const appletDoc = (oid: string, name: string, workflowDocId: string): any => {
+  return {
+    _cls: 'Simulations',
+    _id: { $oid: oid },
+    projectName: 'my project',
+    type: 'hermesApplet',
+    resource: '',
+    dataFormat: 'string',
+    desc: { datasourceName: name, workflowDocId },
+  };
+};
+
 const renderButton = () => {
-  return render(<OpenAppletButton projectName="my project" docId="doc1" />);
+  return render(
+    <MemoryRouter>
+      <OpenAppletButton projectName="my project" docId="doc1" />
+    </MemoryRouter>
+  );
 };
 
 beforeEach(() => {
@@ -57,5 +74,27 @@ describe('OpenAppletButton', () => {
 
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.queryByText('Open applet')).toBeNull();
+  });
+
+  it('shows no badge when the workflow has no applets', () => {
+    renderButton();
+
+    const button = screen.getByRole('button', { name: TOOLTIP });
+    expect(button.querySelector('.MuiBadge-invisible')).toBeTruthy();
+    expect(button.textContent).toBe('');
+  });
+
+  it('shows the number of applets of the workflow on the badge', () => {
+    useProjectStore.setState({
+      currProject: {
+        name: 'my project',
+        documents: [WORKFLOW_DOC, appletDoc('a1', 'A', 'doc1'), appletDoc('a2', 'B', 'doc1'), appletDoc('a3', 'C', 'other')],
+      } as any,
+    });
+    renderButton();
+
+    const button = screen.getByRole('button', { name: TOOLTIP });
+    expect(button.querySelector('.MuiBadge-invisible')).toBeNull();
+    expect(button.textContent).toBe('2');
   });
 });

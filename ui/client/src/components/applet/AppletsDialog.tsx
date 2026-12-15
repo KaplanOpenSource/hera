@@ -1,3 +1,4 @@
+import { Add } from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -11,6 +12,7 @@ import {
 } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { documentApi } from '../../api/api';
+import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useViewSettingsStore } from '../../stores/useViewSettingsStore';
 import { AppletsDialogRow } from './AppletsDialogRow';
@@ -81,6 +83,7 @@ export const AppletsDialog = ({
           canDelete={false}
           saveFirst={saveFirst}
           save={save}
+          onShown={onClose}
         />
         {applets.map(applet => (
           <AppletsDialogRow
@@ -91,6 +94,7 @@ export const AppletsDialog = ({
             canDelete={true}
             saveFirst={saveFirst}
             save={save}
+            onShown={onClose}
           />
         ))}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2 }}>
@@ -101,9 +105,9 @@ export const AppletsDialog = ({
             onChange={e => setNewName(e.target.value)}
             sx={{ flex: 1 }}
           />
-          <Button onClick={doCreate} disabled={!canCreate}>
-            Create
-          </Button>
+          <ButtonTooltip title="Create the applet" aria-label="Create the applet" onClick={doCreate} disabled={!canCreate}>
+            <Add />
+          </ButtonTooltip>
         </Box>
         {save && (
           <FormControlLabel

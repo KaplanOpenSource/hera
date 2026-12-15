@@ -1,3 +1,4 @@
+import { APPLET_DOC_TYPE } from '../components/applet/appletDocs';
 import { DocumentObj } from '../objects/DocumentObj';
 import { ProjectObj } from '../objects/ProjectObj';
 import { VALUE_GROUP_UNDEFINED } from '../utils/splitTree';
@@ -9,12 +10,17 @@ export enum TabKind {
   Document = 'document',
   Agent = 'agent',
   Workflow = 'workflow',
+  Applet = 'applet',
   ProjectConfig = 'projectConfig',
   Repository = 'repository',
   CentralRepository = 'centralRepository',
   Toolkit = 'toolkit',
   ProjectFiles = 'projectFiles',
 }
+
+const isAppletKind = (doc: DocumentObj) => {
+  return doc.data.type === APPLET_DOC_TYPE;
+};
 
 const isAgentDoc = (doc: DocumentObj) => {
   const resource = doc.data.resource;
@@ -26,6 +32,7 @@ const isAgentDoc = (doc: DocumentObj) => {
 export const classifyDocument = (doc: DocumentObj): TabKind => {
   if (doc.isConfig) return TabKind.ProjectConfig;
   if (doc.isNotebook) return TabKind.Notebook;
+  if (isAppletKind(doc)) return TabKind.Applet;
   if (isWorkflowDoc(doc.data)) return TabKind.Workflow;
   if (isAgentDoc(doc)) return TabKind.Agent;
   return TabKind.Document;
@@ -45,6 +52,7 @@ export const classifyTab = (showItemId: string, project: ProjectObj): TabKind | 
     if (!doc) return undefined;
     if (doc.isConfig) return TabKind.ProjectConfig;
     if (doc.isNotebook) return TabKind.Notebook;
+    if (isAppletKind(doc)) return TabKind.Applet;
     if (isWorkflowDoc(doc.data)) return TabKind.Workflow;
     if (isAgentDoc(doc)) return TabKind.Agent;
     return TabKind.Document;
