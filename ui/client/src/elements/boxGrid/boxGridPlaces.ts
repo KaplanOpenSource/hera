@@ -180,3 +180,31 @@ export const resizeBox = (before: BoxPlace[], id: string, place: BoxPlace, cols:
   });
   return inOrderOf(before, settleDown([resized], others));
 };
+
+// Every box at row y or below moves down by count rows.
+export const openRows = (places: BoxPlace[], y: number, count: number): BoxPlace[] => {
+  return places.map((place) => {
+    if (place.y < y) {
+      return place;
+    }
+    return { ...place, y: place.y + count };
+  });
+};
+
+// The row lines where a new box can go: from the top to the bottom, but none inside a box.
+export const insertRows = (places: BoxPlace[]): number[] => {
+  let bottom = 0;
+  for (const place of places) {
+    bottom = Math.max(bottom, place.y + place.h);
+  }
+  const rows: number[] = [];
+  for (let y = 0; y <= bottom; y++) {
+    const spanned = places.some((place) => {
+      return place.y < y && y < place.y + place.h;
+    });
+    if (!spanned) {
+      rows.push(y);
+    }
+  }
+  return rows;
+};

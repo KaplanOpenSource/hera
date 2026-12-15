@@ -1,5 +1,5 @@
 import { BoxPlace } from '../../../elements/boxGrid/BoxPlace';
-import { closeEmptyRows } from '../../../elements/boxGrid/boxGridPlaces';
+import { closeEmptyRows, openRows } from '../../../elements/boxGrid/boxGridPlaces';
 import { WorkflowBlock } from '../../../shared/types';
 import { AppletParamLeaf, paramLeavesOf, parametersNodeNames } from '../appletParams';
 import {
@@ -139,10 +139,19 @@ export const withItemRemoved = (layout: AppletLayout, id: string): AppletLayout 
   return withEmptyRowsClosed({ items });
 };
 
-// A hidden box shown again, full width at the bottom.
-export const withItemRestored = (layout: AppletLayout, id: string): AppletLayout => {
-  const y = bottomOf(layout.items);
-  const items = layout.items.map(item => {
+// Opens count rows at row y; only shown boxes move.
+const withRowsOpened = (layout: AppletLayout, y: number, count: number): AppletLayout => {
+  return withPlaces(layout, openRows(shownPlaces(layout), y, count));
+};
+
+// A hidden box shown again, full width at row y.
+export const withItemRestored = (layout: AppletLayout, id: string, y: number): AppletLayout => {
+  const hidden = layout.items.find(item => item.id === id);
+  if (!hidden) {
+    return layout;
+  }
+  const opened = withRowsOpened(layout, y, hidden.h);
+  const items = opened.items.map(item => {
     if (item.id !== id) {
       return item;
     }
@@ -150,11 +159,11 @@ export const withItemRestored = (layout: AppletLayout, id: string): AppletLayout
     delete restored.hidden;
     return restored;
   });
-  return { items };
+  return withEmptyRowsClosed({ items });
 };
 
-// A new empty text of normal size at the bottom.
-export const withNewText = (layout: AppletLayout): AppletLayout => {
+// A new empty text of normal size, full width at row y.
+export const withNewText = (layout: AppletLayout, y: number): AppletLayout => {
   const usedIds = new Set(layout.items.map(item => item.id));
   let index = 1;
   while (usedIds.has(`text-${index}`)) {
@@ -166,11 +175,12 @@ export const withNewText = (layout: AppletLayout): AppletLayout => {
     text: '',
     size: AppletTextSize.Normal,
     x: 0,
-    y: bottomOf(layout.items),
+    y,
     w: APPLET_GRID_COLS,
     h: NEW_TEXT_HEIGHT,
   };
-  return { items: [...layout.items, text] };
+  const opened = withRowsOpened(layout, y, NEW_TEXT_HEIGHT);
+  return withEmptyRowsClosed({ items: [...opened.items, text] });
 };
 
 // The layout with one text box's words and size set.

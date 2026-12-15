@@ -30,6 +30,8 @@ The applet page shows the result. The applet user cannot change it.
 - Run, the graph and the log stay where they are.
 - A hidden parameter still runs with its saved value.
 - Boxes start at full width.
+- New boxes are added with the "+" between rows. It opens a menu: "Text" and the hidden boxes. The new box lands at that row.
+- The toolbar has no "Add" menu. It has only "Reset layout".
 - The mouse shows a text caret over words that can be edited.
 - A new workflow parameter shows at the bottom. A removed one is dropped.
 - Boxes snap to a grid. The grid is the general box grid, see "The grid" below.

@@ -24,6 +24,7 @@ When the demo feels right, the applet layout will use it.
 - A box stays in the row where it is dropped. It does not jump up next to other boxes.
 - A row that is fully empty is closed after a drop, a resize or a removal. Not while dragging.
 - The resize mark is small and soft.
+- In edit mode, a thin line with a "+" shows between two rows under the mouse. A click asks the owner to add something at that row.
 
 ## The demo
 

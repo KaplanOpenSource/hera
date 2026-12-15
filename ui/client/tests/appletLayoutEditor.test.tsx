@@ -76,23 +76,6 @@ describe('AppletLayoutEditor', () => {
     expect(screen.queryByTestId('applet-item-heading:Parameters')).toBeNull();
   });
 
-  it('brings a hidden parameter back and adds a text from the Add menu', () => {
-    const onWrite = renderEditor();
-    fireEvent.click(box(PARAM_ID).getByRole('button', { name: 'Hide' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Parameters / O Fversion' }));
-
-    expect(lastLayout(onWrite).items.find(item => item.id === PARAM_ID)?.hidden).toBeUndefined();
-    expect(screen.getByDisplayValue('of10')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Text' }));
-
-    expect(lastLayout(onWrite).items.map(item => item.id)).toContain('text-1');
-    expect(screen.getByTestId('applet-item-text-1')).toBeTruthy();
-  });
-
   it('removes the layout with Reset layout', () => {
     const onWrite = renderEditor({
       items: [{ id: 'title', kind: AppletItemKind.Title, x: 0, y: 0, w: 6, h: 1 }],

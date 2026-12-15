@@ -140,7 +140,7 @@ describe('withItemRemoved and withItemRestored', () => {
     expect(hidden.items[2].hidden).toBe(true);
     expect(hiddenItems(hidden).map(item => item.id)).toEqual(['param:First:name']);
 
-    const restored = withItemRestored(hidden, 'param:First:name');
+    const restored = withItemRestored(hidden, 'param:First:name', 5);
     expect(restored.items[2].hidden).toBeUndefined();
     expect(restored.items[2]).toMatchObject({ x: 0, y: 5, w: 12, h: 1 });
     expect(hiddenItems(restored)).toEqual([]);
@@ -162,14 +162,14 @@ describe('withItemRemoved and withItemRestored', () => {
 
 describe('withNewText and withText', () => {
   it('adds an empty normal text at the bottom with a free id', () => {
-    const layout = withNewText(withNewText(defaultLayout(twoNodes())));
+    const layout = withNewText(withNewText(defaultLayout(twoNodes()), 6), 8);
 
     expect(layout.items[6]).toEqual({ id: 'text-1', kind: AppletItemKind.Text, text: '', size: AppletTextSize.Normal, x: 0, y: 6, w: 12, h: 2 });
     expect(layout.items[7]).toMatchObject({ id: 'text-2', y: 8 });
   });
 
   it('sets the text and size of one text', () => {
-    const layout = withText(withNewText(defaultLayout(undefined)), 'text-1', 'Hello\nworld', AppletTextSize.Small);
+    const layout = withText(withNewText(defaultLayout(undefined), 1), 'text-1', 'Hello\nworld', AppletTextSize.Small);
 
     expect(layout.items[1]).toMatchObject({ id: 'text-1', text: 'Hello\nworld', size: AppletTextSize.Small });
     expect(layout.items[0]).toEqual(defaultLayout(undefined).items[0]);

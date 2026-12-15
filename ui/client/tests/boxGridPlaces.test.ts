@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BoxPlace } from '../src/elements/boxGrid/BoxPlace';
-import { boxesOverlap, closeEmptyRows, dropBox, resizeBox, shareWidths } from '../src/elements/boxGrid/boxGridPlaces';
+import { boxesOverlap, closeEmptyRows, dropBox, insertRows, openRows, resizeBox, shareWidths } from '../src/elements/boxGrid/boxGridPlaces';
 
 const COLS = 12;
 
@@ -217,5 +217,33 @@ describe('closeEmptyRows', () => {
       return place.id;
     })).toEqual(['b', 'a']);
     expect(out[1]).toBe(before[1]);
+  });
+});
+
+describe('openRows', () => {
+  it('moves every box at the row or below down by the count', () => {
+    const before = [box('a', 0, 0, 12), box('b', 0, 1, 6), box('c', 6, 1, 6, 2), box('d', 0, 3, 12)];
+    expect(openRows(before, 1, 2)).toEqual([box('a', 0, 0, 12), box('b', 0, 3, 6), box('c', 6, 3, 6, 2), box('d', 0, 5, 12)]);
+  });
+
+  it('moves nothing when the row is below every box, and keeps the same objects', () => {
+    const before = [box('a', 0, 0, 12), box('b', 0, 1, 12)];
+    const out = openRows(before, 2, 1);
+    expect(out).toEqual(before);
+    expect(out[0]).toBe(before[0]);
+  });
+
+  it('moves every box when opening at the top', () => {
+    expect(openRows([box('a', 0, 0, 12), box('b', 0, 2, 12)], 0, 1)).toEqual([box('a', 0, 1, 12), box('b', 0, 3, 12)]);
+  });
+});
+
+describe('insertRows', () => {
+  it('has a line above, between and below the rows, but none inside a tall box', () => {
+    expect(insertRows([box('a', 0, 0, 6), box('t', 6, 0, 6, 3), box('b', 0, 3, 12)])).toEqual([0, 3, 4]);
+  });
+
+  it('has one line at the top when there are no boxes', () => {
+    expect(insertRows([])).toEqual([0]);
   });
 });

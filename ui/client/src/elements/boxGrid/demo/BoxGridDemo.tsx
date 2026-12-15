@@ -8,6 +8,7 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import { BoxGrid } from '../BoxGrid';
 import { BoxPlace } from '../BoxPlace';
+import { openRows } from '../boxGridPlaces';
 import { DemoBoxContent } from './DemoBoxContent';
 import { DemoBoxInfo, DemoBoxKind, demoInfo, demoStartPlaces } from './demoBoxes';
 
@@ -31,6 +32,12 @@ export const BoxGridDemo = () => {
     setExtraInfo({ ...extraInfo, [id]: { kind: DemoBoxKind.Field, label: `Added ${added + 1}` } });
     setPlaces([...places, { id, x: 0, y: bottomRow(places), w: 6, h: 1 }]);
   };
+  const insertAt = (y: number) => {
+    const id = `added${added + 1}`;
+    setAdded(added + 1);
+    setExtraInfo({ ...extraInfo, [id]: { kind: DemoBoxKind.Field, label: `Added ${added + 1}` } });
+    setPlaces([...openRows(places, y, 1), { id, x: 0, y, w: 12, h: 1 }]);
+  };
   const reset = () => {
     setPlaces(demoStartPlaces);
     setExtraInfo({});
@@ -53,7 +60,7 @@ export const BoxGridDemo = () => {
         <Button variant="outlined" onClick={reset}>Reset</Button>
       </Stack>
       <Paper variant="outlined" sx={{ p: 1, mb: 2, bgcolor: 'grey.50' }}>
-        <BoxGrid boxes={places} editable={editable} onPlaces={setPlaces} renderBox={renderBox} />
+        <BoxGrid boxes={places} editable={editable} onPlaces={setPlaces} onInsertAt={insertAt} renderBox={renderBox} />
       </Paper>
       <Typography variant="subtitle2">Places</Typography>
       <Box component="pre" sx={{ fontSize: 12, bgcolor: 'grey.100', p: 1, borderRadius: 1, overflow: 'auto' }}>

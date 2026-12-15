@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useMemo, useRef } from 'react';
+import { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import { GridLayout, useContainerWidth } from 'react-grid-layout';
 import type { Layout, LayoutItem } from 'react-grid-layout';
@@ -6,6 +6,7 @@ import 'react-grid-layout/css/styles.css';
 import { BoxPlace } from './BoxPlace';
 import { BoxGridAction, BoxGridMotion, layoutToPlaces, makeBoxGridCompactor, motionPlaces } from './boxGridCompactor';
 import { closeEmptyRows } from './boxGridPlaces';
+import { BoxGridInsertZones } from './BoxGridInsertZones';
 
 // Put this class on inputs or buttons inside a box so they do not start a drag.
 export const BOX_GRID_NO_DRAG_CLASS = 'box-grid-no-drag';
@@ -46,6 +47,7 @@ export const BoxGrid = ({
   boxes,
   editable,
   onPlaces,
+  onInsertAt,
   renderBox,
   cols = 12,
   rowHeight = 48,
@@ -53,12 +55,14 @@ export const BoxGrid = ({
   boxes: BoxPlace[],
   editable: boolean,
   onPlaces?: (places: BoxPlace[]) => void,
+  onInsertAt?: (y: number, anchor: HTMLElement) => void,
   renderBox: (id: string) => ReactNode,
   cols?: number,
   rowHeight?: number,
 }) => {
   const { width, containerRef } = useContainerWidth();
   const motionRef = useRef<BoxGridMotion | null>(null);
+  const [moving, setMoving] = useState(false);
   const compactor = useMemo(() => {
     return makeBoxGridCompactor(() => {
       return motionRef.current;
@@ -88,6 +92,7 @@ export const BoxGrid = ({
         return;
       }
       motionRef.current = { action, id: oldItem.i, before: layoutToPlaces(current) };
+      setMoving(true);
     };
   }, []);
   const onDragStart = useMemo(() => {
@@ -99,6 +104,7 @@ export const BoxGrid = ({
   const endMotion = useCallback((_current: Layout, _oldItem: LayoutItem | null, newItem: LayoutItem | null) => {
     const motion = motionRef.current;
     motionRef.current = null;
+    setMoving(false);
     if (!motion || !newItem) {
       return;
     }
@@ -110,24 +116,34 @@ export const BoxGrid = ({
     gridSx = handleStyle;
   }
 
+  let outerSx = {};
+  if (editable && onInsertAt) {
+    outerSx = { position: 'relative', py: `${BOX_GRID_GAP}px` };
+  }
+
   return (
-    <Box ref={containerRef} sx={gridSx}>
-      <GridLayout
-        width={width}
-        layout={layout}
-        gridConfig={gridConfig}
-        dragConfig={dragConfig}
-        resizeConfig={resizeConfig}
-        compactor={compactor}
-        onDragStart={onDragStart}
-        onDragStop={endMotion}
-        onResizeStart={onResizeStart}
-        onResizeStop={endMotion}
-      >
-        {boxes.map((box) => {
-          return <div key={box.id}>{renderBox(box.id)}</div>;
-        })}
-      </GridLayout>
+    <Box sx={outerSx}>
+      {editable && onInsertAt && !moving && (
+        <BoxGridInsertZones boxes={boxes} rowHeight={rowHeight} gap={BOX_GRID_GAP} onInsertAt={onInsertAt} />
+      )}
+      <Box ref={containerRef} sx={gridSx}>
+        <GridLayout
+          width={width}
+          layout={layout}
+          gridConfig={gridConfig}
+          dragConfig={dragConfig}
+          resizeConfig={resizeConfig}
+          compactor={compactor}
+          onDragStart={onDragStart}
+          onDragStop={endMotion}
+          onResizeStart={onResizeStart}
+          onResizeStop={endMotion}
+        >
+          {boxes.map((box) => {
+            return <div key={box.id}>{renderBox(box.id)}</div>;
+          })}
+        </GridLayout>
+      </Box>
     </Box>
   );
 };

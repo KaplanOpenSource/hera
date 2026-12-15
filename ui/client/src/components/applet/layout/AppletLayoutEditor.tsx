@@ -1,5 +1,5 @@
 import { Box, Button, Stack, Typography } from '@mui/material';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { BoxGrid } from '../../../elements/boxGrid/BoxGrid';
 import { BoxPlace } from '../../../elements/boxGrid/BoxPlace';
 import { ProjectObj } from '../../../objects/ProjectObj';
@@ -36,6 +36,7 @@ export const AppletLayoutEditor = ({
   setAppletDesc: (desc: AppletDesc) => void,
 }) => {
   const currProject = useProjectStore(state => state.currProject);
+  const [insertAt, setInsertAt] = useState<{ y: number, anchor: HTMLElement } | null>(null);
   const workflowDocId = appletDesc.workflowDocId;
 
   const workflowDesc = useMemo(() => {
@@ -62,6 +63,20 @@ export const AppletLayoutEditor = ({
     if (JSON.stringify(next) !== JSON.stringify(layout)) {
       setAppletDesc({ ...appletDesc, layout: next });
     }
+  };
+
+  const addText = () => {
+    if (insertAt) {
+      change(withNewText(layout, insertAt.y));
+    }
+    setInsertAt(null);
+  };
+
+  const restore = (id: string) => {
+    if (insertAt) {
+      change(withItemRestored(layout, id, insertAt.y));
+    }
+    setInsertAt(null);
   };
 
   const resetLayout = () => {
@@ -127,11 +142,6 @@ export const AppletLayoutEditor = ({
     <Box sx={{ mt: 2 }}>
       <Stack direction="row" spacing={1} alignItems="center">
         <Typography variant="subtitle1">Applet layout</Typography>
-        <AppletLayoutAddMenu
-          hiddenChoices={hiddenChoices}
-          onAddText={() => change(withNewText(layout))}
-          onRestore={id => change(withItemRestored(layout, id))}
-        />
         <Button size="small" onClick={resetLayout} disabled={!savedLayout}>
           Reset layout
         </Button>
@@ -142,11 +152,19 @@ export const AppletLayoutEditor = ({
           boxes={boxes}
           editable
           onPlaces={(places: BoxPlace[]) => change(withPlaces(layout, places))}
+          onInsertAt={(y, anchor) => setInsertAt({ y, anchor })}
           renderBox={renderBox}
           cols={APPLET_GRID_COLS}
           rowHeight={APPLET_ROW_HEIGHT}
         />
       )}
+      <AppletLayoutAddMenu
+        anchor={insertAt?.anchor ?? null}
+        hiddenChoices={hiddenChoices}
+        onAddText={addText}
+        onRestore={restore}
+        onClose={() => setInsertAt(null)}
+      />
     </Box>
   );
 };
