@@ -1,0 +1,12 @@
+{
+  "name": "hera",
+  "description": "Skills that teach Claude the Hera data layer, its toolkits, and Hermes workflows",
+  "version": "0.1.0",
+  "author": {
+    "name": "KaplanOpenSource"
+  },
+  "homepage": "https://kaplanopensource.github.io/hera/",
+  "repository": "https://github.com/KaplanOpenSource/hera",
+  "license": "MIT",
+  "keywords": ["hera", "hermes", "openfoam", "gis", "meteorology", "dispersion"]
+}
