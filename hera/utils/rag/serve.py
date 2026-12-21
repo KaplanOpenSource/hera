@@ -22,7 +22,10 @@ from pydantic import BaseModel
 
 from .config import settings
 from .search import RAGSearch, retrieve
-from .search import _build_prompt, _ollama_generate
+from .search import _build_prompt, _history_text, _pieces_text, _ollama_stream_with_usage
+from .model_context_length import ModelContextLength
+from .piece_merge import merge_pieces
+from .prompt_budget import PromptBudget
 from .indexer import build_index, update_file, delete_file, SUPPORTED_EXTENSIONS
 
 app = FastAPI(
@@ -55,12 +58,23 @@ class SearchRequest(BaseModel):
     no_llm: bool = False
     chunk_type: Optional[str] = None
 
+class ChatPair(BaseModel):
+    """One earlier question in the chat and its answer text."""
+    question: str
+    answer: str
+
 class ChatRequest(BaseModel):
     """Request body for the /chat POST endpoint."""
     query: str
     llm: bool
     top_k: int = settings.top_k
     chunk_type: Optional[str] = None
+    # A compact JSON summary of the open project; it goes in the prompt, not in the search.
+    project: Optional[str] = None
+    # Tokens kept free for the answer; None keeps 1000 tokens.
+    answer_room_tokens: Optional[int] = None
+    # The earlier pairs of the chat, oldest first; the oldest are left out when the prompt is too big.
+    history: list[ChatPair] = []
 
 class DeleteRequest(BaseModel):
     """Request body for the /source DELETE endpoint."""
@@ -124,17 +138,48 @@ def search_stream(q: str = Query(...), k: int = Query(settings.top_k), chunk_typ
     return StreamingResponse(_gen(), media_type="text/event-stream")
 
 
+# The model's token limit from Ollama, asked on the first chat with the LLM.
+model_context_length = ModelContextLength()
+
+
+def _chat_pieces(req: ChatRequest) -> list[dict]:
+    """One search per question in the chat, merged into the top_k best pieces."""
+    questions = [pair.question for pair in req.history] + [req.query]
+    results = [retrieve(question, top_k=req.top_k, chunk_type=req.chunk_type) for question in questions]
+    return merge_pieces(results, req.top_k)
+
+
+def _fitting_prompt(req: ChatRequest, chunks: list[dict]) -> tuple[str, PromptBudget, int]:
+    """The prompt with the most newest earlier pairs that fit, its budget, and how many pairs it has."""
+    history = [pair.model_dump() for pair in req.history]
+    pieces = _pieces_text(chunks)
+    for start in range(len(history) + 1):
+        kept = history[start:]
+        prompt = _build_prompt(req.query, chunks, req.project, kept)
+        budget = PromptBudget(prompt, pieces, req.project, req.answer_room_tokens, model_context_length,
+                              _history_text(kept))
+        if not budget.too_big():
+            break
+    return prompt, budget, len(kept)
+
+
 @app.post("/chat")
 def chat(req: ChatRequest):
-    """Searches once, then streams JSON lines: the pieces, the LLM tokens (if llm), then done."""
+    """Searches per question, then streams JSON lines: the pieces, the prompt estimate, tokens and usage (if llm), then done."""
     def _gen():
         try:
-            chunks = retrieve(req.query, top_k=req.top_k, chunk_type=req.chunk_type)
+            chunks = _chat_pieces(req)
             pieces = [{k: v for k, v in c.items() if k != "text"} | {"excerpt": c["text"][:300]} for c in chunks]
             yield json.dumps({"kind": "pieces", "chunks": pieces}) + "\n"
             if req.llm and chunks:
-                for token in _ollama_generate(_build_prompt(req.query, chunks), stream=True):
-                    yield json.dumps({"kind": "token", "text": token}) + "\n"
+                prompt, budget, history_pairs = _fitting_prompt(req, chunks)
+                yield json.dumps(budget.estimate() | {"history_pairs": history_pairs}) + "\n"
+                error = budget.error()
+                if error:
+                    yield json.dumps(error) + "\n"
+                    return
+                for message in _ollama_stream_with_usage(prompt, num_ctx=budget.limit()):
+                    yield json.dumps(message) + "\n"
             yield json.dumps({"kind": "done"}) + "\n"
         except Exception as e:
             # The status is already sent, so the error goes in the stream.

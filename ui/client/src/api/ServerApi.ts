@@ -2,6 +2,7 @@ import type { Feature, FeatureCollection } from 'geojson';
 import { deserialize } from 'flatgeobuf/geojson';
 import type { HeaderMeta } from 'flatgeobuf';
 import { ProjectEntire, ProjectName } from '@shared/types';
+import type { ChatTurn } from '../objects/ChatTurn';
 import { ApiCall } from './ApiCall';
 
 // What GET /init answers. Any piece may be missing: the server collects each
@@ -56,17 +57,54 @@ export type RagChunk = {
 // The kind of one message on the POST /llm/chat stream (see ui/server/rag_chat.py).
 export enum LlmChatKind {
   Pieces = 'pieces',
+  PromptEstimate = 'prompt_estimate',
   Token = 'token',
+  Usage = 'usage',
   Done = 'done',
   Error = 'error',
 }
 
-// One message on the POST /llm/chat stream: the pieces first, then words, then done; or an error.
+// One message on the POST /llm/chat stream: pieces, prompt estimate, words, usage, then done; or an error.
 export type LlmChatMessage = {
   kind: LlmChatKind,
   chunks?: RagChunk[],
   text?: string,
   error?: string,
+  // Prompt estimate: the RAG's guess. Usage: null when Ollama skipped it for a cached prompt.
+  prompt_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the doc pieces part.
+  pieces_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the project part; null without a project.
+  project_tokens?: number | null,
+  // Prompt estimate only: the RAG's guess for the earlier chat part; null when no pair was sent.
+  history_tokens?: number | null,
+  // Prompt estimate only: how many earlier pairs the RAG put in the prompt; it drops the oldest to fit.
+  history_pairs?: number,
+  answer_tokens?: number,
+};
+
+// One earlier question in the chat and its answer text.
+export type LlmChatPair = {
+  question: string,
+  answer: string,
+};
+
+// One saved chat in the GET /llm/chats/{project} answer; the title is its first question.
+export type SavedChatItem = {
+  chatId: string,
+  title: string,
+  turnCount: number,
+};
+
+// What GET /llm/chats/{project} answers: the saved chats, newest first, and whether the project can save.
+export type SavedChatList = {
+  canSave: boolean,
+  chats: SavedChatItem[],
+};
+
+// One saved chat file: its turns, as ChatObj keeps them.
+export type SavedChatFile = {
+  turns: ChatTurn[],
 };
 
 export type JupyterEnsureAnswer = {
@@ -86,7 +124,7 @@ export type GeoShapesAnswer = {
 // The FlatGeobuf title the server writes on dots, see geo_shapes.dots_title.
 const DOTS_TITLE = /^dots max=(\d+)$/;
 
-// Every call to /init, /cors, /llm/status, /llm/chat, /jupyter/ensure, /geoshapes and /hgt. Each method
+// Every call to /init, /cors, /llm/status, /llm/chat, /llm/chats, /jupyter/ensure, /geoshapes and /hgt. Each method
 // answers data, or null when the call failed; llmChat streams and answers false.
 export class ServerApi extends ApiCall {
   // Everything the UI needs to start. Not ready yet carries no data.
@@ -150,8 +188,45 @@ export class ServerApi extends ApiCall {
     llm: boolean,
     onMessage: (message: LlmChatMessage) => void,
     signal: AbortSignal,
+    projectName?: string,
+    history?: LlmChatPair[],
   ): Promise<boolean> {
-    return await this.postJsonLines('/llm/chat', { question, llm }, onMessage, signal, { label: 'llm chat' });
+    const body: { question: string, llm: boolean, projectName?: string, history?: LlmChatPair[] } = { question, llm };
+    // No name leaves the project out of the prompt.
+    if (projectName) {
+      body.projectName = projectName;
+    }
+    if (history && history.length > 0) {
+      body.history = history;
+    }
+    return await this.postJsonLines('/llm/chat', body, onMessage, signal, { label: 'llm chat' });
+  }
+
+  // The saved chats of a project, and whether it can save.
+  async llmChats(projectName: string): Promise<SavedChatList | null> {
+    return await this.getJson(this.chatsPath(projectName), {}, { label: 'llm chats' });
+  }
+
+  // One saved chat, by its id.
+  async llmChatLoad(projectName: string, chatId: string): Promise<SavedChatFile | null> {
+    return await this.getJson(this.chatPath(projectName, chatId), {}, { label: 'load chat' });
+  }
+
+  // Writes the whole chat, new or not.
+  async llmChatSave(projectName: string, chatId: string, turns: ChatTurn[]): Promise<any | null> {
+    return await this.putJson(this.chatPath(projectName, chatId), { turns }, { label: 'save chat' });
+  }
+
+  async llmChatDelete(projectName: string, chatId: string): Promise<any | null> {
+    return await this.deleteJson(this.chatPath(projectName, chatId), { label: 'delete chat' });
+  }
+
+  private chatsPath(projectName: string): string {
+    return `/llm/chats/${encodeURIComponent(projectName)}`;
+  }
+
+  private chatPath(projectName: string, chatId: string): string {
+    return `${this.chatsPath(projectName)}/${encodeURIComponent(chatId)}`;
   }
 
   // Starts (or reuses) a Jupyter server for the given root directory.

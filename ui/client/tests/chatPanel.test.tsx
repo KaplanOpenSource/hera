@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { mockApiCall } from './helpers/mockApiCall';
 
-const { ChatPanel, SEARCH_FAILED_TEXT, NO_PIECES_TEXT, CUT_TEXT, STOPPED_TEXT } = await import('../src/components/chat/ChatPanel');
+const { ChatPanel } = await import('../src/components/chat/ChatPanel');
+const { SEARCH_FAILED_TEXT, NO_PIECES_TEXT, CUT_TEXT, STOPPED_TEXT } = await import('../src/components/chat/chatTexts');
 const { PIECES_TITLE } = await import('../src/components/chat/ChatPiecesTable');
+const { useChatStore } = await import('../src/stores/useChatStore');
 
 let postJsonLines: ReturnType<typeof vi.fn>;
 
@@ -58,12 +60,13 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ chats: {} });
 });
 
 describe('ChatPanel', () => {
   it('sends the question with the llm flag and shows the pieces as a table', async () => {
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('  agents ');
 
@@ -76,7 +79,7 @@ describe('ChatPanel', () => {
 
   it('shows the pieces, then the answer growing word by word', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('agents');
 
     act(() => stream.send(PIECES));
@@ -98,7 +101,7 @@ describe('ChatPanel', () => {
 
   it('starts the pieces table folded, and folds and unfolds it', async () => {
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('agents');
     const header = screen.getByRole('button', { name: `${PIECES_TITLE} (1)` });
@@ -111,22 +114,25 @@ describe('ChatPanel', () => {
     expect(header.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('folds the pieces table again for a new answer', async () => {
+  it('gives a new answer its own folded pieces table', async () => {
     streams([PIECES, DONE]);
     streams([PIECES, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('agents');
     fireEvent.click(screen.getByRole('button', { name: `${PIECES_TITLE} (1)` }));
     await ask('agents');
 
-    const header = screen.getByRole('button', { name: `${PIECES_TITLE} (1)` });
-    expect(header.getAttribute('aria-expanded')).toBe('false');
+    // Each turn keeps its own table; the first stays open, the new one starts folded.
+    const headers = screen.getAllByRole('button', { name: `${PIECES_TITLE} (1)` });
+    expect(headers).toHaveLength(2);
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(headers[1].getAttribute('aria-expanded')).toBe('false');
   });
 
   it('Stop ends the stream and keeps what came so far', async () => {
     const stream = openStream();
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
     await ask('agents');
     act(() => stream.send(PIECES));
     act(() => stream.send({ kind: 'token', text: 'An agent' }));
@@ -145,7 +151,7 @@ describe('ChatPanel', () => {
 
   it('shows the error message from the stream', async () => {
     streams([{ kind: 'error', error: 'The RAG is not running yet.' }]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('q');
 
@@ -156,7 +162,7 @@ describe('ChatPanel', () => {
 
   it('says so when the stream ends with no done', async () => {
     streams([PIECES, { kind: 'token', text: 'An' }]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('q');
 
@@ -165,7 +171,7 @@ describe('ChatPanel', () => {
 
   it('says the search failed when the call failed', async () => {
     streams([], false);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('q');
 
@@ -174,7 +180,7 @@ describe('ChatPanel', () => {
 
   it('says so when nothing matched', async () => {
     streams([{ kind: 'pieces', chunks: [] }, DONE]);
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('q');
 
@@ -182,7 +188,7 @@ describe('ChatPanel', () => {
   });
 
   it('does not send an empty question', async () => {
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
 
     await ask('   ');
 
@@ -190,7 +196,7 @@ describe('ChatPanel', () => {
   });
 
   it('does not send on Shift+Enter', async () => {
-    render(<ChatPanel />);
+    render(<ChatPanel chatId="chat-1" />);
     const box = screen.getByPlaceholderText('Ask about Hera');
     fireEvent.change(box, { target: { value: 'q' } });
 

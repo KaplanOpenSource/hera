@@ -1,5 +1,5 @@
 import { Add, EditNote } from "@mui/icons-material";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import { SimpleTreeView } from "@mui/x-tree-view/SimpleTreeView";
 import { useRef, useState } from "react";
 import { ButtonTooltip } from "../../elements/ButtonTooltip";
@@ -9,12 +9,14 @@ import { idFromRepoDomId, idRepoId, TEMP_REPO_NAME } from "../../shared/idDocId"
 import { clickedRow } from "../../utils/clickedRow";
 import { CentralRepoFolder } from "../repo/CentralRepoFolder";
 import { RegisteredRepositories } from "../repo/RegisteredRepositories";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { RepoContextMenu } from "./RepoContextMenu";
 import { RepoTreeItem } from "./RepoTreeItem";
 import { MenuPosition } from "./TreeContextMenu";
 import { treeSelectionSx } from "./treeSelectionSx";
 
 const SAMPLE_REPO_PATH = 'hera/path/to/repo.json';
+export const REPOSITORIES_TITLE = 'Repositories';
 
 // The repositories section: its own titled tree, separate from the documents tree,
 // with no single wrapping root. Selection/expansion state is owned by the parent.
@@ -92,43 +94,42 @@ export const RepoTreeWhole = ({
     setRepositories([...repositories, name]);
   };
 
+  const actions = (
+    <>
+      <ButtonTooltip title="Add repository" onClick={addSampleRepo} sx={{ p: 0.25 }}>
+        <Add fontSize="small" />
+      </ButtonTooltip>
+      <ButtonTooltip title="Edit temporary repository" onClick={addTempRepo} sx={{ p: 0.25 }}>
+        <EditNote fontSize="small" />
+      </ButtonTooltip>
+    </>
+  );
+
   return (
     <Box onDoubleClick={handleDoubleClick} onContextMenu={handleContextMenu}>
-      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 2, mb: 1 }}>
-        <Typography
-          variant="overline"
-          sx={{ color: 'text.secondary', fontWeight: 600, letterSpacing: 1 }}
+      <CollapsibleSection title={REPOSITORIES_TITLE} actions={actions}>
+        <SimpleTreeView
+          selectedItems={selectedIds}
+          onSelectedItemsChange={handleSelectedItemsChange}
+          expandedItems={expandedItems}
+          onExpandedItemsChange={onExpandedItemsChange}
+          expansionTrigger="content"
+          multiSelect
+          sx={treeSelectionSx}
         >
-          Repositories
-        </Typography>
-        <ButtonTooltip title="Add repository" onClick={addSampleRepo}>
-          <Add />
-        </ButtonTooltip>
-        <ButtonTooltip title="Edit temporary repository" onClick={addTempRepo}>
-          <EditNote />
-        </ButtonTooltip>
-      </Stack>
-      <SimpleTreeView
-        selectedItems={selectedIds}
-        onSelectedItemsChange={handleSelectedItemsChange}
-        expandedItems={expandedItems}
-        onExpandedItemsChange={onExpandedItemsChange}
-        expansionTrigger="content"
-        multiSelect
-        sx={treeSelectionSx}
-      >
-        <CentralRepoFolder />
-        <RegisteredRepositories showUpdateButton />
-        {repositories.map(repoPath => (
-          <RepoTreeItem
-            key={idRepoId(repoPath)}
-            repoPath={repoPath}
-            defaultEditing={repoPath === newRepo}
-            onRename={newPath => setRepositories(repositories.map(x => x === repoPath ? newPath : x))}
-            onRemove={() => setRepositories(repositories.filter(x => x !== repoPath))}
-          />
-        ))}
-      </SimpleTreeView>
+          <CentralRepoFolder />
+          <RegisteredRepositories showUpdateButton />
+          {repositories.map(repoPath => (
+            <RepoTreeItem
+              key={idRepoId(repoPath)}
+              repoPath={repoPath}
+              defaultEditing={repoPath === newRepo}
+              onRename={newPath => setRepositories(repositories.map(x => x === repoPath ? newPath : x))}
+              onRemove={() => setRepositories(repositories.filter(x => x !== repoPath))}
+            />
+          ))}
+        </SimpleTreeView>
+      </CollapsibleSection>
       <RepoContextMenu
         position={menuPosition}
         repoName={menuRepoName}

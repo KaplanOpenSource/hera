@@ -49,6 +49,9 @@ const answerAsServer = () => {
     if (url.includes('/project/names')) {
       return json({ projects: NAMES });
     }
+    if (url.includes('/llm/chats/')) {
+      return json({ canSave: true, chats: [] });
+    }
     if (url.includes('projectName=DocTestProject')) {
       return json({ project: WANTED });
     }

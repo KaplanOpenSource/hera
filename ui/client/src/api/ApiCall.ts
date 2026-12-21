@@ -107,6 +107,18 @@ export class ApiCall {
     }, options);
   }
 
+  protected async putJson(path: string, body: object, options: CallOptions): Promise<any | null> {
+    return await this.call(path, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }, options);
+  }
+
+  protected async deleteJson(path: string, options: CallOptions): Promise<any | null> {
+    return await this.call(path, { method: 'DELETE' }, options);
+  }
+
   // A POST whose answer is raw bytes, not JSON.
   protected async postBytes(path: string, body: object, options: CallOptions): Promise<ArrayBuffer | null> {
     return await this.call(path, {

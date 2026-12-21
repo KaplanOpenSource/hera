@@ -3,18 +3,21 @@ import { Action, Actions, ITabRenderValues, Layout, TabNode } from 'flexlayout-r
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
-import { classifyItemId, idFromDocId, ItemKind } from '../../shared/idDocId';
+import { classifyItemId, idDocId, idFromDocId, ItemKind } from '../../shared/idDocId';
 import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
 import { useProjectStore } from '../../stores/useProjectStore';
+import { useShowDocumentStore } from '../../stores/useShowDocumentStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
 import { useFlexlayoutTheme } from '../../theme';
+import { useChatLayout } from '../chat/useChatLayout';
 import { hasPreview } from '../details/PreviewPanel';
 import { isWorkflowDoc } from '../../shared/workflow';
 import { LayoutModel } from './LayoutModel';
 import { canvasTab } from './tabs/CanvasTab';
 import { detailsTab } from './tabs/DetailsTab';
+import { tabForId } from './tabs/allTabs';
 import { LayoutPanel } from './LayoutPanel';
 
 // Fallback "item" shown when the tree selection isn't a document/repo/split.
@@ -40,6 +43,7 @@ export const ProjectLayout = ({
   const closedCanvases = useRef<Set<string>>(new Set());
 
   const [layout, setLayout] = useState(() => LayoutModel.create(!treeCollapsed));
+  const chatLayout = useChatLayout(layout, project.name);
 
   const activeDocId = activeShowItemId ? idFromDocId(activeShowItemId) : undefined;
   const activeDoc = activeDocId
@@ -54,11 +58,11 @@ export const ProjectLayout = ({
     setLayout(layout.resetKeepingDetails(!treeCollapsed, activeShowItemId));
   }, [resetSignal]);
 
-  // The chat button in the header opens the chat tab, or selects it.
+  // The chat button in the header selects the last chat tab used, or opens a new one.
   useEffect(() => {
     if (chatSignal === 0) return;
-    layout.openOrFocusChatTab();
-  }, [chatSignal, layout]);
+    chatLayout.openOrFocusChatTab();
+  }, [chatSignal, chatLayout]);
 
   useEffect(() => {
     layout.setTreeVisible(!treeCollapsed);
@@ -69,6 +73,10 @@ export const ProjectLayout = ({
     if (!rawShowItemId) return;
 
     const kind = classifyItemId(rawShowItemId);
+    if (kind === ItemKind.Chat) {
+      chatLayout.openOrSelectChatTab(rawShowItemId);
+      return;
+    }
     // Toolkit / split groups no longer open a tab; their info shows in a hover tooltip.
     if (kind === ItemKind.Split) return;
 
@@ -82,7 +90,17 @@ export const ProjectLayout = ({
     }
     layout.openOrFocusDetailsTab(showItemId, project);
     setActiveShowItemId(showItemId);
-  }, [layout, project]);
+  }, [layout, chatLayout, project]);
+
+  // A show request from outside the tree opens that document's tab; a request from before mount is skipped.
+  const showRequest = useShowDocumentStore(state => state.request);
+  const handledShowSeq = useRef(useShowDocumentStore.getState().request?.seq ?? 0);
+  useEffect(() => {
+    if (!showRequest || showRequest.seq === handledShowSeq.current) return;
+    handledShowSeq.current = showRequest.seq;
+    if (!project.documentIds.has(showRequest.docOid)) return;
+    handleSelectItem(idDocId(showRequest.docOid));
+  }, [showRequest, handleSelectItem, project]);
 
   // Follows the document, not the selection: a new workflow is selected before it
   // loads. Keyed on the docid, not the document object, which is rebuilt on every
@@ -127,6 +145,7 @@ export const ProjectLayout = ({
     // Closing the last tab of a document drops its edits, after the dispatch.
     if (action.type === Actions.DELETE_TAB) {
       const tabId = action.data.node as string;
+      tabForId(tabId)?.onClosed(tabId);
       const docid = layout.docIdOfTab(tabId);
       if (docid) {
         if (detailsTab.owns(tabId) || canvasTab.owns(tabId)) {
@@ -149,6 +168,9 @@ export const ProjectLayout = ({
     }
     if (action.type === Actions.SELECT_TAB) {
       const tabId = action.data.tabNode as string;
+      if (tabId) {
+        tabForId(tabId)?.onSelected(tabId);
+      }
       if (tabId && detailsTab.owns(tabId)) {
         const node = layout.getTab(tabId);
         if (node) {
