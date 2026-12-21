@@ -268,18 +268,18 @@ class Project:
         if filesDirectory is not None:
             # Caller explicitly passed a directory — always honor it and persist it.
             self._FilesDirectory = os.path.abspath(filesDirectory)
-            if filesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
-                self.setConfig(filesDirectory=filesDirectory)
+            if self._FilesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
+                self.setConfig(filesDirectory=self._FilesDirectory)
         elif savedFilesDirectory is not None:
             self._FilesDirectory = savedFilesDirectory
         elif self.projectName != self.DEFAULTPROJECT:
             # No saved path and none passed — default to ~/.hera/<projectName>
             self._FilesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
-            logger.info(f"Files directory is not saved for the project, using {filesDirectory}")
-            self.setConfig(filesDirectory=filesDirectory)
+            logger.info(f"Files directory is not saved for the project, using {self._FilesDirectory}")
+            self.setConfig(filesDirectory=self._FilesDirectory)
 
         if self.projectName != self.DEFAULTPROJECT:
-            os.makedirs(os.path.abspath(filesDirectory),exist_ok=True)
+            os.makedirs(os.path.abspath(self._FilesDirectory),exist_ok=True)
 
     @staticmethod
     def _batched_cursor(cur, export_chunk_size:int|None):# -> Generator[list, Any, None]:
