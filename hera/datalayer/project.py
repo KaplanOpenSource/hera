@@ -226,6 +226,8 @@ class Project:
         """
         logger = get_classMethod_logger(self,"init")
         self._allowWritingToDefaultProject = False
+        # Ensure the attribute always exists; default projects have no files directory
+        self._FilesDirectory = None
 
         if projectName is None:
             configurationPath = os.getcwd() if configurationPath is None else configurationPath
