@@ -335,7 +335,7 @@ class volumetricParticleAnalysis:
                 np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"{field}.npy"), data[field].values)
             for field in ["TL","sigma","epsilon"]:
                 np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"{field}.npy"), data_turb[field].values)
-            np.save(os.path.join(self.toolkit.path,f"{float(t):g}","origId.npy"), data["origId"].values.astype(int))
+            np.save(os.path.join(self.toolkit.path,f"{float(t):g}","origId.npy"), data["origId"].values.astype(int)-1)
             np.save(os.path.join(self.toolkit.path,f"{float(t):g}",f"globalPositions.npy"), data[['x', 'y', 'z']].values)
             print(f"Processed time step {i}")
 
