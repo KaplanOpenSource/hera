@@ -3,7 +3,7 @@
 Issue: https://github.com/KaplanOpenSource/hera/issues/1175
 Related: `ISSUE_1195_PLAN.md` (the crash that showed the problem)
 
-Status: step 1 is done.
+Status: steps 1 and 2 are done. Step 3 waits for the user to try the error page in the browser.
 
 ## The problem
 
