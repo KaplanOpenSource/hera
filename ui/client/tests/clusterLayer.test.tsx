@@ -50,7 +50,7 @@ describe('ClusterLayer', () => {
     const layers = drawn();
     expect(layers).toHaveLength(1);
     expect(layers[0]).toBeInstanceOf(L.Marker);
-    expect((layers[0] as L.Marker).getIcon().options.html).toContain('1.5k');
+    expect(((layers[0] as L.Marker).getIcon().options as L.DivIconOptions).html).toContain('1.5k');
   });
 
   it('shows far points apart, as dots', () => {

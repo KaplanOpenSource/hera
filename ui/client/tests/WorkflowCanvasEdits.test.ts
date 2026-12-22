@@ -46,7 +46,7 @@ describe('WorkflowCanvasEdits', () => {
 
   it('ignores a line with no ends', () => {
     const { callbacks, edits } = build();
-    edits.connect({ source: null, target: null, sourceHandle: null, targetHandle: null });
+    edits.connect({ source: null, target: null, sourceHandle: null, targetHandle: null } as any);
     expect(callbacks.onAddRequire).not.toHaveBeenCalled();
     expect(callbacks.onSetNode).not.toHaveBeenCalled();
   });

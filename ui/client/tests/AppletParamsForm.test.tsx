@@ -44,7 +44,7 @@ const inputOf = (nodeName: string, label: string): HTMLInputElement => {
 };
 
 const paramsOf = (desc: WorkflowDesc, nodeName: string) => {
-  return (desc.workflow as WorkflowBlock).nodes![nodeName].Execution!.input_parameters;
+  return (desc.workflow as WorkflowBlock).nodes![nodeName].Execution!.input_parameters!;
 };
 
 describe('AppletParamsForm', () => {

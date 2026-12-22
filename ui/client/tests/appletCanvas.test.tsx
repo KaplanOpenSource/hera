@@ -34,7 +34,7 @@ const DOC: any = {
 const renderContent = () => {
   const savedDoc = new DocumentObj(DOC, {} as any);
   return render(
-    <AppletContent projectName="P" workflowName="Flow" savedDoc={savedDoc} desc={DESC} setDesc={vi.fn()} />
+    <AppletContent projectName="P" workflowName="Flow" title="Flow" savedDoc={savedDoc} desc={DESC} setDesc={vi.fn()} />
   );
 };
 

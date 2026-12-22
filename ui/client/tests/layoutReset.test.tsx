@@ -84,8 +84,6 @@ describe('DashboardHeader reset button', () => {
     const onResetLayout = vi.fn();
     render(
       <DashboardHeader
-        treeCollapsed={false}
-        setTreeCollapsed={() => {}}
         onResetLayout={onResetLayout}
         onOpenChat={() => {}}
       />

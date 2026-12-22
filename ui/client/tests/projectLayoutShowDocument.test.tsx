@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectLayout } from '../src/components/layout/ProjectLayout';
 import { ProjectObj } from '../src/objects/ProjectObj';
-import { ProjectDocument } from '../src/shared/types';
+import { ProjectDocument, WorkflowDesc } from '../src/shared/types';
 import { useShowDocumentStore } from '../src/stores/useShowDocumentStore';
 
 // The panels are not under test; only the tab strip is checked.
@@ -30,7 +30,7 @@ const workflowDoc = (oid: string, name: string): ProjectDocument => ({
   _cls: 'Metadata.Simulations',
   _id: { $oid: oid },
   projectName: 'TestProject',
-  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } },
+  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } } as WorkflowDesc,
   type: 'hermesWorkflow',
   resource: '',
   dataFormat: 'JSON_dict',

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { FolderStateEnum } from '../src/shared/FolderStateEnum';
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
 
@@ -13,9 +14,9 @@ const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Echo'];
 beforeEach(() => {
   vi.clearAllMocks();
   const { getJson } = mockApiCall();
-  const projects = [];
+  const projects: { name: string, filesDirectory: string, folderState: FolderStateEnum }[] = [];
   for (const name of NAMES) {
-    projects.push({ name, filesDirectory: `/data/${name}`, folderState: 'hasFiles' });
+    projects.push({ name, filesDirectory: `/data/${name}`, folderState: FolderStateEnum.HasFiles });
   }
   getJson.mockImplementation(async (path: string) => {
     if (path === '/project/folders') {

@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { availableParallelism } from 'os';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -48,12 +49,8 @@ export default defineConfig({
         },
       },
     },
-    // Cap worker processes: the default is one per CPU (20 here), each a full
-    // Node+jsdom fork, which exhausts memory on a loaded machine and hangs it.
-    // Two still runs the suite in well under a minute and leaves the machine
-    // usable while it runs.
-    maxWorkers: 2,
-    minWorkers: 1,
+    // At most 8 workers: more is barely faster and uses more memory; never more than the CPU count.
+    maxWorkers: Math.min(8, availableParallelism()),
   }
 });
 

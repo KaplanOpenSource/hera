@@ -12,8 +12,8 @@ const { FetchProjects } = await import('../src/io/FetchProjects');
 const { useProjectStore, NO_PROJECT } = await import('../src/stores/useProjectStore');
 const { useProjectListStore } = await import('../src/stores/useProjectListStore');
 
-const CHOSEN = { name: 'AgentTestProject', documents: [{ _id: { $oid: 'a' } }] };
-const WANTED = { name: 'DocTestProject', documents: [{ _id: { $oid: 'd' } }] };
+const CHOSEN = { name: 'AgentTestProject', documents: [{ _id: { $oid: 'a' }, _cls: 'Metadata.Cache', projectName: 'AgentTestProject', type: 'T', resource: '', dataFormat: 'string', desc: {} }] };
+const WANTED = { name: 'DocTestProject', documents: [{ _id: { $oid: 'd' }, _cls: 'Metadata.Cache', projectName: 'DocTestProject', type: 'T', resource: '', dataFormat: 'string', desc: {} }] };
 const NAMES = [{ name: 'AgentTestProject' }, { name: 'DocTestProject' }];
 
 const Page = () => {

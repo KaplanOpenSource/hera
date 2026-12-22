@@ -15,7 +15,7 @@ beforeEach(() => {
 describe('documentApi.create', () => {
   it('sends the new document with the label', async () => {
     postJson.mockResolvedValueOnce({ project: { projectName: 'A' }, addedDocId: 'd1' });
-    const newDocument = { projectName: 'A', collection: 'Cache' as Collection, type: 'T', desc: { a: 1 } };
+    const newDocument = { projectName: 'A', collection: 'Cache' as Collection, type: 'T', desc: { a: 1 } as any };
 
     expect(await documentApi.create(newDocument, 'add T')).toEqual({ project: { projectName: 'A' }, addedDocId: 'd1' });
     expect(postJson).toHaveBeenCalledWith('/document/create', newDocument, { label: 'add T' });

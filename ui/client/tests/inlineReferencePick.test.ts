@@ -45,6 +45,6 @@ describe('applyInlinePick', () => {
   });
 
   it('replaces a half-typed output', () => {
-    expect(applyInlinePick('{A.output.res', 13, 'result').value).toBe('{A.output.result}');
+    expect(applyInlinePick('{A.output.res', 13, 'result')!.value).toBe('{A.output.result}');
   });
 });
