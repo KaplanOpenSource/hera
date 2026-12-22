@@ -8,6 +8,8 @@ import { useProjectStore } from '../../stores/useProjectStore';
 import { documentMatchesQuery, documentSearchText, parseSearchQuery, unknownSearchFields } from '../../utils/documentSearch';
 import { collectBranchKeys, SplitTree } from '../../utils/splitTree';
 import { DocumentTreeWhole } from './DocumentTreeWhole';
+import { ExplorerTitle } from './ExplorerTitle';
+import { ProjectActionsButton } from './ProjectActionsButton';
 import { RepoTreeWhole } from './RepoTreeWhole';
 import { SavedChatsList } from './SavedChatsList';
 import { SectionTitleBox } from './SectionTitleBox';
@@ -25,12 +27,13 @@ export const ProjectTreeView = ({
   const navigate = useNavigate();
   const { viewSettings } = useViewSettingsStore();
   const [selectedIds, setSelectedIds] = useState<string[]>(docId ? [idDocId(docId)] : []);
-  const [expandedItems, setExpandedItems] = useState<string[]>(['project-documents', 'no-toolkit']);
+  const [expandedItems, setExpandedItems] = useState<string[]>(['no-toolkit']);
   // Repositories are a separate tree with their own selection/expansion state.
   const [repoSelectedIds, setRepoSelectedIds] = useState<string[]>([]);
   const [repoExpandedItems, setRepoExpandedItems] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const splitTreeRef = useRef<SplitTree | null>(null);
+  const keepSelectionRef = useRef(false);
 
   // Search index: one lowercased value-blob per document, rebuilt only when the project changes.
   const searchIndex = useMemo(
@@ -57,7 +60,7 @@ export const ProjectTreeView = ({
   // While searching, expand every matching branch so results aren't hidden in collapsed groups.
   const searchExpandedKeys = useMemo(() => {
     if (!isSearching) return [];
-    return ['project-documents', ...collectBranchKeys(displayTree.nodes)];
+    return collectBranchKeys(displayTree.nodes);
   }, [isSearching, displayTree]);
 
   const effectiveExpandedItems = isSearching
@@ -83,7 +86,7 @@ export const ProjectTreeView = ({
     if (!tree) return;
     const ancestors = tree.findAncestorKeys(docOid);
     if (ancestors) {
-      setExpandedItems(prev => [...new Set([...prev, 'project-documents', ...ancestors])]);
+      setExpandedItems(prev => [...new Set([...prev, ...ancestors])]);
     }
   }, [getSplitTree]);
 
@@ -163,6 +166,12 @@ export const ProjectTreeView = ({
     setRepoSelectedIds([]);
   }, []);
 
+  // Opening the config moves the URL to the project root, which must not drop the selection.
+  const openConfigKeepingSelection = useCallback(() => {
+    keepSelectionRef.current = !!docId;
+    openItem('config');
+  }, [docId, openItem]);
+
   // Sync the selection from the URL on mount and when the project changes.
   useEffect(() => {
     const rawId = (docId && project?.documentIds.has(docId)) ? idDocId(docId) : undefined;
@@ -172,6 +181,10 @@ export const ProjectTreeView = ({
 
   // The URL also changes when a tab is closed, so the highlight follows it.
   useEffect(() => {
+    if (keepSelectionRef.current) {
+      keepSelectionRef.current = false;
+      return;
+    }
     setSelectedIds(docId ? [idDocId(docId)] : []);
   }, [docId]);
 
@@ -186,11 +199,25 @@ export const ProjectTreeView = ({
     }
   }, [project, selectedIds, expandToDocument]);
 
+  const filesDirectory = project.configDocument?.data.desc.filesDirectory;
+
   return (
     <Box sx={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }} onClick={handleBackgroundClick}>
     <TreeSearchBar value={search} onChange={setSearch} warning={searchWarning} />
     <Box sx={{ mt: 1, mb: 0.5 }}>
-      <SectionTitleBox title="Workspace Explorer" />
+      <SectionTitleBox
+        title={<ExplorerTitle title="Workspace Explorer" path={filesDirectory} onOpenConfig={openConfigKeepingSelection} />}
+      >
+        <Box sx={{ ml: 'auto !important' }}>
+          <ProjectActionsButton
+            selectedIds={selectedIds}
+            filesDirectory={filesDirectory}
+            onSelectDocument={selectDocument}
+            onOpenItem={openItem}
+            onOpenConfig={openConfigKeepingSelection}
+          />
+        </Box>
+      </SectionTitleBox>
     </Box>
     <DocumentTreeWhole
       project={project}
@@ -202,7 +229,6 @@ export const ProjectTreeView = ({
       expandedItems={effectiveExpandedItems}
       onExpandedItemsChange={setExpandedItems}
       onOpenItem={openItem}
-      onSelectDocument={selectDocument}
       onCleared={clearSelection}
     />
     {/* Empty space goes above Repositories and Chats, so they sit at the bottom. */}

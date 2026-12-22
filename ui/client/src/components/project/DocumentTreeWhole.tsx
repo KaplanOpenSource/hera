@@ -1,16 +1,11 @@
-import { ContentCopy, Folder } from '@mui/icons-material';
-import { Stack, Tooltip, Typography } from '@mui/material';
-import { TreeItem } from '@mui/x-tree-view';
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import { useRef, useState } from 'react';
-import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { DocumentObj, ProjectObj } from '../../objects/ProjectObj';
-import { idFromDocId, isSplitId, PROJECT_FILES_ID } from '../../shared/idDocId';
+import { idFromDocId, isSplitId } from '../../shared/idDocId';
 import { clickedRow } from '../../utils/clickedRow';
 import { collectSubtreeKeys, findNodeByKey } from '../../utils/collectSubtreeKeys';
 import { SplitTree } from '../../utils/splitTree';
 import { DocumentSplitGroup } from './DocumentSplitGroup';
-import { ProjectActionsButton } from './ProjectActionsButton';
 import { MenuDocument, MenuPosition, TreeContextMenu } from './TreeContextMenu';
 import { treeSelectionSx } from './treeSelectionSx';
 
@@ -26,7 +21,6 @@ export const DocumentTreeWhole = ({
   expandedItems,
   onExpandedItemsChange,
   onOpenItem,
-  onSelectDocument,
   onCleared,
 }: {
   project: ProjectObj,
@@ -39,7 +33,6 @@ export const DocumentTreeWhole = ({
   expandedItems: string[],
   onExpandedItemsChange: (ids: string[]) => void,
   onOpenItem: (rawId: string | undefined) => void,
-  onSelectDocument: (docOid?: string) => void,
   // Called when the selected documents are gone, e.g. after a delete.
   onCleared: () => void,
 }) => {
@@ -100,8 +93,6 @@ export const DocumentTreeWhole = ({
     setMenuPosition({ x: event.clientX, y: event.clientY });
   };
 
-  const filesDirectory = project.configDocument?.data.desc.filesDirectory;
-
   return (
     <>
       <SimpleTreeView
@@ -115,48 +106,13 @@ export const DocumentTreeWhole = ({
         multiSelect
         sx={treeSelectionSx}
       >
-        <TreeItem key={`project-documents`} itemId={`project-documents`}
-          label={(
-            <Stack direction='row' justifyContent="start" alignItems='center'>
-              <Typography marginRight={1}>
-                Project {project.name}
-              </Typography>
-              <ProjectActionsButton
-                selectedIds={selectedIds}
-                onSelectDocument={onSelectDocument}
-              />
-            </Stack>
-          )}
-        >
-          <Stack direction={'row'} spacing={0} alignItems={'center'} justifyContent={'start'} sx={{ marginLeft: 5, width: 'fit-content' }}>
-            <Folder sx={{ mr: 1 }} />
-            <Tooltip title='Files directory where the project is located. Click to browse it.'>
-              <Typography
-                color={filesDirectory ? 'text.primary' : 'text.secondary'}
-                onClick={() => filesDirectory && onOpenItem(PROJECT_FILES_ID)}
-                sx={{ cursor: filesDirectory ? 'pointer' : 'default' }}
-              >
-                {filesDirectory || 'No directory'}
-              </Typography>
-            </Tooltip>
-            {filesDirectory && (
-              <ButtonTooltip
-                title='Copy path'
-                onClick={() => navigator.clipboard.writeText(filesDirectory ?? '')}
-                sx={{ ml: 0.5 }}
-              >
-                <ContentCopy sx={{ fontSize: 16 }} />
-              </ButtonTooltip>
-            )}
-          </Stack>
-          <DocumentSplitGroup
-            docs={docs}
-            project={project}
-            depth={depth}
-            onDocumentDeleted={onCleared}
-            onRowContextMenu={handleRowContextMenu}
-          />
-        </TreeItem>
+        <DocumentSplitGroup
+          docs={docs}
+          project={project}
+          depth={depth}
+          onDocumentDeleted={onCleared}
+          onRowContextMenu={handleRowContextMenu}
+        />
       </SimpleTreeView>
       <TreeContextMenu
         position={menuPosition}

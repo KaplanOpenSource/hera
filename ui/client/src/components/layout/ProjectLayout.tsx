@@ -1,5 +1,5 @@
 import { Box, useTheme } from '@mui/material';
-import { Action, Actions, ITabRenderValues, Layout, NodeMouseEvent, TabNode } from 'flexlayout-react';
+import { Action, Actions, ITabRenderValues, Layout, Model, NodeMouseEvent, TabNode } from 'flexlayout-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
@@ -7,6 +7,7 @@ import { classifyItemId, idDocId, idFromDocId, ItemKind } from '../../shared/idD
 import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
+import { useExplorerPanelStore } from '../../stores/useExplorerPanelStore';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useShowDocumentStore } from '../../stores/useShowDocumentStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
@@ -14,6 +15,7 @@ import { useFlexlayoutTheme } from '../../theme';
 import { useChatLayout } from '../chat/useChatLayout';
 import { hasPreview } from '../details/PreviewPanel';
 import { isWorkflowDoc } from '../../shared/workflow';
+import { ExplorerSeparatorButton } from './ExplorerSeparatorButton';
 import { LayoutModel } from './LayoutModel';
 import { canvasTab } from './tabs/CanvasTab';
 import { detailsTab } from './tabs/DetailsTab';
@@ -38,12 +40,14 @@ export const ProjectLayout = ({
   const dark = useTheme().palette.mode === 'dark';
   const [activeShowItemId, setActiveShowItemId] = useState<string | undefined>(undefined);
   const setEditedDoc = useProjectStore(state => state.setEditedDoc);
+  const setTreeCollapsed = useExplorerPanelStore(state => state.setTreeCollapsed);
   const navigate = useNavigate();
   // Documents whose canvas the user closed, so it is not opened again on its own.
   const closedCanvases = useRef<Set<string>>(new Set());
 
   const [layout, setLayout] = useState(() => LayoutModel.create(!treeCollapsed));
   const chatLayout = useChatLayout(layout, project.name);
+  const [layoutRoot, setLayoutRoot] = useState<HTMLElement | null>(null);
 
   const activeDocId = activeShowItemId ? idFromDocId(activeShowItemId) : undefined;
   const activeDoc = activeDocId
@@ -181,6 +185,13 @@ export const ProjectLayout = ({
     return action;
   }, [layout, setEditedDoc, navigate, project.name]);
 
+  // A splitter drag can open or shut the tree panel, so the folded state follows it.
+  const handleModelChange = useCallback((_model: Model, action: Action) => {
+    if (action.type === Actions.ADJUST_WEIGHTS) {
+      setTreeCollapsed(!layout.isTreeVisible());
+    }
+  }, [layout, setTreeCollapsed]);
+
   // A middle click closes the tab, with the same cleanup as its X button.
   const handleAuxMouseClick = useCallback<NodeMouseEvent>((node, event) => {
     if (event.button !== 1 || !(node instanceof TabNode) || !node.isCloseable()) return;
@@ -209,19 +220,22 @@ export const ProjectLayout = ({
   );
 
   return (
-    <>
+    // Holds the layout's elements without a box of its own.
+    <Box ref={setLayoutRoot} sx={{ display: 'contents' }}>
       {styleReady && (
         <Layout
           model={layout.model}
           factory={factory}
           onRenderTab={onRenderTab}
           onAction={handleAction}
+          onModelChange={handleModelChange}
           onAuxMouseClick={handleAuxMouseClick}
           // Panels resize when the splitter is let go, not while it is dragged.
           realtimeResize={false}
         />
       )}
       {!styleReady && <Box data-testid="layout-placeholder" sx={{ position: 'absolute', inset: 0 }} />}
-    </>
+      <ExplorerSeparatorButton layout={layout} root={layoutRoot} />
+    </Box>
   );
 };

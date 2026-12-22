@@ -1,4 +1,4 @@
-import { Actions, DockLocation, IJsonModel, IJsonTabNode, Model, TabNode, TabSetNode } from 'flexlayout-react';
+import { Actions, DockLocation, IJsonModel, IJsonTabNode, Model, RowNode, TabNode, TabSetNode } from 'flexlayout-react';
 import { ProjectObj } from '../../objects/ProjectObj';
 import { canvasTab } from './tabs/CanvasTab';
 import { detailsTab } from './tabs/DetailsTab';
@@ -13,6 +13,12 @@ export const TREE_TAB_ID = treeTab.tabId;
 const TREE_TABSET_ID = 'tree-tabset';
 const DETAILS_TABSET_ID = 'details-tabset';
 
+// The library ignores a weight of 0; this one still renders the tree panel about 1px wide.
+const HIDDEN_TREE_WEIGHT = 0.001;
+// Below this part of its row the tree panel counts as hidden.
+const HIDDEN_TREE_SHARE = 0.01;
+const DEFAULT_TREE_SHARE = 0.25;
+
 const GLOBAL_LAYOUT_CONFIG = {
   tabEnableClose: true,
   tabEnableRename: true,
@@ -26,6 +32,9 @@ const GLOBAL_LAYOUT_CONFIG = {
 // Wraps a flexlayout Model, exposing the layout operations this app performs on
 // it. The raw model is reached via `.model` to hand to <Layout model={...}>.
 export class LayoutModel {
+  // The tree panel's part of its row when it was last hidden.
+  private treeShare = DEFAULT_TREE_SHARE;
+
   private constructor(private readonly _model: Model) {}
 
   // Builds a fresh model in the original arrangement: tree panel (25%) on the
@@ -45,14 +54,14 @@ export class LayoutModel {
       layout: {
         type: 'row',
         children: [
-          ...(treeVisible
-            ? [{ type: 'tabset', id: TREE_TABSET_ID, weight: 25, enableClose: false, enableDrag: false, enableDrop: false, enableTabStrip: false, children: [treeTab.node()] }]
-            : []),
+          { type: 'tabset', id: TREE_TABSET_ID, weight: 25, enableClose: false, enableDrag: false, enableDrop: false, enableTabStrip: false, children: [treeTab.node()] },
           detailsTabset,
         ],
       },
     };
-    return new LayoutModel(Model.fromJson(layout));
+    const model = new LayoutModel(Model.fromJson(layout));
+    model.setTreeVisible(treeVisible);
+    return model;
   }
 
   // The underlying flexlayout model, to pass to <Layout model={...}>.
@@ -198,14 +207,45 @@ export class LayoutModel {
     }
   }
 
-  // Show or hide the tree panel.
-  setTreeVisible(visible: boolean): void {
-    const treeNode = this._model.getNodeById(TREE_TAB_ID);
-    if (!visible && treeNode) {
-      this._model.doAction(Actions.deleteTab(TREE_TAB_ID));
-    } else if (visible && !treeNode) {
-      this._model.doAction(Actions.addTab(treeTab.node(), DETAILS_TABSET_ID, DockLocation.LEFT, -1));
+  // The tree tabset's row, the weights in it, and the tree's part of them.
+  private treeRow() {
+    const tabset = this._model.getNodeById(TREE_TABSET_ID) as TabSetNode;
+    const row = tabset.getParent() as RowNode;
+    const siblings = row.getChildren() as (TabSetNode | RowNode)[];
+    const weights: number[] = [];
+    let total = 0;
+    for (const sibling of siblings) {
+      weights.push(sibling.getWeight());
+      total += sibling.getWeight();
     }
+    const index = siblings.indexOf(tabset);
+    return { row, weights, total, index, share: weights[index] / total };
+  }
+
+  // Whether the tree panel is wide enough to be seen.
+  isTreeVisible(): boolean {
+    return this.treeRow().share >= HIDDEN_TREE_SHARE;
+  }
+
+  // The layout path of the separator beside the tree panel, as flexlayout marks it in the page.
+  treeSeparatorPath(): string {
+    const { row, index } = this.treeRow();
+    const separator = Math.min(index, row.getChildren().length - 2);
+    return `${row.getPath()}/s${separator}`;
+  }
+
+  // Show or hide the tree panel by its width, so the tree stays mounted.
+  setTreeVisible(visible: boolean): void {
+    if (visible === this.isTreeVisible()) return;
+    const { row, weights, total, index, share } = this.treeRow();
+    if (visible) {
+      const others = total - weights[index];
+      weights[index] = others * this.treeShare / (1 - this.treeShare);
+    } else {
+      this.treeShare = share;
+      weights[index] = HIDDEN_TREE_WEIGHT;
+    }
+    this._model.doAction(Actions.adjustWeights(row.getId(), weights));
   }
 
   // Replace the preview pane: clear any existing preview tab, then open one for

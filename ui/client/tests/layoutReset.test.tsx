@@ -41,10 +41,11 @@ describe('LayoutModel.create (panel layout reset)', () => {
     expect(tree.children[0].id).toBe('tree');
   });
 
-  it('omits the tree panel when the sidebar is collapsed', () => {
+  it('keeps the tree panel mounted but hidden when the sidebar is collapsed', () => {
     const tabsets = tabsetsOf(LayoutModel.create(false).model);
-    expect(tabsets).toHaveLength(1);
-    expect(tabsets[0].id).toBe('details-tabset');
+    expect(tabsets).toHaveLength(2);
+    expect(tabsets[0].children[0].id).toBe('tree');
+    expect(tabsets[0].weight).toBeLessThan(0.01);
   });
 
   it('keeps the supplied open details tabs in the details panel', () => {

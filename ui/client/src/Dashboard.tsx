@@ -5,6 +5,7 @@ import { DashboardHeader } from './components/header/DashboardHeader';
 import { ProjectLayout } from './components/layout/ProjectLayout';
 import { FetchProjects } from './io/FetchProjects';
 import { ProjectAutoReload } from './io/ProjectAutoReload';
+import { useExplorerPanelStore } from './stores/useExplorerPanelStore';
 import { useProjectStore } from './stores/useProjectStore';
 import { buildTabKindCss } from './shared/tabKindConfig';
 
@@ -14,6 +15,7 @@ export const Dashboard = () => {
   const dark = useTheme().palette.mode === 'dark';
   const [layoutResetSignal, setLayoutResetSignal] = useState(0);
   const [chatSignal, setChatSignal] = useState(0);
+  const { treeCollapsed, setTreeCollapsed } = useExplorerPanelStore();
 
   const project = getProject();
 
@@ -28,7 +30,10 @@ export const Dashboard = () => {
       }}
     >
       <DashboardHeader
-        onResetLayout={() => setLayoutResetSignal(s => s + 1)}
+        onResetLayout={() => {
+          setTreeCollapsed(false);
+          setLayoutResetSignal(s => s + 1);
+        }}
         onOpenChat={() => setChatSignal(s => s + 1)}
       />
 
@@ -46,7 +51,7 @@ export const Dashboard = () => {
               <style>{buildTabKindCss(dark)}</style>
               <ProjectLayout
                 project={project}
-                treeCollapsed={false}
+                treeCollapsed={treeCollapsed}
                 resetSignal={layoutResetSignal}
                 chatSignal={chatSignal}
               />
