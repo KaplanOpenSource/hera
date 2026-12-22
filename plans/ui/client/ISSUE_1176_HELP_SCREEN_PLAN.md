@@ -27,7 +27,9 @@ In any other project (`ProjectHelp`):
 - "Pick a document on the left to open it."
 - "New notebook": the Add Document window, with Notebook already picked.
 - "New chat": always opens a new chat tab.
+- "Choose project": goes back to `defaultProject`, where the project cards are.
 - A documentation button.
+- The buttons are two by two: notebook and chat, then choose project and documentation.
 
 With no project on screen (`Dashboard.tsx`):
 

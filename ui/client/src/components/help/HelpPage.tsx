@@ -1,7 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { ReactNode } from 'react';
 
-// The title, text and buttons sit in the middle of the panel; only the part below them scrolls.
+// The title sits a quarter of the way down the panel; only the part below the buttons scrolls.
 export const HelpPage = ({
   text,
   buttons,
@@ -16,8 +16,8 @@ export const HelpPage = ({
       sx={{
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
-        // In a short panel the space above shrinks first.
-        gridTemplateRows: 'minmax(0, 1fr) auto minmax(120px, 1fr)',
+        // 32px is the padding above the title and half its height, so its middle is at 25%.
+        gridTemplateRows: 'minmax(0, calc(25% - 32px)) auto minmax(120px, 1fr)',
         width: '100%',
         height: '100%',
         boxSizing: 'border-box',
@@ -27,7 +27,15 @@ export const HelpPage = ({
       <Stack alignItems="center" spacing={2} sx={{ gridRow: 2, p: 2 }}>
         <Typography variant="h5">Welcome to Hera</Typography>
         <Typography>{text}</Typography>
-        <Stack direction="row" alignItems="center">
+        <Stack
+          direction="row"
+          alignItems="center"
+          // One icon size, so the labels start in line; the shared button also sets its label low, undone here.
+          sx={{
+            '& .MuiButton-startIcon svg.MuiSvgIcon-root.MuiSvgIcon-root': { display: 'block', fontSize: 20 },
+            '& .MuiButton-startIcon + span': { marginBottom: '0 !important', lineHeight: '20px' },
+          }}
+        >
           {buttons}
         </Stack>
       </Stack>
