@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { AppletPageStatus } from '../src/components/applet/AppletPageStatus';
 import { appletWorkflowStatus } from '../src/components/applet/appletWorkflowStatus';

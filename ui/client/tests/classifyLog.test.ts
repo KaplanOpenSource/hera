@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { classifyChunk, classifyLog, LogLineKind } from '../src/components/workflow/log/classifyLog';
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
 import { NO_PROJECT, useProjectStore } from '../src/stores/useProjectStore';
 import { DocumentFieldsMutator } from '../src/shared/workflowMutators/DocumentFieldsMutator';

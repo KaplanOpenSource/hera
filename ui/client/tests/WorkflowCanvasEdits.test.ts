@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { WorkflowCanvasEdits } from '../src/components/workflow/WorkflowCanvasEdits';
 import { inputHandleId, nodeInputHandleId, nodeOutputHandleId, outputHandleId } from '../src/components/workflow/workflowDataflow';

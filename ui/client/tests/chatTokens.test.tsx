@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { createTheme } from '@mui/material';
 import { mockApiCall } from './helpers/mockApiCall';
+import { keepEmotionCss } from './helpers/emotionCss';
+
+// This file checks text colors, so it needs the CSS.
+keepEmotionCss();
 
 const { ChatPanel } = await import('../src/components/chat/ChatPanel');
 const { GUESS_LINE_TITLE, REAL_LINE_TITLE } = await import('../src/components/chat/ChatTokens');

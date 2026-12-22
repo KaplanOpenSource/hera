@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { tileRead, toGreyRgba, valueRange } from '../src/components/details/maps/geoTiffTiles';
 

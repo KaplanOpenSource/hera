@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { AppletItemKind, AppletLayout, AppletLayoutItem } from '../src/components/applet/layout/AppletLayout';
 import { layoutForWorkflow, withItemRemoved } from '../src/components/applet/layout/appletLayouts';

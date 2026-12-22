@@ -4,6 +4,10 @@ import type { ComponentProps } from 'react';
 import type { GridLayout as RealGridLayout, LayoutItem } from 'react-grid-layout';
 import { BoxGrid, BOX_GRID_GAP } from '../src/elements/boxGrid/BoxGrid';
 import { BoxPlace } from '../src/elements/boxGrid/BoxPlace';
+import { keepEmotionCss } from './helpers/emotionCss';
+
+// This file checks zone positions, so it needs the CSS.
+keepEmotionCss();
 
 type GridProps = ComponentProps<typeof RealGridLayout>;
 

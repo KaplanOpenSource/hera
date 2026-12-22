@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mockApiCall } from './helpers/mockApiCall';
 import { Collection } from '../src/shared/types';

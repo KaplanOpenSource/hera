@@ -2,6 +2,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { AppletItemKind, AppletLayout, AppletTextSize } from '../src/components/applet/layout/AppletLayout';
 import { box, closeProject, lastLayout, openProject, PARAM_ID, renderEditor } from './helpers/appletLayoutEditor';
+import { keepEmotionCss } from './helpers/emotionCss';
+
+// This file checks the mouse pointer, so it needs the CSS.
+keepEmotionCss();
 
 // jsdom does not pass cursor down to children, so this reads it from the words' wrapper.
 const cursorOver = (words: HTMLElement) => {

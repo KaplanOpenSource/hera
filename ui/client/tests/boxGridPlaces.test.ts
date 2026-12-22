@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { BoxPlace } from '../src/elements/boxGrid/BoxPlace';
 import { boxesOverlap, closeEmptyRows, dropBox, insertRows, openRows, resizeBox, shareWidths } from '../src/elements/boxGrid/boxGridPlaces';

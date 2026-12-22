@@ -13,6 +13,10 @@ vi.mock('@xyflow/react', () => ({
 import { WorkflowFlowNode } from '../src/components/workflow/WorkflowFlowNode';
 import { NodeCatalogEntry } from '../src/components/workflow/nodeCatalog';
 import { NodeRunStatus } from '../src/components/workflow/nodeRunStatus';
+import { keepEmotionCss } from './helpers/emotionCss';
+
+// This file checks the node outlines, so it needs the CSS.
+keepEmotionCss();
 
 // The outlined box is the node's own root element.
 const nodeBox = (): HTMLElement => {

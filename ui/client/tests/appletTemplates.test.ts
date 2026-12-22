@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { parametersNodeNames } from '../src/components/applet/appletParams';
 import { workflowTemplates } from '../src/components/workflow/workflowTemplates';
