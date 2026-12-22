@@ -1,5 +1,5 @@
 import { Box, useTheme } from '@mui/material';
-import { Action, Actions, ITabRenderValues, Layout, TabNode } from 'flexlayout-react';
+import { Action, Actions, ITabRenderValues, Layout, NodeMouseEvent, TabNode } from 'flexlayout-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
@@ -181,6 +181,14 @@ export const ProjectLayout = ({
     return action;
   }, [layout, setEditedDoc, navigate, project.name]);
 
+  // A middle click closes the tab, with the same cleanup as its X button.
+  const handleAuxMouseClick = useCallback<NodeMouseEvent>((node, event) => {
+    if (event.button !== 1 || !(node instanceof TabNode) || !node.isCloseable()) return;
+    // In the rename box a middle click pastes text on Linux.
+    if (event.target instanceof HTMLInputElement) return;
+    layout.model.doAction(handleAction(Actions.deleteTab(node.getId())));
+  }, [layout, handleAction]);
+
   const onRenderTab = useCallback((node: TabNode, renderValues: ITabRenderValues) => {
     const showItemId = node.getConfig()?.showItemId as string | undefined;
     if (!showItemId) return;
@@ -208,6 +216,7 @@ export const ProjectLayout = ({
           factory={factory}
           onRenderTab={onRenderTab}
           onAction={handleAction}
+          onAuxMouseClick={handleAuxMouseClick}
           // Panels resize when the splitter is let go, not while it is dragged.
           realtimeResize={false}
         />
