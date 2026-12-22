@@ -35,14 +35,24 @@ export const openProjectMenu = async () => {
   await act(async () => { fireEvent.click(within(menuWrapper).getByRole('button')); });
 };
 
+/** Click "Add project" in the header menu; the help screen has a button with the same label. */
+export const clickAddProject = async () => {
+  await openProjectMenu();
+  const menu = await waitFor(() => {
+    const popover = document.querySelector<HTMLElement>('.MuiPopover-root');
+    expect(popover).not.toBeNull();
+    return popover!;
+  });
+  const addWrapper = within(menu).getByLabelText('Add project');
+  await act(async () => { fireEvent.click(within(addWrapper).getByRole('button')); });
+};
+
 /** Render the app, click "Add project", fill the dialog, submit, cleanup. */
 export const createProjectViaUI = async (projectName: string) => {
   resetStore();
   renderApp('/');
 
-  await openProjectMenu();
-  const addWrapper = await screen.findByLabelText('Add project');
-  await act(async () => { fireEvent.click(within(addWrapper).getByRole('button')); });
+  await clickAddProject();
 
   const dialog = await screen.findByRole('dialog');
   fireEvent.change(within(dialog).getByRole('textbox', { name: /project name/i }), {

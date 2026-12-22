@@ -2,6 +2,7 @@ import { Chat, HelpOutline, ViewQuilt } from '@mui/icons-material';
 import { AppBar, Box, createTheme, Stack, ThemeProvider, Toolbar, Tooltip } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { ThemeModeSwitch } from '../../elements/ThemeModeSwitch';
+import { DOCUMENTATION_URL } from '../../shared/documentationUrl';
 import { ThemeMode, useViewSettingsStore } from '../../stores/useViewSettingsStore';
 import { ProjectViewSettingsButton } from '../project/ProjectViewSettingsButton';
 import { PageTitle } from './PageTitle';
@@ -70,7 +71,7 @@ export const DashboardHeader = ({
             </ButtonTooltip>
             <ButtonTooltip
               title="Documentation"
-              onClick={() => window.open('https://kaplanopensource.github.io/hera', '_blank')}
+              onClick={() => window.open(DOCUMENTATION_URL, '_blank')}
               color="inherit"
             >
               <HelpOutline />

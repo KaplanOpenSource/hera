@@ -11,8 +11,8 @@ const { FetchProjects } = await import('../src/io/FetchProjects');
 const { useProjectStore } = await import('../src/stores/useProjectStore');
 const { useProjectListStore } = await import('../src/stores/useProjectListStore');
 
-const NEW_PROJECT = { name: 'NewOne', documents: [{ _id: { $oid: 'cfg' } }] };
-const OLD_PROJECT = { name: 'Alpha', documents: [{ _id: { $oid: 'old' } }] };
+const NEW_PROJECT = { name: 'NewOne', documents: [{ _id: { $oid: 'cfg' }, _cls: 'Metadata.Cache', projectName: 'NewOne', type: 'T', resource: '', dataFormat: 'string', desc: {} }] };
+const OLD_PROJECT = { name: 'Alpha', documents: [{ _id: { $oid: 'old' }, _cls: 'Metadata.Cache', projectName: 'Alpha', type: 'T', resource: '', dataFormat: 'string', desc: {} }] };
 
 // Stands in for Dashboard: it reads the project name from the URL, and React
 // Router remounts it when the matched route changes (/ -> /:projectName), which

@@ -47,6 +47,7 @@ describe('Dashboard', () => {
   });
 
   it('shows "No project loaded" when no project is selected', () => {
+    useProjectListStore.setState({ projectNames: [{ name: 'TestProject' }] });
     renderDashboard();
     expect(screen.getByText('No project loaded')).toBeDefined();
   });

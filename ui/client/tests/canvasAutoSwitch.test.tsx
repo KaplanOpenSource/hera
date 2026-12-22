@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProjectLayout } from '../src/components/layout/ProjectLayout';
 import { ProjectObj } from '../src/objects/ProjectObj';
 import { idDocId } from '../src/shared/idDocId';
-import { ProjectDocument } from '../src/shared/types';
+import { ProjectDocument, WorkflowDesc } from '../src/shared/types';
 
 // The panels are not under test; the tree stub only has to report a selection.
 vi.mock('../src/components/layout/LayoutPanel', () => ({
@@ -41,7 +41,7 @@ const workflowDoc = (oid: string, name: string): ProjectDocument => ({
   _cls: 'Metadata.Simulations',
   _id: { $oid: oid },
   projectName: 'TestProject',
-  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } },
+  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } } as WorkflowDesc,
   type: 'hermesWorkflow',
   resource: '',
   dataFormat: 'JSON_dict',

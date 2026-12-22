@@ -84,7 +84,7 @@ describe('ChatPanel answer state', () => {
       old.end();
     });
 
-    const pairs = useChatStore.getState().chats['chat-1'].turns;
+    const pairs = useChatStore.getState().chats['chat-1'].turns!;
     expect(pairs[0].answer).toBe('Old');
     expect(pairs[1].answer).toBe('');
     expect(pairs[1].tokens.estimate.answer).toBe(0);

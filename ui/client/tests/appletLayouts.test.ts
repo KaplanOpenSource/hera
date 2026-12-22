@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { AppletItemKind, AppletLayout, AppletTextSize } from '../src/components/applet/layout/AppletLayout';
 import {

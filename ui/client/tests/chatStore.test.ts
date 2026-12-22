@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, afterEach } from 'vitest';
 import { LlmChatKind } from '../src/api/ServerApi';
 import { ChatTurn } from '../src/objects/ChatTurn';

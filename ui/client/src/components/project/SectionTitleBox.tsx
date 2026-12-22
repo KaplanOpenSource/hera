@@ -8,7 +8,7 @@ export const SectionTitleBox = ({
   onTitleClick,
   children,
 }: {
-  title: string,
+  title: ReactNode,
   start?: ReactNode,
   onTitleClick?: () => void,
   children?: ReactNode,

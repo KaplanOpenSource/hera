@@ -140,7 +140,7 @@ describe('DeleteSelectedButton', () => {
 
 describe('ProjectActionsButton', () => {
   it('opens a popover with the Actions title and both actions', async () => {
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
 
@@ -156,7 +156,7 @@ describe('ProjectActionsButton', () => {
   it('clears the selection after a successful bulk delete', async () => {
     mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] } });
     const onSelectDocument = vi.fn();
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
     await act(async () => {
@@ -171,7 +171,7 @@ describe('ProjectActionsButton', () => {
 
   it('detects notebooks in the files folder', async () => {
     mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] }, addedNotebooks: 0 });
-    render(<ProjectActionsButton />);
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
     await act(async () => {
@@ -185,7 +185,7 @@ describe('ProjectActionsButton', () => {
 
   it('disables Detect notebooks when the project has no files folder', async () => {
     useProjectStore.setState({ currProject: { name: 'TestProject', documents: [doc('doc1')] } });
-    render(<ProjectActionsButton />);
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
 

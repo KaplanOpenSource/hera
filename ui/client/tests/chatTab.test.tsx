@@ -26,7 +26,7 @@ vi.mock('../src/components/project/ProjectViewSettingsButton', () => ({
 const chatTabs = (model: Model): TabNode[] => {
   const tabs: TabNode[] = [];
   model.visitNodes((node) => {
-    if (node.getType() === 'tab' && node.getComponent() === 'chat') {
+    if (node.getType() === 'tab' && (node as TabNode).getComponent() === 'chat') {
       tabs.push(node as TabNode);
     }
   });

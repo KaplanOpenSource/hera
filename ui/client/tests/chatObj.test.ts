@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { LlmChatKind, RagChunk } from '../src/api/ServerApi';
 import { ChatAnswerStateEnum } from '../src/components/chat/ChatAnswerStateEnum';

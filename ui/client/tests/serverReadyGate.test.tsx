@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const mockFetchInit = vi.fn();
@@ -24,12 +24,16 @@ const renderGate = (path = '/') => {
   );
 };
 
+// Same value as READY_POLL_MS in ServerReadyGate.
+const READY_POLL_MS = 1000;
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe('ServerReadyGate', () => {
@@ -83,10 +87,15 @@ describe('ServerReadyGate', () => {
     mockFetchInit.mockRejectedValueOnce(new Error('down'));
     mockFetchInit.mockResolvedValue({ ready: true, project: { name: 'Alpha', documents: [] } });
 
+    // Fake timers so the test does not sit through the real poll wait.
+    vi.useFakeTimers();
     renderGate();
 
-    // The retry waits out the poll interval, so allow more than the default.
-    expect(await screen.findByText('app mounted', {}, { timeout: 3000 })).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(READY_POLL_MS);
+    });
+
+    expect(screen.getByText('app mounted')).toBeTruthy();
     expect(mockFetchInit.mock.calls.length).toBeGreaterThan(1);
   });
 });

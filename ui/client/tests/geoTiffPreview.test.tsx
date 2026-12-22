@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
 
@@ -64,7 +64,9 @@ describe('GeoTiffPreview', () => {
     await screen.findByTestId('map');
     expect(mockFromUrl).toHaveBeenCalledWith('http://test/file/data/land.tif');
     expect(fakeImage.readRasters).toHaveBeenCalledWith({ samples: [0], width: 512, height: 256 });
-    expect(mockLayer).toHaveBeenCalledWith(2, 7, expect.objectContaining({ minZoom: -10 }));
+    await waitFor(() => {
+      expect(mockLayer).toHaveBeenCalledWith(2, 7, expect.objectContaining({ minZoom: -10 }));
+    });
   });
 
   it('shows a message when the file cannot be read', async () => {
@@ -96,7 +98,9 @@ describe('GeoTiffPreview of a .hgt file', () => {
     expect(hgt).toHaveBeenCalledWith('/data/N33E035.hgt');
     expect(mockFromArrayBuffer).toHaveBeenCalledWith(bytes);
     expect(mockFromUrl).not.toHaveBeenCalled();
-    expect(mockLayer).toHaveBeenCalledWith(2, 7, expect.objectContaining({ minZoom: -10 }));
+    await waitFor(() => {
+      expect(mockLayer).toHaveBeenCalledWith(2, 7, expect.objectContaining({ minZoom: -10 }));
+    });
   });
 
   it('shows a message when the server could not read it', async () => {

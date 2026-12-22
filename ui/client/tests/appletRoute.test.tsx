@@ -66,7 +66,7 @@ const answerAsServer = () => {
   mockFetch.mockImplementation(async (url: string) => {
     const asked = new URL(url, 'http://test').searchParams.get('project');
     if (url.includes('/init')) {
-      let project = FIRST;
+      let project: { name: string, documents: object[] } = FIRST;
       if (asked === 'P') {
         project = WANTED;
       }
