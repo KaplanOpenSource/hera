@@ -12,9 +12,13 @@ export const WelcomeHelp = () => {
   const projects = projectNames.filter(p => p.name !== DEFAULT_PROJECT);
 
   return (
-    <Stack alignItems="center" spacing={2} sx={{ p: 2, height: '100%', overflow: 'auto' }}>
+    <Stack alignItems="center" justifyContent="safe center" spacing={2} sx={{ p: 2, width: '100%', height: '100%', boxSizing: 'border-box', overflow: 'auto' }}>
       <Typography variant="h5">Welcome to Hera</Typography>
       <Typography>Choose a project or create a new one to start.</Typography>
+      <Stack direction="row" alignItems="center">
+        <AddProjectButton />
+        <DocumentationButton />
+      </Stack>
       {projects.length > 0 && (
         <List dense sx={{ width: '100%', maxWidth: 360, maxHeight: 300, overflow: 'auto', flexShrink: 0 }}>
           {projects.map(p => (
@@ -24,10 +28,6 @@ export const WelcomeHelp = () => {
           ))}
         </List>
       )}
-      <Stack direction="row" alignItems="center">
-        <AddProjectButton />
-        <DocumentationButton />
-      </Stack>
     </Stack>
   );
 };
