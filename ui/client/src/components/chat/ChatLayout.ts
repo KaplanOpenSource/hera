@@ -27,14 +27,18 @@ export class ChatLayout {
     useChatStore.getState().setLastChatTabId(chatId);
   }
 
+  openNewChatTab(): void {
+    // In the list first, so its tab is not closed as missing.
+    const chatId = makeChatId();
+    useChatStore.getState().addChat(chatId);
+    this.openTab(chatId, '');
+  }
+
   // The header button: select the last chat tab used, or open a new chat.
   openOrFocusChatTab(): void {
     const tab = this.lastChatTab();
     if (!tab) {
-      // In the list first, so its tab is not closed as missing.
-      const chatId = makeChatId();
-      useChatStore.getState().addChat(chatId);
-      this.openTab(chatId, '');
+      this.openNewChatTab();
       return;
     }
     this.layout.selectTab(tab.getId());

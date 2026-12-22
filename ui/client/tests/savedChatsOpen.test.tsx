@@ -126,7 +126,7 @@ describe('the Chats part of the left panel', () => {
     await openProject();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+      fireEvent.click(document.querySelector('button[aria-label="New chat"]')!);
     });
 
     expect(chatTabNames()).toEqual(['Chat']);

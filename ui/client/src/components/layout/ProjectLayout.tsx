@@ -8,12 +8,14 @@ import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
 import { useExplorerPanelStore } from '../../stores/useExplorerPanelStore';
-import { useProjectStore } from '../../stores/useProjectStore';
+import { DEFAULT_PROJECT, useProjectStore } from '../../stores/useProjectStore';
 import { useShowDocumentStore } from '../../stores/useShowDocumentStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
 import { useFlexlayoutTheme } from '../../theme';
 import { useChatLayout } from '../chat/useChatLayout';
 import { hasPreview } from '../details/PreviewPanel';
+import { ProjectHelp } from '../help/ProjectHelp';
+import { WelcomeHelp } from '../help/WelcomeHelp';
 import { isWorkflowDoc } from '../../shared/workflow';
 import { ExplorerSeparatorButton } from './ExplorerSeparatorButton';
 import { LayoutModel } from './LayoutModel';
@@ -219,6 +221,23 @@ export const ProjectLayout = ({
     />
   );
 
+  // Shown by flexlayout in a panel with no tabs.
+  const renderPlaceHolder = () => {
+    if (project.name === DEFAULT_PROJECT) {
+      return <WelcomeHelp />;
+    }
+    return (
+      <ProjectHelp
+        onNewChat={() => chatLayout.openNewChatTab()}
+        onDocumentCreated={(oid) => {
+          // The tree marks the document the URL names.
+          navigate(projectPath(project.name, oid), { replace: true });
+          handleSelectItem(idDocId(oid));
+        }}
+      />
+    );
+  };
+
   return (
     // Holds the layout's elements without a box of its own.
     <Box ref={setLayoutRoot} sx={{ display: 'contents' }}>
@@ -227,6 +246,7 @@ export const ProjectLayout = ({
           model={layout.model}
           factory={factory}
           onRenderTab={onRenderTab}
+          onTabSetPlaceHolder={renderPlaceHolder}
           onAction={handleAction}
           onModelChange={handleModelChange}
           onAuxMouseClick={handleAuxMouseClick}
