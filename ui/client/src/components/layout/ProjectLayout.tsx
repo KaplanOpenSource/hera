@@ -1,4 +1,4 @@
-import { useTheme } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { Action, Actions, ITabRenderValues, Layout, TabNode } from 'flexlayout-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -34,7 +34,7 @@ export const ProjectLayout = ({
   resetSignal: number,
   chatSignal: number,
 }) => {
-  useFlexlayoutTheme();
+  const styleReady = useFlexlayoutTheme();
   const dark = useTheme().palette.mode === 'dark';
   const [activeShowItemId, setActiveShowItemId] = useState<string | undefined>(undefined);
   const setEditedDoc = useProjectStore(state => state.setEditedDoc);
@@ -201,11 +201,18 @@ export const ProjectLayout = ({
   );
 
   return (
-    <Layout
-      model={layout.model}
-      factory={factory}
-      onRenderTab={onRenderTab}
-      onAction={handleAction}
-    />
+    <>
+      {styleReady && (
+        <Layout
+          model={layout.model}
+          factory={factory}
+          onRenderTab={onRenderTab}
+          onAction={handleAction}
+          // Panels resize when the splitter is let go, not while it is dragged.
+          realtimeResize={false}
+        />
+      )}
+      {!styleReady && <Box data-testid="layout-placeholder" sx={{ position: 'absolute', inset: 0 }} />}
+    </>
   );
 };

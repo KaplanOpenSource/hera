@@ -1,4 +1,7 @@
 import { vi } from 'vitest';
+import { autoLoadStylesheets } from './helpers/stylesheetAutoLoad';
+
+autoLoadStylesheets();
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}
