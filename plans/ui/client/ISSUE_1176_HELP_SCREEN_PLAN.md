@@ -16,9 +16,10 @@ In `defaultProject` (`WelcomeHelp`):
 
 - "Welcome to Hera"
 - "Choose a project or create a new one to start."
-- A list of the other projects. A click opens one. A long list scrolls.
-- The "Add project" button.
-- A documentation button.
+- The "Add project" button and a documentation button.
+- The other projects as cards, in as many columns as fit. A click opens one.
+- Each card shows the files folder (a long path is cut at its start), the document count, and a note when something is off with the folder. They come from `GET /project/folders`.
+- Only the cards scroll. The title and buttons stay put, in the same place as in `ProjectHelp` (`HelpPage`).
 
 In any other project (`ProjectHelp`):
 
