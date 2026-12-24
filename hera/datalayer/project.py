@@ -3,7 +3,10 @@ import itertools
 import json
 import os
 import pickle
+import re
+import shutil
 import zipfile
+from typing import IO, Any, Iterator
 
 from deprecated import deprecated
 
@@ -14,9 +17,11 @@ from hera.datalayer.collection import (
     Simulations_Collection,
 )
 from hera.datalayer.datahandler import datatypes
+from hera.utils import logging
 from hera.utils.logging import get_classMethod_logger
 
-def getProjectList(connectionName=None):
+
+def getProjectList(connectionName:str|None=None):
     """
         Return the list with the names of the existing projects .
 
@@ -29,7 +34,7 @@ def getProjectList(connectionName=None):
     """
     return list(set(AbstractCollection(connectionName=connectionName).getProjectList()))
 
-def createProjectDirectory(outputPath,projectName=None):
+def createProjectDirectory(outputPath:str,projectName:str|None=None):
     """
         Creates a basic caseConfiguration file
         with the requested project name.
@@ -87,19 +92,13 @@ class Project:
         -  deleteCacheDocuments
 
     """
-    _projectName = None
-    _all          = None
-    _measurements = None
-    _cache     = None
-    _simulations  = None
 
     datatypes = datatypes
 
     DEFAULTPROJECT = "defaultProject"
+    CACHE_SUBDIR = ".cache"
 
     _allowWritingToDefaultProject = None # A flag to allow the update of the default project. Used to add the datasources to it.
-
-    _FilesDirectory = None
 
     @property
     def FilesDirectory(self):
@@ -155,7 +154,7 @@ class Project:
         return self._all
 
     @property
-    def projectName(self):
+    def projectName(self)-> str:
         """
         The name of the current project.
 
@@ -166,7 +165,7 @@ class Project:
         return self._projectName
 
 
-    def setConfig(self,keep_old_values=True, **kwargs):
+    def setConfig(self,keep_old_values:bool=True, **kwargs):
         """
             Create a config document or updates an existing config document.
         """
@@ -199,7 +198,7 @@ class Project:
             doc.update(set__desc=kwargs)
         
 
-    def __init__(self, projectName=None, connectionName=None, configurationPath=None,filesDirectory=None):
+    def __init__(self, projectName:str|None=None, connectionName:str|None=None, configurationPath:str|None=None,filesDirectory:str|None=None):
         """
             Initialize the project class.
 
@@ -227,6 +226,8 @@ class Project:
         """
         logger = get_classMethod_logger(self,"init")
         self._allowWritingToDefaultProject = False
+        # Ensure the attribute always exists; default projects have no files directory
+        self._FilesDirectory = None
 
         if projectName is None:
             configurationPath = os.getcwd() if configurationPath is None else configurationPath
@@ -252,7 +253,7 @@ class Project:
                 projectName = self.DEFAULTPROJECT
 
         logger.info(f"Initializing with logger {projectName}")
-        self._projectName = projectName
+        self._projectName = str(projectName)
 
         self._measurements  = Measurements_Collection(connectionName=connectionName)
         self._cache      = Cache_Collection(connectionName=connectionName)
@@ -268,23 +269,22 @@ class Project:
 
         if filesDirectory is not None:
             # Caller explicitly passed a directory — always honor it and persist it.
-            filesDirectory = os.path.abspath(filesDirectory)
-            if filesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
-                self.setConfig(filesDirectory=filesDirectory)
+            self._FilesDirectory = os.path.abspath(filesDirectory)
+            if self._FilesDirectory != savedFilesDirectory and self.projectName != self.DEFAULTPROJECT:
+                self.setConfig(filesDirectory=self._FilesDirectory)
         elif savedFilesDirectory is not None:
-            filesDirectory = savedFilesDirectory
+            self._FilesDirectory = savedFilesDirectory
         elif self.projectName != self.DEFAULTPROJECT:
             # No saved path and none passed — default to ~/.hera/<projectName>
-            filesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
-            logger.info(f"Files directory is not saved for the project, using {filesDirectory}")
-            self.setConfig(filesDirectory=filesDirectory)
+            self._FilesDirectory = os.path.join(os.path.expanduser("~"), ".hera", projectName)
+            logger.info(f"Files directory is not saved for the project, using {self._FilesDirectory}")
+            self.setConfig(filesDirectory=self._FilesDirectory)
 
         if self.projectName != self.DEFAULTPROJECT:
-            os.makedirs(os.path.abspath(filesDirectory),exist_ok=True)
-        self._FilesDirectory = filesDirectory
+            os.makedirs(os.path.abspath(self._FilesDirectory),exist_ok=True)
 
     @staticmethod
-    def _batched_cursor(cur, export_chunk_size):# -> Generator[list, Any, None]:
+    def _batched_cursor(cur, export_chunk_size:int|None):# -> Generator[list, Any, None]:
         """
             turns an iterator to an iterator that returns batches of the original.
             if you cur is a documents list iterator and export_chunk_size=5 then each iteration of  
@@ -304,13 +304,13 @@ class Project:
             else:
                 yield batch
     
-    def export(self, path, export_chunk_size=1024, show_progressbar=True):
+    def export(self, path:str | IO[bytes], export_chunk_size:int=1024, show_progressbar:bool=True):
         """
             exports the project in chunks contained to one zip file
 
         Parameters
         ----------
-        path: str
+        path: str or file object
                 the path to the zip file to be created, overrides file if already exists
 
         export_chunk_size: int
@@ -338,7 +338,7 @@ class Project:
                 i+=1
 
     @staticmethod
-    def _iter_pickled_docs(zf, return_batched):
+    def _iter_pickled_docs(zf:zipfile.ZipFile, return_batched:bool) -> Iterator[Any]:
         """
             creates an iterator over the documents in an exported project,
             can either returned the batched data or single documents 
@@ -354,13 +354,15 @@ class Project:
         for name in zf.namelist():
             with zf.open(name) as f:
                 depickled_docs_batch=pickle.load(f)  # nosec B301 — loads from project's own export; migration to JSON planned in Part 2
+                if isinstance(depickled_docs_batch, dict):
+                    depickled_docs_batch = [depickled_docs_batch]  # export without progressbar pickles one record per entry
                 if return_batched:
                     yield depickled_docs_batch
                 else:
                     for depickled_doc in depickled_docs_batch:
                         yield depickled_doc 
 
-    def updateProjectNameOnDoc(self, doc_son):
+    def updateProjectNameOnDoc(self, doc_json:dict):
         """
             updates the projectName field of a document to be assigned to this project 
 
@@ -369,11 +371,11 @@ class Project:
         doc_son: str
                 the document to be updated
         """
-        doc_son.update({"projectName": self.projectName})
-        return doc_son
+        doc_json.update({"projectName": self.projectName})
+        return doc_json
     
     @staticmethod
-    def load(proj, exported_project_path, is_hard_import, show_progressbar=True):
+    def load(proj, exported_project_path:str | IO[bytes], is_hard_import, show_progressbar=True):
         """
             loads an exported project's documents to a project, either hard import with the original ids or not 
 
@@ -390,6 +392,13 @@ class Project:
         """
         if isinstance(proj, str):
             proj = Project(proj)
+
+        def mergeIfConfigDoc(doc_json:dict):
+            # The zip's settings record is copied into the project's own one, not added as a second.
+            if doc_json.get("type") != f"{doc_json.get('projectName')}__config__":
+                return False
+            proj.setConfig(**doc_json.get("desc", {}))
+            return True
         
         with zipfile.ZipFile(exported_project_path, 'r') as zf:
             if is_hard_import:
@@ -398,14 +407,55 @@ class Project:
                     from tqdm import tqdm
                     pickled_docs_iterator = tqdm(pickled_docs_iterator, desc="Loading documents", unit="docsBatch", unit_scale=True)
                 for pickled_docs_batch in pickled_docs_iterator:
-                    proj._all._metadataCol._get_collection().insert_many([proj.updateProjectNameOnDoc(doc_son) for doc_son in pickled_docs_batch])
+                    docs_to_insert = [proj.updateProjectNameOnDoc(doc_son) for doc_son in pickled_docs_batch if not mergeIfConfigDoc(doc_son)]
+                    if docs_to_insert:
+                        proj._all._metadataCol._get_collection().insert_many(docs_to_insert)
             else:
                 pickled_docs_iterator = Project._iter_pickled_docs(zf, return_batched=False)
                 if show_progressbar:
                     from tqdm import tqdm
                     pickled_docs_iterator = tqdm(pickled_docs_iterator, desc="Loading documents", unit="docs", unit_scale=True)
                 for pickled_doc in pickled_docs_iterator:
+                    if mergeIfConfigDoc(pickled_doc):
+                        continue
                     proj._all._metadataCol.objects.insert(proj._all._metadataCol(**(proj.updateProjectNameOnDoc(pickled_doc))), load_bulk=False)
+
+    def relocate(self, new_files_directory: str) -> None:
+        """
+            Moves the project's files directory and points every resource of the project
+            that lies inside it to the new location.
+
+            If the new directory does not exist, the files directory is moved there.
+            If it already exists (the files were copied, e.g. with rsync), nothing is
+            moved or deleted and only the references change.
+
+        Parameters
+        ----------
+        new_files_directory : str
+                The new files directory. It must not be inside the current one.
+        """
+        if self.projectName == self.DEFAULTPROJECT:
+            raise ValueError("The default project has no files directory to relocate")
+        old = os.path.realpath(self.filesDirectory)
+        new = os.path.realpath(new_files_directory)
+        if new == old or new.startswith(old + os.sep):
+            raise ValueError(f"The new files directory must be outside {old}, got {new}")
+
+        if not os.path.exists(new):
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            if os.path.exists(old):
+                shutil.move(old, new)
+        os.makedirs(new, exist_ok=True)
+
+        # ponytail: one round trip per document; a pipeline update with $replaceOne would be one
+        # (mongomock, which the unit tests run on, implements neither it nor $substrCP).
+        metadata = self._all._metadataCol._get_collection()
+        inside = {"projectName": self.projectName, "resource": {"$regex": f"^{re.escape(old)}(/|$)"}}
+        for doc in list(metadata.find(inside, {"resource": 1})):
+            metadata.update_one({"_id": doc["_id"]}, {"$set": {"resource": new + doc["resource"][len(old):]}})
+
+        self.setConfig(filesDirectory=new)
+        self._FilesDirectory = new
 
     @property
     def simulations(self) -> Simulations_Collection:
@@ -445,6 +495,48 @@ class Project:
                                   desc={})
 
         return documents[0] if evaluate else documents
+
+    def rename(self, new_name: str) -> None:
+        """
+        Renames the project: updates all documents' projectName and config type.
+        Also updates a caseConfiguration.json file if present in the project directory.
+        """
+        old_name = self.projectName
+        if self.DEFAULTPROJECT in (old_name, new_name):
+            raise ValueError("The default project cannot be renamed, and no project can take its name")
+        if not new_name or new_name == old_name:
+            raise ValueError(f"The new name must be a different, non-empty name, got '{new_name}'")
+        metadata = self._all._metadataCol._get_collection()
+        if metadata.count_documents({"projectName": new_name}, limit=1):
+            raise ValueError(f"A project named '{new_name}' already exists")
+
+        old_config, new_config = f"{old_name}__config__", f"{new_name}__config__"
+        metadata.update_many({"projectName": old_name},
+                             [{"$set": {"projectName": new_name,
+                                        "type": {"$cond": [{"$eq": ["$type", old_config]}, new_config, "$type"]}}}])
+        # Update caseConfiguration.json if it exists
+        import json, os
+        possible_paths = []
+        cwd_path = os.path.abspath("caseConfiguration.json")
+        if os.path.isfile(cwd_path):
+            possible_paths.append(cwd_path)
+        # Check parent of files directory
+        file_dir_path = os.path.abspath(os.path.join(self._FilesDirectory, "caseConfiguration.json"))
+        if os.path.isfile(file_dir_path):
+            possible_paths.append(file_dir_path)
+
+        for cfg_path in possible_paths:
+            try:
+                with open(cfg_path, "r") as f:
+                    data = json.load(f)
+                if data.get("projectName") == old_name:
+                    data["projectName"] = new_name
+                    with open(cfg_path, "w") as f:
+                        json.dump(data, f, indent=4)
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error updating case configuration at '{cfg_path}': {e}")
+        self._projectName = new_name
 
     def setCounter(self,counterName:str,defaultValue=0):
         """
@@ -891,7 +983,7 @@ class Project:
 
         return self.cache.getDocumentsAsDict(projectName=self._projectName, with_id=with_id, **kwargs)
 
-    def getCacheDocuments(self, resource=None, dataFormat=None, type=None, **desc):
+    def getCacheDocuments(self, resource:Any|None=None, dataFormat:str|None=None, type:str|None=None, **desc):
         """
             Querying the DB for cache documents and return the results as a list of dict
 
@@ -958,6 +1050,16 @@ class Project:
 
         return self.cache.deleteDocuments(projectName=self._projectName, **kwargs)
 
+
+    def getRetrieveFunction(self, dockind:str):
+        if dockind.lower() in ["simulation", "simulations"]:
+            return self.getSimulationsDocuments
+        elif dockind.lower() in ["cache", "cached"]:
+            return self.getCacheDocuments
+        elif dockind.lower() in ["measurement", "measurements"]:
+            return self.getMeasurementsDocuments
+        raise NotImplementedError(f"Retrieve function for {dockind} isn't implemented, choose one of 'simulations', 'cache', 'measurements")
+
     def saveData(self,name,data,desc,kind,type=None,dataFormat=None,**kwargs):
         """
             Adds a cache document with the data.
@@ -982,7 +1084,7 @@ class Project:
         handler = self.datatypes.getHandler(guessedDataFormat)
         file_extension = self.datatypes.getDataFormatExtension(data)
 
-        cacheDirectory = os.path.join(self.filesDirectory, "cache")
+        cacheDirectory = os.path.join(self.filesDirectory, self.CACHE_SUBDIR)
         os.makedirs(cacheDirectory, exist_ok=True)
         fileID = self.getCounterAndAdd(name)
         fileName = os.path.join(cacheDirectory, f"{name}_{fileID}.{file_extension}")

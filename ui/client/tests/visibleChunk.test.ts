@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { currentChunkIndex } from '../src/components/workflow/log/visibleChunk';
 

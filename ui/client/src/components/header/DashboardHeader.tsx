@@ -1,12 +1,14 @@
-import { HelpOutline, ViewQuilt } from '@mui/icons-material';
+import { Chat, HelpOutline, ViewQuilt } from '@mui/icons-material';
 import { AppBar, Box, createTheme, Stack, ThemeProvider, Toolbar, Tooltip } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { ThemeModeSwitch } from '../../elements/ThemeModeSwitch';
+import { DOCUMENTATION_URL } from '../../shared/documentationUrl';
 import { ThemeMode, useViewSettingsStore } from '../../stores/useViewSettingsStore';
 import { ProjectViewSettingsButton } from '../project/ProjectViewSettingsButton';
-import { AddProjectButton } from './AddProjectButton';
 import { PageTitle } from './PageTitle';
 import { ProjectChooser } from './ProjectChooser';
+import { ManageProjectsButton } from './ManageProjectsButton';
+import { ProjectMenuButton } from './ProjectMenuButton';
 
 const headerTheme = createTheme({
   palette: {
@@ -31,19 +33,29 @@ const headerTheme = createTheme({
 
 export const DashboardHeader = ({
   onResetLayout,
+  onOpenChat,
 }: {
   onResetLayout: () => void,
+  onOpenChat: () => void,
 }) => {
   const { viewSettings, setViewSettings } = useViewSettingsStore();
   return (
     <ThemeProvider theme={headerTheme}>
       <AppBar position="static">
         <Toolbar>
-          {/* Left: title, project droplist and its add button. */}
+          {/* Left: title, project droplist, its actions menu, manage projects, chat. */}
           <Stack direction="row" spacing={1} alignItems="center">
             <PageTitle />
             <ProjectChooser />
-            <AddProjectButton />
+            <ProjectMenuButton />
+            <ManageProjectsButton />
+            <ButtonTooltip
+              title="Chat"
+              onClick={onOpenChat}
+              color="inherit"
+            >
+              <Chat />
+            </ButtonTooltip>
           </Stack>
 
           <Box sx={{ flexGrow: 1 }} />
@@ -59,7 +71,7 @@ export const DashboardHeader = ({
             </ButtonTooltip>
             <ButtonTooltip
               title="Documentation"
-              onClick={() => window.open('https://kaplanopensource.github.io/hera', '_blank')}
+              onClick={() => window.open(DOCUMENTATION_URL, '_blank')}
               color="inherit"
             >
               <HelpOutline />

@@ -1,5 +1,5 @@
 import { WorkflowChunk } from '../../../io/runWorkflow';
-import { classifyLog, EVENT_PREFIX, LogLineKind } from './classifyLog';
+import { classifyChunk, classifyLog, EVENT_PREFIX, LogLineKind } from './classifyLog';
 
 // Drops the [luigi-event] marker lines: the task name is shown as a header/label,
 // so the raw event markers are noise in the displayed log.
@@ -31,7 +31,7 @@ export const chunkedMetrics = (
 ): LogMetrics => {
   const counts = emptyCounts();
   chunks.forEach((chunk) => {
-    const lines = classifyLog(withoutEventLines(chunk.text));
+    const lines = classifyChunk(chunk.name, withoutEventLines(chunk.text));
     if (lines.some((line) => { return line.text.trim() !== ''; })) {
       lines.forEach((line) => { counts[line.kind] += 1; });
     }

@@ -8,9 +8,6 @@ import { useProjectListStore } from '../src/stores/useProjectListStore';
 vi.mock('../src/io/FetchProjects', () => ({
   FetchProjects: () => null,
 }));
-vi.mock('../src/stores/useServerConstants', () => ({
-  ServerConstantReader: () => null,
-}));
 vi.mock('../src/components/header/PageTitle', () => ({
   PageTitle: () => <div>PageTitle</div>,
 }));
@@ -50,6 +47,7 @@ describe('Dashboard', () => {
   });
 
   it('shows "No project loaded" when no project is selected', () => {
+    useProjectListStore.setState({ projectNames: [{ name: 'TestProject' }] });
     renderDashboard();
     expect(screen.getByText('No project loaded')).toBeDefined();
   });

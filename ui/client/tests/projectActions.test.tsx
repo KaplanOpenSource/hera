@@ -3,15 +3,15 @@ import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testi
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
 
-const mockFetchPython = vi.fn();
-vi.mock('../src/io/fetchPython', () => ({
-  fetchPython: (...args: any[]) => mockFetchPython(...args),
+const mockPushInfo = vi.fn();
+vi.mock('../src/io/snackbar', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/io/snackbar')>()),
+  pushInfo: (...args: any[]) => mockPushInfo(...args),
 }));
 
-const mockFetchProjectDetails = vi.fn();
-vi.mock('../src/io/FetchProjects', () => ({
-  fetchProjectDetails: (...args: any[]) => mockFetchProjectDetails(...args),
-}));
+import { mockApiCall } from './helpers/mockApiCall';
+
+let mockPostJson: ReturnType<typeof vi.fn>;
 
 const { DeleteSelectedButton } = await import('../src/components/project/DeleteSelectedButton');
 const { ProjectActionsButton } = await import('../src/components/project/ProjectActionsButton');
@@ -40,6 +40,8 @@ const doc = (oid: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  const call = mockApiCall();
+  mockPostJson = call.postJson;
   useProjectStore.setState({
     currProjectName: 'TestProject',
     currProject: { name: 'TestProject', documents: [configDoc, doc('doc1'), doc('doc2')] },
@@ -78,7 +80,7 @@ describe('DeleteSelectedButton', () => {
   });
 
   it('deletes only the selected documents, skipping repos/splits/config', async () => {
-    mockFetchPython.mockResolvedValueOnce({ data: {} });
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] } });
     const onDeleted = vi.fn();
     render(
       <DeleteSelectedButton
@@ -93,15 +95,13 @@ describe('DeleteSelectedButton', () => {
     await confirmDelete();
 
     await waitFor(() => {
-      expect(mockFetchPython).toHaveBeenCalledTimes(1);
+      expect(mockPostJson).toHaveBeenCalledTimes(1);
     });
-    const code = mockFetchPython.mock.calls[0][0].code as string;
-    expect(code).toContain("All.deleteDocumentByID('doc1')");
-    expect(code).toContain("All.deleteDocumentByID('doc2')");
-    expect(code).not.toContain('cfg1');
-    expect(code).not.toContain('repoA');
+    expect(mockPostJson.mock.calls[0][0]).toBe('/document/delete');
+    expect(mockPostJson.mock.calls[0][1]).toEqual({ docIds: ['doc1', 'doc2'] });
 
-    expect(mockFetchProjectDetails).toHaveBeenCalledWith('TestProject');
+    // The answer carries the project, so nothing is reloaded after it.
+    expect(useProjectStore.getState().currProject?.documents).toEqual([configDoc]);
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 
@@ -117,13 +117,12 @@ describe('DeleteSelectedButton', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /^no$/i }));
     });
 
-    expect(mockFetchPython).not.toHaveBeenCalled();
-    expect(mockFetchProjectDetails).not.toHaveBeenCalled();
+    expect(mockPostJson).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
   });
 
-  it('does not refresh or notify when the python call fails', async () => {
-    mockFetchPython.mockResolvedValueOnce({ data: undefined });
+  it('does not refresh or notify when the call fails', async () => {
+    mockPostJson.mockResolvedValueOnce(null);
     const onDeleted = vi.fn();
     render(<DeleteSelectedButton selectedIds={[idDocId('doc1')]} onDeleted={onDeleted} />);
 
@@ -133,28 +132,31 @@ describe('DeleteSelectedButton', () => {
     await confirmDelete();
 
     await waitFor(() => {
-      expect(mockFetchPython).toHaveBeenCalledTimes(1);
+      expect(mockPostJson).toHaveBeenCalledTimes(1);
     });
-    expect(mockFetchProjectDetails).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
   });
 });
 
 describe('ProjectActionsButton', () => {
   it('opens a popover with the Actions title and both actions', async () => {
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
 
     expect(screen.getByText('Actions')).toBeTruthy();
     expect(screen.getByRole('button', { name: /add document/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /delete selected/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toBeTruthy();
+    // Project actions live in the header menu now.
+    expect(screen.queryByRole('button', { name: /export project/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull();
   });
 
   it('clears the selection after a successful bulk delete', async () => {
-    mockFetchPython.mockResolvedValueOnce({ data: {} });
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] } });
     const onSelectDocument = vi.fn();
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
     await act(async () => {
@@ -165,5 +167,28 @@ describe('ProjectActionsButton', () => {
     await waitFor(() => {
       expect(onSelectDocument).toHaveBeenCalledWith(undefined);
     });
+  });
+
+  it('detects notebooks in the files folder', async () => {
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] }, addedNotebooks: 0 });
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
+
+    await openActions();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /detect notebooks/i }));
+    });
+
+    expect(mockPostJson.mock.calls[0][0]).toBe('/project/detectNotebooks');
+    expect(mockPostJson.mock.calls[0][1]).toEqual({ projectName: 'TestProject', filesDirectory: '/tmp/testproject' });
+    expect(mockPushInfo).toHaveBeenCalledWith('No new notebooks found');
+  });
+
+  it('disables Detect notebooks when the project has no files folder', async () => {
+    useProjectStore.setState({ currProject: { name: 'TestProject', documents: [doc('doc1')] } });
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
+
+    await openActions();
+
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toHaveProperty('disabled', true);
   });
 });

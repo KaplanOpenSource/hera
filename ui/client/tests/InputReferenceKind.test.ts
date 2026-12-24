@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { InputReferenceKind } from '../src/components/workflow/references/InputReferenceKind';
 import { Reference } from '../src/components/workflow/references/Reference';

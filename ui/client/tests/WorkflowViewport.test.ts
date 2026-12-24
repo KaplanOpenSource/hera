@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { FIT_MAX_ZOOM, WorkflowViewport } from '../src/components/workflow/WorkflowViewport';
 

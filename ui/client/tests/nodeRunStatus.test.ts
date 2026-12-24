@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { nodeRunStatuses, NodeRunStatus } from '../src/components/workflow/nodeRunStatus';
 
@@ -62,6 +63,17 @@ describe('nodeRunStatuses', () => {
     const chunks = [chunk('Run_0', '[luigi-event] START Run_0\n')];
     expect(nodeRunStatuses({ chunks, nodeNames, runFinished: true })).toEqual({
       Run: NodeRunStatus.Failure,
+    });
+  });
+
+  it('counts a task still running as stopped when the user stopped the run', () => {
+    const chunks = [
+      chunk('ListFiles_0', '[luigi-event] START ListFiles_0\n[luigi-event] SUCCESS ListFiles_0\n'),
+      chunk('Run_0', '[luigi-event] START Run_0\n'),
+    ];
+    expect(nodeRunStatuses({ chunks, nodeNames, runFinished: true, runStopped: true })).toEqual({
+      ListFiles: NodeRunStatus.Success,
+      Run: NodeRunStatus.Stopped,
     });
   });
 

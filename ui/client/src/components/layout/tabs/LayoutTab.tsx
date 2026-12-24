@@ -16,6 +16,9 @@ export interface TabRenderContext {
 export abstract class LayoutTab {
   abstract readonly kind: TabKind;
 
+  // A kind sets this to keep its tabs on a layout reset.
+  readonly keepOnReset: boolean = false;
+
   // Tab ids are "<kind>:<key>", where the key is a docid or a workflow name.
   get prefix(): string {
     return `${this.kind}:`;
@@ -38,6 +41,12 @@ export abstract class LayoutTab {
   protected baseNode(key: string): IJsonTabNode {
     return { type: 'tab', id: this.id(key), component: this.kind };
   }
+
+  // The user closed a tab of this kind; empty by default.
+  onClosed(_tabId: string): void {}
+
+  // The user selected a tab of this kind; empty by default.
+  onSelected(_tabId: string): void {}
 
   abstract render(context: TabRenderContext): ReactNode;
 }

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import {
   CENTRAL_REPO_FOLDER_ID,
@@ -5,7 +6,9 @@ import {
   idDocId,
   idRepoId,
   ItemKind,
+  PROJECT_FILES_ID,
 } from '../src/shared/idDocId';
+import { makeChatId } from '../src/components/chat/makeChatId';
 
 describe('classifyItemId', () => {
   it('classifies the central repo folder id', () => {
@@ -21,8 +24,17 @@ describe('classifyItemId', () => {
     expect(classifyItemId(idDocId('abc123'))).toBe(ItemKind.Document);
   });
 
+  it('classifies the project files id', () => {
+    expect(classifyItemId(PROJECT_FILES_ID)).toBe(ItemKind.Files);
+  });
+
   it('classifies repo ids', () => {
     expect(classifyItemId(idRepoId('my_repo'))).toBe(ItemKind.Repo);
+  });
+
+  it('classifies chat ids before any other kind', () => {
+    expect(classifyItemId(makeChatId())).toBe(ItemKind.Chat);
+    expect(classifyItemId(idDocId('chat-x'))).toBe(ItemKind.Document);
   });
 
   it('falls back to config for unrecognized ids', () => {

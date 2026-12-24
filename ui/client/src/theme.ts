@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import lightFlexlayoutUrl from 'flexlayout-react/style/light.css?url';
 import darkFlexlayoutUrl from 'flexlayout-react/style/dark.css?url';
 import { ThemeMode, useViewSettingsStore } from './stores/useViewSettingsStore';
@@ -24,21 +24,55 @@ export const useAppTheme = () => {
   return useMemo(() => buildAppTheme(themeMode), [themeMode]);
 };
 
+const FLEXLAYOUT_LINK_ID = 'flexlayout-theme';
+
+// The page's one flexlayout <link>, created on first use.
+const flexlayoutLink = (): HTMLLinkElement => {
+  let link = document.getElementById(FLEXLAYOUT_LINK_ID) as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
+    link.id = FLEXLAYOUT_LINK_ID;
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+  }
+  return link;
+};
+
 // flexlayout ships full light/dark stylesheets that both target the same global
 // selectors, so only one can be active at a time. Keep a single <link> in the page
 // head and point it at the stylesheet matching the app mode.
+// Returns true once a stylesheet has loaded or failed, and never goes back to false.
 export const useFlexlayoutTheme = () => {
   const themeMode = useViewSettingsStore((s) => s.viewSettings.themeMode);
+  let url = lightFlexlayoutUrl;
+  if (themeMode === ThemeMode.Dark) {
+    url = darkFlexlayoutUrl;
+  }
+  // The link's data-settled holds the url that finished loading or failed.
+  const [styleReady, setStyleReady] = useState(() => {
+    return document.getElementById(FLEXLAYOUT_LINK_ID)?.dataset.settled === url;
+  });
   useEffect(() => {
-    const id = 'flexlayout-theme';
-    let link = document.getElementById(id) as HTMLLinkElement | null;
-    if (!link) {
-      link = document.createElement('link');
-      link.id = id;
-      link.rel = 'stylesheet';
-      document.head.appendChild(link);
+    const link = flexlayoutLink();
+    const showLayout = () => {
+      setStyleReady(true);
+    };
+    link.addEventListener('load', showLayout);
+    link.addEventListener('error', showLayout);
+    if (link.getAttribute('href') !== url) {
+      delete link.dataset.settled;
+      // These stay on the link, so the result is kept even if every user unmounts first.
+      link.onload = () => {
+        link.dataset.settled = url;
+      };
+      link.onerror = () => {
+        console.error(`Failed to load the layout style file: ${url}`);
+        link.dataset.settled = url;
+      };
+      link.href = url;
+    } else if (link.dataset.settled === url) {
+      showLayout();
     }
-    link.href = themeMode === ThemeMode.Dark ? darkFlexlayoutUrl : lightFlexlayoutUrl;
 
     // In dark mode, retint flexlayout's panels (which default to black) to the
     // app's navy so the tree/explorer sidebar matches the content area.
@@ -52,11 +86,11 @@ export const useFlexlayoutTheme = () => {
     const isDark = themeMode === ThemeMode.Dark;
     const panelColors = isDark
       ? `.flexlayout__layout {
-          --color-background: #0b1220;
-          --color-base: #0b1220;
-          --color-1: #111a2b;
-          --color-2: #16233b;
-          --color-tab-selected-background: #1f2d47;
+          --flexlayout-color-background: #0b1220;
+          --flexlayout-color-base: #0b1220;
+          --flexlayout-color-1: #111a2b;
+          --flexlayout-color-2: #16233b;
+          --flexlayout-color-tab-selected-background: #1f2d47;
         }`
       : '';
 
@@ -66,7 +100,7 @@ export const useFlexlayoutTheme = () => {
     const maximizeButton = `
       .flexlayout__tab_toolbar_button-min,
       .flexlayout__tab_toolbar_button-max {
-        --color-icon: ${accent};
+        --fl-color-icon: ${accent};
         border: 1px solid ${accent};
         border-radius: 4px;
         padding: 2px;
@@ -74,10 +108,16 @@ export const useFlexlayoutTheme = () => {
       }
       .flexlayout__tab_toolbar_button-min:hover,
       .flexlayout__tab_toolbar_button-max:hover {
-        --color-icon: #fff;
+        --fl-color-icon: #fff;
         background-color: ${accent};
       }`;
 
     override.textContent = panelColors + maximizeButton;
+
+    return () => {
+      link.removeEventListener('load', showLayout);
+      link.removeEventListener('error', showLayout);
+    };
   }, [themeMode]);
+  return styleReady;
 };

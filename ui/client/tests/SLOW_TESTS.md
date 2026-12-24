@@ -27,6 +27,11 @@ Grouped by cause. Cause is measured, not guessed, except where marked.
 
 ### Cause A - jsdom parses the emotion stylesheet on the first query (18 tests)
 
+**Out of date.** It was not only the first query: each newly added style block
+made jsdom read the CSS again, so later tests paid too. `tests/setup.ts` now
+empties MUI's style blocks. A file that checks styles calls `keepEmotionCss()`
+from `tests/helpers/emotionCss.ts`. The times below are from before this change.
+
 This is the single biggest per-test cost, and it is almost always the **first
 rendering test in a file**.
 
@@ -142,13 +147,11 @@ parse happens with or without the query.
 1. **`isolate: false`.** Attacks import (86.7s) and Cause A at once, since files
    sharing a worker share both the module registry and the parsed styles.
    Locally: import 52.6s -> 9.8s, wall 25.4s -> 10.2s. Blocked: 17-29 tests fail,
-   the count varying by run. 11 test files mock `../src/io/fetchPython` with
-   their own `vi.fn()`, and with a shared registry whichever file loads first
-   wins, so the others see 0 calls. Needs a shared mock helper first.
+   the count varying by run. Test files mock shared modules with their own
+   `vi.fn()`, and with a shared registry whichever file loads first wins, so
+   the others see 0 calls. Needs a shared mock helper first.
 2. ~~**Fake timers in `workflowRunPoller.test.tsx`.**~~ Done, see Cause B.
    1054ms -> 24ms.
-3. **`// @vitest-environment node`** on the 17 logic-only `.ts` test files.
-   Measured on those files alone: 2.36s -> 0.61s, environment cost 6.15s -> 1ms.
-   No risk, they touch no DOM.
+3. ~~**`// @vitest-environment node`** on the logic-only `.ts` test files.~~ Done.
 4. **Check the runner's core count.** `maxWorkers: 4` in `vite.config.ts:26` is
    hardcoded. If CI gives 2 vCPU, 4 workers oversubscribe it.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { applyInlinePick } from '../src/components/workflow/inlineReferencePick';
 
@@ -44,6 +45,6 @@ describe('applyInlinePick', () => {
   });
 
   it('replaces a half-typed output', () => {
-    expect(applyInlinePick('{A.output.res', 13, 'result').value).toBe('{A.output.result}');
+    expect(applyInlinePick('{A.output.res', 13, 'result')!.value).toBe('{A.output.result}');
   });
 });

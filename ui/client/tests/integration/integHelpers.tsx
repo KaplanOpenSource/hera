@@ -23,13 +23,28 @@ export const renderApp = (path = '/') => {
   );
 };
 
-/**
- * Open the "Actions" popover on the project tree node. The project-level buttons
- * (add document, delete project, detect notebooks) live inside it.
- */
+/** Open the "Actions" popover on the project tree node, which holds the document actions. */
 export const openProjectActions = async () => {
   const actionsWrapper = await screen.findByLabelText('Actions', {}, { timeout: 15000 });
   await act(async () => { fireEvent.click(within(actionsWrapper).getByRole('button')); });
+};
+
+/** Open the "Project actions" popover in the header (add, load, export, delete project). */
+export const openProjectMenu = async () => {
+  const menuWrapper = await screen.findByLabelText('Project actions', {}, { timeout: 15000 });
+  await act(async () => { fireEvent.click(within(menuWrapper).getByRole('button')); });
+};
+
+/** Click "Add project" in the header menu; the help screen has a button with the same label. */
+export const clickAddProject = async () => {
+  await openProjectMenu();
+  const menu = await waitFor(() => {
+    const popover = document.querySelector<HTMLElement>('.MuiPopover-root');
+    expect(popover).not.toBeNull();
+    return popover!;
+  });
+  const addWrapper = within(menu).getByLabelText('Add project');
+  await act(async () => { fireEvent.click(within(addWrapper).getByRole('button')); });
 };
 
 /** Render the app, click "Add project", fill the dialog, submit, cleanup. */
@@ -37,8 +52,7 @@ export const createProjectViaUI = async (projectName: string) => {
   resetStore();
   renderApp('/');
 
-  const addWrapper = await screen.findByLabelText('Add project');
-  await act(async () => { fireEvent.click(within(addWrapper).getByRole('button')); });
+  await clickAddProject();
 
   const dialog = await screen.findByRole('dialog');
   fireEvent.change(within(dialog).getByRole('textbox', { name: /project name/i }), {

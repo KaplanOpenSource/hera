@@ -12,6 +12,11 @@ import { ProjectDocument, WorkflowDesc } from '../../shared/types';
 import { getWorkflowSolver, isWorkflowDoc, setWorkflowSolver } from '../../shared/workflow';
 import { copyOnly, copyWithout, reorderEntries } from '../../utils/utils';
 import { AgentConfigEditor } from '../agents/AgentConfigEditor';
+import { AppletWorkflowButton } from '../applet/AppletWorkflowButton';
+import { AppletDesc, isAppletDoc } from '../applet/appletDocs';
+import { OpenAppletButton } from '../applet/OpenAppletButton';
+import { OpenAppletPageButton } from '../applet/OpenAppletPageButton';
+import { AppletLayoutEditor } from '../applet/layout/AppletLayoutEditor';
 import { RunWorkflowButton } from '../workflow/RunWorkflowButton';
 import { DeleteDocumentButton } from './DeleteDocumentButton';
 import { DetailsViewDocumentHeader } from './DetailsViewDocumentHeader';
@@ -45,6 +50,7 @@ export const DetailsViewDocumentContent = ({
   const showFormulated = !rawView;
   const showAgentConfig = !rawView && isAgent;
   const showWorkflow = !rawView && isWorkflow;
+  const showAppletLayout = !rawView && isAppletDoc(doc);
 
   // The agent/workflow editors render the payload directly, so the unchangeable
   // meta fields move to the header (read-only) and are hidden from the editable
@@ -75,6 +81,16 @@ export const DetailsViewDocumentContent = ({
             save={saveShownDoc}
           />
         )}
+        {isWorkflow && (
+          <OpenAppletButton
+            projectName={doc.project.name}
+            docId={doc.docid}
+            isChanged={isChanged}
+            save={saveShownDoc}
+          />
+        )}
+        {isAppletDoc(doc) && <OpenAppletPageButton projectName={doc.project.name} appletKey={doc.name} />}
+        {isAppletDoc(doc) && <AppletWorkflowButton workflowDocId={(doc.data.desc as AppletDesc).workflowDocId} />}
         {isChanged
           ? (<>
             <ButtonTooltip
@@ -96,7 +112,6 @@ export const DetailsViewDocumentContent = ({
         <Divider orientation='vertical' flexItem sx={{ mx: 0.5 }} />
         <DeleteDocumentButton
           document={doc.data}
-          projectName={doc.project.name}
           displayName={doc.isConfig ? doc.project.name + ' config' : doc.name}
           isConfig={doc.isConfig}
         />
@@ -128,7 +143,10 @@ export const DetailsViewDocumentContent = ({
             return null;
           }
           const hideOnDesc = showFormulated && k === DESC_FIELD;
-          const descHideFields = showWorkflow ? [...HIDE_ON_DESC, 'workflow', 'parameters'] : HIDE_ON_DESC;
+          let descHideFields = showWorkflow ? [...HIDE_ON_DESC, 'workflow', 'parameters'] : HIDE_ON_DESC;
+          if (showAppletLayout) {
+            descHideFields = [...HIDE_ON_DESC, 'layout'];
+          }
           return (
             <DetailsViewItem
               key={k}
@@ -167,6 +185,12 @@ export const DetailsViewDocumentContent = ({
         )
         : null
       }
+      {showAppletLayout && (
+        <AppletLayoutEditor
+          appletDesc={shownDoc.desc as AppletDesc}
+          setAppletDesc={newVal => setShownDoc({ ...shownDoc, desc: newVal })}
+        />
+      )}
     </>
   );
 }

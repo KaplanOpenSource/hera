@@ -287,3 +287,11 @@ config = proj.getConfig()
 
 - The UI client lives in `ui/client/` (React + TypeScript + Vite).
 - **Before reporting any UI work as done, follow the full validation checklist in `ui/client/TEST_UI.md`.** Do not run tsc, tests, or build as individual ad-hoc commands — always follow the checklist in order.
+
+---
+
+## Plans
+
+- All design and work plans live in `plans/` at the repo root. Read the related plan before you work on a feature.
+- The folders inside `plans/` match the repo: a plan about `ui/client` goes in `plans/ui/client/`.
+- Write new plans there. Do not put plan files next to the code.

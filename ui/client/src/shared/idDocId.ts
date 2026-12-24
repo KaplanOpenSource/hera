@@ -1,3 +1,4 @@
+import { CHAT_ID_PREFIX } from '../components/chat/makeChatId';
 import { getValueAtPath } from '../utils/compareJsons';
 import { VALUE_GROUP_UNDEFINED } from '../utils/splitTree';
 
@@ -7,6 +8,7 @@ const ID_PREFIX_SPLIT = 'split_'
 const ID_PREFIX_TOOLKIT = 'split_/toolkit='
 export const TEMP_REPO_NAME = '*Temp Repository*';
 export const CENTRAL_REPO_FOLDER_ID = 'central-repo-folder';
+export const PROJECT_FILES_ID = 'project-files';
 
 export const idDocId = (oid: string) => {
   return ID_PREFIX_DOC + oid;
@@ -50,12 +52,16 @@ export enum ItemKind {
   Document = 'document',
   Repo = 'repo',
   Config = 'config',
+  Files = 'files',
+  Chat = 'chat',
 }
 
 // Classifies a tree/show item id into the kind of thing it refers to.
-// Config is the fallback when the id isn't a central-repo / split / document / repo id.
+// Config is the fallback when the id isn't a chat / central-repo / split / document / repo id.
 export const classifyItemId = (id: string): ItemKind => {
+  if (id.startsWith(CHAT_ID_PREFIX)) return ItemKind.Chat;
   if (id === CENTRAL_REPO_FOLDER_ID) return ItemKind.CentralRepo;
+  if (id === PROJECT_FILES_ID) return ItemKind.Files;
   if (isSplitId(id)) return ItemKind.Split;
   if (idFromDocId(id)) return ItemKind.Document;
   if (idFromRepoId(id)) return ItemKind.Repo;
