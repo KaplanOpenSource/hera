@@ -1034,7 +1034,7 @@ class volumetricParticleAnalysis:
         # Check cache
         conc_docs = self.toolkit.getCacheDocuments(type=conc_type, **conc_fingerprint)
         sm_docs = self.toolkit.getCacheDocuments(type=sm_type, **sm_fingerprint)
-
+        
         do_conc = overwrite or not conc_docs
         do_sm = overwrite or not sm_docs
 
