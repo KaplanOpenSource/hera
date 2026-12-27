@@ -247,6 +247,29 @@ Refer to [ui/README.md](https://github.com/KaplanOpenSource/hera/blob/master/ui/
 
 ---
 
+## Claude Code skills
+
+The [claude-plugin/](claude-plugin/) folder is a Claude Code plugin with two skills, so
+Claude knows Hera without scanning its code in every project that uses it:
+
+- `hera`: the data layer (projects, collections, datasources, repositories), every
+  toolkit name and class, units/CRS/angles, and known traps, with one reference file per domain.
+- `hermes`: the workflow JSON, where common parameters live, the `hermes-workflow` CLI,
+  and running workflows through Hera (`hermesWorkflows` / `OpenFOAM`, `hera-workflows`).
+
+Install it once per machine, from inside Claude Code in any project:
+
+```
+/plugin marketplace add KaplanOpenSource/hera
+/plugin install hera@hera
+```
+
+To try a local checkout without installing: `claude --plugin-dir /path/to/hera/claude-plugin`.
+Claude loads the skills by itself when a task involves Hera or Hermes.
+Update the skills when a toolkit's public API changes.
+
+---
+
 ## Additional software for the Hera ecosystem
 
 All instructions are for Ubuntu OS.
