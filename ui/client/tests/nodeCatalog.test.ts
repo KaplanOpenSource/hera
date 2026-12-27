@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { NodeCatalogEntry, nodeTypeGroup, nodeTypeIssue, paramsFieldDef, nodeOutputNames } from '../src/components/workflow/nodeCatalog';
 import { NodeParameterSource } from '../src/shared/types';

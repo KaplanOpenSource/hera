@@ -1,7 +1,7 @@
 """The repository entrypoints: the registered list, one file, a folder, loading.
 
 Named routes replacing the last repository `/exec` calls the UI used to assemble
-in the browser. See ui/client/ENTRYPOINTS_REPOSITORIES_STEPS.md.
+in the browser. See plans/ui/client/ENTRYPOINTS_REPOSITORIES_STEPS.md.
 
 A repository name is only a nickname for a file, so no name crosses the wire:
 every route that takes a repository takes its path.

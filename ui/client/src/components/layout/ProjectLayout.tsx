@@ -1,20 +1,27 @@
-import { useTheme } from '@mui/material';
-import { Action, Actions, ITabRenderValues, Layout, TabNode } from 'flexlayout-react';
+import { Box, useTheme } from '@mui/material';
+import { Action, Actions, ITabRenderValues, Layout, Model, NodeMouseEvent, TabNode } from 'flexlayout-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectObj } from '../../objects/ProjectObj';
-import { classifyItemId, idFromDocId, ItemKind } from '../../shared/idDocId';
+import { classifyItemId, idDocId, idFromDocId, ItemKind } from '../../shared/idDocId';
 import { classifyTab } from '../../shared/tabKind';
 import { TAB_KIND_STYLES } from '../../shared/tabKindConfig';
 import { projectPath } from '../../shared/projectPath';
-import { useProjectStore } from '../../stores/useProjectStore';
+import { useExplorerPanelStore } from '../../stores/useExplorerPanelStore';
+import { DEFAULT_PROJECT, useProjectStore } from '../../stores/useProjectStore';
+import { useShowDocumentStore } from '../../stores/useShowDocumentStore';
 import { useWorkflowRunStore } from '../../stores/useWorkflowRunStore';
 import { useFlexlayoutTheme } from '../../theme';
+import { useChatLayout } from '../chat/useChatLayout';
 import { hasPreview } from '../details/PreviewPanel';
+import { ProjectHelp } from '../help/ProjectHelp';
+import { WelcomeHelp } from '../help/WelcomeHelp';
 import { isWorkflowDoc } from '../../shared/workflow';
+import { ExplorerSeparatorButton } from './ExplorerSeparatorButton';
 import { LayoutModel } from './LayoutModel';
 import { canvasTab } from './tabs/CanvasTab';
 import { detailsTab } from './tabs/DetailsTab';
+import { tabForId } from './tabs/allTabs';
 import { LayoutPanel } from './LayoutPanel';
 
 // Fallback "item" shown when the tree selection isn't a document/repo/split.
@@ -24,20 +31,25 @@ export const ProjectLayout = ({
   project,
   treeCollapsed,
   resetSignal,
+  chatSignal,
 }: {
   project: ProjectObj,
   treeCollapsed: boolean,
   resetSignal: number,
+  chatSignal: number,
 }) => {
-  useFlexlayoutTheme();
+  const styleReady = useFlexlayoutTheme();
   const dark = useTheme().palette.mode === 'dark';
   const [activeShowItemId, setActiveShowItemId] = useState<string | undefined>(undefined);
   const setEditedDoc = useProjectStore(state => state.setEditedDoc);
+  const setTreeCollapsed = useExplorerPanelStore(state => state.setTreeCollapsed);
   const navigate = useNavigate();
   // Documents whose canvas the user closed, so it is not opened again on its own.
   const closedCanvases = useRef<Set<string>>(new Set());
 
   const [layout, setLayout] = useState(() => LayoutModel.create(!treeCollapsed));
+  const chatLayout = useChatLayout(layout, project.name);
+  const [layoutRoot, setLayoutRoot] = useState<HTMLElement | null>(null);
 
   const activeDocId = activeShowItemId ? idFromDocId(activeShowItemId) : undefined;
   const activeDoc = activeDocId
@@ -52,6 +64,12 @@ export const ProjectLayout = ({
     setLayout(layout.resetKeepingDetails(!treeCollapsed, activeShowItemId));
   }, [resetSignal]);
 
+  // The chat button in the header selects the last chat tab used, or opens a new one.
+  useEffect(() => {
+    if (chatSignal === 0) return;
+    chatLayout.openOrFocusChatTab();
+  }, [chatSignal, chatLayout]);
+
   useEffect(() => {
     layout.setTreeVisible(!treeCollapsed);
   }, [treeCollapsed, layout]);
@@ -61,6 +79,10 @@ export const ProjectLayout = ({
     if (!rawShowItemId) return;
 
     const kind = classifyItemId(rawShowItemId);
+    if (kind === ItemKind.Chat) {
+      chatLayout.openOrSelectChatTab(rawShowItemId);
+      return;
+    }
     // Toolkit / split groups no longer open a tab; their info shows in a hover tooltip.
     if (kind === ItemKind.Split) return;
 
@@ -74,7 +96,17 @@ export const ProjectLayout = ({
     }
     layout.openOrFocusDetailsTab(showItemId, project);
     setActiveShowItemId(showItemId);
-  }, [layout, project]);
+  }, [layout, chatLayout, project]);
+
+  // A show request from outside the tree opens that document's tab; a request from before mount is skipped.
+  const showRequest = useShowDocumentStore(state => state.request);
+  const handledShowSeq = useRef(useShowDocumentStore.getState().request?.seq ?? 0);
+  useEffect(() => {
+    if (!showRequest || showRequest.seq === handledShowSeq.current) return;
+    handledShowSeq.current = showRequest.seq;
+    if (!project.documentIds.has(showRequest.docOid)) return;
+    handleSelectItem(idDocId(showRequest.docOid));
+  }, [showRequest, handleSelectItem, project]);
 
   // Follows the document, not the selection: a new workflow is selected before it
   // loads. Keyed on the docid, not the document object, which is rebuilt on every
@@ -119,6 +151,7 @@ export const ProjectLayout = ({
     // Closing the last tab of a document drops its edits, after the dispatch.
     if (action.type === Actions.DELETE_TAB) {
       const tabId = action.data.node as string;
+      tabForId(tabId)?.onClosed(tabId);
       const docid = layout.docIdOfTab(tabId);
       if (docid) {
         if (detailsTab.owns(tabId) || canvasTab.owns(tabId)) {
@@ -141,6 +174,9 @@ export const ProjectLayout = ({
     }
     if (action.type === Actions.SELECT_TAB) {
       const tabId = action.data.tabNode as string;
+      if (tabId) {
+        tabForId(tabId)?.onSelected(tabId);
+      }
       if (tabId && detailsTab.owns(tabId)) {
         const node = layout.getTab(tabId);
         if (node) {
@@ -150,6 +186,21 @@ export const ProjectLayout = ({
     }
     return action;
   }, [layout, setEditedDoc, navigate, project.name]);
+
+  // A splitter drag can open or shut the tree panel, so the folded state follows it.
+  const handleModelChange = useCallback((_model: Model, action: Action) => {
+    if (action.type === Actions.ADJUST_WEIGHTS) {
+      setTreeCollapsed(!layout.isTreeVisible());
+    }
+  }, [layout, setTreeCollapsed]);
+
+  // A middle click closes the tab, with the same cleanup as its X button.
+  const handleAuxMouseClick = useCallback<NodeMouseEvent>((node, event) => {
+    if (event.button !== 1 || !(node instanceof TabNode) || !node.isCloseable()) return;
+    // In the rename box a middle click pastes text on Linux.
+    if (event.target instanceof HTMLInputElement) return;
+    layout.model.doAction(handleAction(Actions.deleteTab(node.getId())));
+  }, [layout, handleAction]);
 
   const onRenderTab = useCallback((node: TabNode, renderValues: ITabRenderValues) => {
     const showItemId = node.getConfig()?.showItemId as string | undefined;
@@ -170,12 +221,41 @@ export const ProjectLayout = ({
     />
   );
 
+  // Shown by flexlayout in a panel with no tabs.
+  const renderPlaceHolder = () => {
+    if (project.name === DEFAULT_PROJECT) {
+      return <WelcomeHelp />;
+    }
+    return (
+      <ProjectHelp
+        onNewChat={() => chatLayout.openNewChatTab()}
+        onDocumentCreated={(oid) => {
+          // The tree marks the document the URL names.
+          navigate(projectPath(project.name, oid), { replace: true });
+          handleSelectItem(idDocId(oid));
+        }}
+      />
+    );
+  };
+
   return (
-    <Layout
-      model={layout.model}
-      factory={factory}
-      onRenderTab={onRenderTab}
-      onAction={handleAction}
-    />
+    // Holds the layout's elements without a box of its own.
+    <Box ref={setLayoutRoot} sx={{ display: 'contents' }}>
+      {styleReady && (
+        <Layout
+          model={layout.model}
+          factory={factory}
+          onRenderTab={onRenderTab}
+          onTabSetPlaceHolder={renderPlaceHolder}
+          onAction={handleAction}
+          onModelChange={handleModelChange}
+          onAuxMouseClick={handleAuxMouseClick}
+          // Panels resize when the splitter is let go, not while it is dragged.
+          realtimeResize={false}
+        />
+      )}
+      {!styleReady && <Box data-testid="layout-placeholder" sx={{ position: 'absolute', inset: 0 }} />}
+      <ExplorerSeparatorButton layout={layout} root={layoutRoot} />
+    </Box>
   );
 };

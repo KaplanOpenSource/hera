@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { WorkflowDisplayEdges } from '../src/components/workflow/WorkflowDisplayEdges';
 

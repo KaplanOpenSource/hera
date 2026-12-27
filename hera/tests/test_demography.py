@@ -163,7 +163,7 @@ class TestSetDefaultDirectory:
             test_dir = os.path.join(tmpdir, "demography_test_folder")
             demo_toolkit.setDefaultDirectory(test_dir, create=True)
             assert os.path.exists(test_dir)
-            assert os.path.abspath(test_dir) == demo_toolkit.filesDirectory
+            assert os.path.realpath(test_dir) == os.path.realpath(demo_toolkit.filesDirectory)
 
     def test_raises_if_not_found_and_create_false(self, demo_toolkit):
         with pytest.raises(NotADirectoryError):

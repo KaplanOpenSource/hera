@@ -24,7 +24,7 @@ vi.mock('../src/io/snackbar', () => ({
   dismiss: vi.fn(),
 }));
 
-const { RepoTreeWhole } = await import('../src/components/project/RepoTreeWhole');
+const { RepoTreeWhole, REPOSITORIES_TITLE } = await import('../src/components/project/RepoTreeWhole');
 const { useProjectStore } = await import('../src/stores/useProjectStore');
 
 // The one repository row that RepoTreeWhole starts with.
@@ -40,6 +40,7 @@ const renderRepos = (onOpenItem = vi.fn()) => {
       onOpenItem={onOpenItem}
     />
   );
+  fireEvent.click(screen.getByRole('button', { name: `Expand ${REPOSITORIES_TITLE}` }));
   return { ...result, onOpenItem };
 };
 

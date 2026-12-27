@@ -1,4 +1,5 @@
 import { AgentConfig } from "./AgentConfig";
+import { FolderStateEnum } from "./FolderStateEnum";
 
 // Where the node catalog discovered a Hermes node's parameter or output.
 export enum NodeParameterSource {
@@ -39,6 +40,13 @@ export enum Collection {
 
 export interface ProjectName {
   name: string;
+}
+
+export interface ProjectFolder {
+  name: string;
+  filesDirectory: string;
+  folderState: FolderStateEnum;
+  documentCount: number;
 }
 
 export interface Project {

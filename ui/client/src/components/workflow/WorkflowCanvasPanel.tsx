@@ -1,6 +1,7 @@
 import { Done } from '@mui/icons-material';
 import { Box, Typography } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
+import { OpenAppletButton } from '../applet/OpenAppletButton';
 import { DocumentObj, ProjectObj } from '../../objects/ProjectObj';
 import { WorkflowDesc } from '../../shared/types';
 import { useShownDoc } from '../details/useShownDoc';
@@ -49,6 +50,13 @@ const WorkflowCanvas = ({
               projectName={project.name}
               workflowName={(shownDoc.desc as WorkflowDesc).workflowName ?? doc.name}
               doc={shownDoc}
+              isChanged={isChanged}
+              save={saveShownDoc}
+              sx={CANVAS_BUTTON_SX}
+            />
+            <OpenAppletButton
+              projectName={project.name}
+              docId={doc.docid}
               isChanged={isChanged}
               save={saveShownDoc}
               sx={CANVAS_BUTTON_SX}

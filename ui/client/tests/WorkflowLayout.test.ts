@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { WorkflowLayout } from '../src/components/workflow/WorkflowLayout';
 import { H_GAP, V_GAP, X_GAP, estimateHeight, estimatedWidth } from '../src/components/workflow/workflowGeometry';

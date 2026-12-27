@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { WorkflowCanvasEdits } from '../src/components/workflow/WorkflowCanvasEdits';
 import { inputHandleId, nodeInputHandleId, nodeOutputHandleId, outputHandleId } from '../src/components/workflow/workflowDataflow';
@@ -45,7 +46,7 @@ describe('WorkflowCanvasEdits', () => {
 
   it('ignores a line with no ends', () => {
     const { callbacks, edits } = build();
-    edits.connect({ source: null, target: null, sourceHandle: null, targetHandle: null });
+    edits.connect({ source: null, target: null, sourceHandle: null, targetHandle: null } as any);
     expect(callbacks.onAddRequire).not.toHaveBeenCalled();
     expect(callbacks.onSetNode).not.toHaveBeenCalled();
   });

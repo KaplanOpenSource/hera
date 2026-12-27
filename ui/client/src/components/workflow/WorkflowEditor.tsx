@@ -32,6 +32,7 @@ export const WorkflowEditor = ({
   actionButtons,
   workflowName,
   isChanged,
+  readOnly: readOnlyProp,
 }: {
   workflow?: WorkflowData,
   setWorkflow: (workflow: WorkflowData) => void,
@@ -40,6 +41,8 @@ export const WorkflowEditor = ({
   workflowName?: string,
   // The shown doc has unsaved edits.
   isChanged?: boolean,
+  // Shows the graph without edits, as the applet page does.
+  readOnly?: boolean,
 }) => {
   const [selectedNode, setSelectedNode] = useState<string | undefined>(undefined);
   const catalog = useNodeCatalog(s => s.catalog);
@@ -48,7 +51,7 @@ export const WorkflowEditor = ({
   const oldRun = useWorkflowRunStore(s => (workflowName ? s.oldRuns[workflowName] : undefined));
   const showLatestRun = useWorkflowRunStore(s => s.showLatestRun);
   const pastDoc = oldRun?.doc;
-  const readOnly = Boolean(pastDoc);
+  const readOnly = Boolean(pastDoc) || Boolean(readOnlyProp);
   let shownWorkflow = workflow;
   if (pastDoc) {
     shownWorkflow = (pastDoc.desc as WorkflowDesc).workflow;

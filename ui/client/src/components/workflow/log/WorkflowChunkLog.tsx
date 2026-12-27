@@ -1,13 +1,11 @@
 import { Paper, Typography } from '@mui/material';
 import { WorkflowChunk } from '../../../io/runWorkflow';
 import { useLogFilterStore } from '../../../stores/useLogFilterStore';
-import { classifyLog } from './classifyLog';
+import { BETWEEN, classifyChunk, classifyLog, isTaskChunk, PREAMBLE } from './classifyLog';
 import { LogLine } from './LogLine';
 import { withoutEventLines } from './logMetrics';
 
-// Segment names the server uses for output that is not tied to a task.
-const PREAMBLE = '__preamble__';
-const BETWEEN = '__between__';
+export { isTaskChunk };
 
 type SegmentStyle = {
   label: string,
@@ -30,11 +28,6 @@ const styleForName = (
     return { label: 'between', color: 'text.disabled', dashed: true };
   }
   return { label: name, color: 'primary.main', dashed: false };
-};
-
-// Whether a chunk is a real task, not the setup / between / final filler.
-export const isTaskChunk = (name: string): boolean => {
-  return name !== PREAMBLE && name !== BETWEEN;
 };
 
 // Whether a chunk renders a card at all (the filter may still hide its lines).
@@ -60,10 +53,15 @@ export const WorkflowChunkLog = ({
   const visible = useLogFilterStore((state) => { return state.visible; });
 
   const style = styleForName(chunk.name, isLast);
-  const lines = classifyLog(withoutEventLines(chunk.text));
+  const lines = classifyChunk(chunk.name, withoutEventLines(chunk.text));
   const hasContent = lines.some((line) => { return line.text.trim() !== ''; });
+  const shownLines = lines.filter((line) => { return visible[line.kind]; });
+  // Only blank lines are left when the filter hides all the text.
+  const hasShownText = shownLines.some((line) => { return line.text.trim() !== ''; });
+  // A task keeps its card so the node list can still scroll to it; a filler does not.
+  const showCard = hasContent && (hasShownText || isTaskChunk(chunk.name));
 
-  return hasContent && (
+  return showCard && (
     <Paper
       variant="outlined"
       data-chunk-index={index}
@@ -82,9 +80,7 @@ export const WorkflowChunkLog = ({
       >
         {style.label}
       </Typography>
-      {lines
-        .filter((line) => { return visible[line.kind]; })
-        .map((line) => { return <LogLine key={line.index} line={line} />; })}
+      {hasShownText && shownLines.map((line) => { return <LogLine key={line.index} line={line} />; })}
     </Paper>
   );
 };

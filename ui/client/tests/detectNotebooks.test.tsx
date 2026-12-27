@@ -66,12 +66,12 @@ describe('detectNotebooks', () => {
     expect(mockPushInfo).toHaveBeenCalledWith('Detected 1 new notebook');
   });
 
-  it('says nothing when no new notebooks are found', async () => {
+  it('says so when no new notebooks are found', async () => {
     mockPostJson.mockResolvedValueOnce({ project, addedNotebooks: 0 });
 
     await detectNotebooks(project);
 
-    expect(mockPushInfo).not.toHaveBeenCalled();
+    expect(mockPushInfo).toHaveBeenCalledWith('No new notebooks found');
   });
 
   it('does not touch the store when the user switched to another project', async () => {

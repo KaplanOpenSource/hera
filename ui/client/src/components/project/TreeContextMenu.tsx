@@ -2,6 +2,7 @@ import { Close, ContentCopy, Delete } from '@mui/icons-material';
 import { Divider, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
 import { useConfirm } from '../../elements/useConfirm';
 import { deleteDocuments } from '../../io/deleteDocuments';
+import { deletedAppletsMessage } from '../applet/appletDocs';
 import { duplicateDocuments } from '../../io/duplicateDocuments';
 
 export type MenuPosition = {
@@ -40,6 +41,7 @@ export const TreeContextMenu = ({
     onClose();
     const { confirmed } = await confirmOpen({
       title: deleteTitle,
+      message: deletedAppletsMessage(docOids),
     });
     if (!confirmed) return;
     const deleted = await deleteDocuments(docOids);

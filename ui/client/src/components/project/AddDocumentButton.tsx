@@ -58,14 +58,18 @@ const getNextDefaultName = (kind: DocKind) => {
 export const AddDocumentButton = ({
   toolkit = undefined,
   onDocumentCreated,
+  initialKind = DocKind.Document,
+  title = 'Add document',
 }: {
   toolkit?: Toolkit | undefined,
   onDocumentCreated?: (docOid: string) => void,
+  initialKind?: DocKind,
+  title?: string,
 }) => {
   const { toolkits } = useToolkitStore();
   const [name, setName] = useState('');
   const [resource, setResource] = useState('');
-  const [kind, setKind] = useState(DocKind.Document);
+  const [kind, setKind] = useState(initialKind);
   const [cls, setCls] = useState<MetadataCls>(METADATA_CLASSES[0]);
   const [chosenToolkit, setChosenToolkit] = useState<string | undefined>(toolkit?.toolkit);
   const { currProjectName, setCurrentProject } = useProjectStore();
@@ -151,11 +155,11 @@ export const AddDocumentButton = ({
         </Stack>
       }
       button
-      title="Add document"
+      title={title}
       onOpen={() => {
-        setName(getNextDefaultName(DocKind.Document));
+        setName(getNextDefaultName(initialKind));
         setResource('');
-        setKind(DocKind.Document);
+        setKind(initialKind);
         setTimeout(() => (inputRef.current as any)?.select(), 0)
       }}
       dialogProps={{

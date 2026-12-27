@@ -18,6 +18,7 @@ adding more buttons. Use the button's tooltip + a right-click menu.
 - Stored in the shared view settings store (`useViewSettingsStore`,
   `viewSettings.alwaysSaveBeforeRun`), which persists to local storage on its
   own. Every run button reads it from there, so they all stay in sync.
+- The "Open as applet" button uses the same flag, to save before it opens the applet.
 - When ON:
   - Left click saves the doc first, then runs.
   - The icon changes from plain play to play-with-save (small save badge/mini icon).

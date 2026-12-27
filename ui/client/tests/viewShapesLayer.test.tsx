@@ -60,7 +60,7 @@ const moveMap = () => {
 const points = [...pointsAt(3, 35, 32), ...pointsAt(1, 10, 10)];
 
 let geoShapes: ReturnType<typeof vi.spyOn>;
-let onShowing: ReturnType<typeof vi.fn>;
+let onShowing: ReturnType<typeof vi.fn<(showing: boolean) => void>>;
 
 afterEach(() => { cleanup(); });
 

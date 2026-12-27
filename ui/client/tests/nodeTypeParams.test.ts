@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { NodeCatalogEntry } from '../src/components/workflow/nodeCatalog';
 import { paramsOnTypeChange } from '../src/components/workflow/nodeTypeParams';

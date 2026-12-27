@@ -3,6 +3,12 @@ import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testi
 
 vi.mock('../src/shared/baseurl', () => ({ BASEURL: 'http://test' }));
 
+const mockPushInfo = vi.fn();
+vi.mock('../src/io/snackbar', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/io/snackbar')>()),
+  pushInfo: (...args: any[]) => mockPushInfo(...args),
+}));
+
 import { mockApiCall } from './helpers/mockApiCall';
 
 let mockPostJson: ReturnType<typeof vi.fn>;
@@ -134,19 +140,23 @@ describe('DeleteSelectedButton', () => {
 
 describe('ProjectActionsButton', () => {
   it('opens a popover with the Actions title and both actions', async () => {
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
 
     expect(screen.getByText('Actions')).toBeTruthy();
     expect(screen.getByRole('button', { name: /add document/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /delete selected/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toBeTruthy();
+    // Project actions live in the header menu now.
+    expect(screen.queryByRole('button', { name: /export project/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete project/i })).toBeNull();
   });
 
   it('clears the selection after a successful bulk delete', async () => {
     mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] } });
     const onSelectDocument = vi.fn();
-    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} />);
+    render(<ProjectActionsButton selectedIds={[idDocId('doc1')]} onSelectDocument={onSelectDocument} onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
 
     await openActions();
     await act(async () => {
@@ -157,5 +167,28 @@ describe('ProjectActionsButton', () => {
     await waitFor(() => {
       expect(onSelectDocument).toHaveBeenCalledWith(undefined);
     });
+  });
+
+  it('detects notebooks in the files folder', async () => {
+    mockPostJson.mockResolvedValueOnce({ project: { name: 'TestProject', documents: [configDoc] }, addedNotebooks: 0 });
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
+
+    await openActions();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /detect notebooks/i }));
+    });
+
+    expect(mockPostJson.mock.calls[0][0]).toBe('/project/detectNotebooks');
+    expect(mockPostJson.mock.calls[0][1]).toEqual({ projectName: 'TestProject', filesDirectory: '/tmp/testproject' });
+    expect(mockPushInfo).toHaveBeenCalledWith('No new notebooks found');
+  });
+
+  it('disables Detect notebooks when the project has no files folder', async () => {
+    useProjectStore.setState({ currProject: { name: 'TestProject', documents: [doc('doc1')] } });
+    render(<ProjectActionsButton onOpenItem={vi.fn()} onOpenConfig={vi.fn()} />);
+
+    await openActions();
+
+    expect(screen.getByRole('button', { name: /detect notebooks/i })).toHaveProperty('disabled', true);
   });
 });

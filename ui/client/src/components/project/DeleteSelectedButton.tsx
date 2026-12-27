@@ -3,6 +3,7 @@ import { Stack } from '@mui/material';
 import { ButtonTooltip } from '../../elements/ButtonTooltip';
 import { useConfirm } from '../../elements/useConfirm';
 import { deleteDocuments } from '../../io/deleteDocuments';
+import { deletedAppletsMessage } from '../applet/appletDocs';
 import { idFromDocId } from '../../shared/idDocId';
 import { useProjectStore } from '../../stores/useProjectStore';
 
@@ -25,6 +26,7 @@ export const DeleteSelectedButton = ({
   const deleteSelected = async () => {
     const { confirmed } = await confirmOpen({
       title: `Delete ${selectedDocOids.length} selected document${selectedDocOids.length === 1 ? '' : 's'}?`,
+      message: deletedAppletsMessage(selectedDocOids),
     });
     if (!confirmed) return;
 

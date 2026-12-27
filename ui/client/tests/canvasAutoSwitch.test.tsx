@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProjectLayout } from '../src/components/layout/ProjectLayout';
 import { ProjectObj } from '../src/objects/ProjectObj';
 import { idDocId } from '../src/shared/idDocId';
-import { ProjectDocument } from '../src/shared/types';
+import { ProjectDocument, WorkflowDesc } from '../src/shared/types';
 
 // The panels are not under test; the tree stub only has to report a selection.
 vi.mock('../src/components/layout/LayoutPanel', () => ({
@@ -41,7 +41,7 @@ const workflowDoc = (oid: string, name: string): ProjectDocument => ({
   _cls: 'Metadata.Simulations',
   _id: { $oid: oid },
   projectName: 'TestProject',
-  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } },
+  desc: { datasourceName: name, workflow: { nodeList: [], nodes: {} } } as WorkflowDesc,
   type: 'hermesWorkflow',
   resource: '',
   dataFormat: 'JSON_dict',
@@ -79,7 +79,7 @@ describe('two open workflow canvases', () => {
   it('keeps the canvas the user picked when the project reloads', () => {
     const { rerender } = render(
       <MemoryRouter>
-        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} />
+        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} chatSignal={0} />
       </MemoryRouter>
     );
 
@@ -95,7 +95,7 @@ describe('two open workflow canvases', () => {
     // An auto-reload hands down a new project object holding the same documents.
     rerender(
       <MemoryRouter>
-        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} />
+        <ProjectLayout project={project()} treeCollapsed={false} resetSignal={0} chatSignal={0} />
       </MemoryRouter>
     );
 

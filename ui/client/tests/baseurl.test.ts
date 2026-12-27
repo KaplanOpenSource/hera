@@ -30,7 +30,7 @@ describe('BASEURL', () => {
   afterEach(() => {
     restoreLocation();
     import.meta.env.DEV = originalImportMeta.DEV;
-    delete import.meta.env.VITE_API_PORT;
+    delete (import.meta.env as { VITE_API_PORT?: string }).VITE_API_PORT;
   });
 
   it('returns empty string when served from localhost in production', async () => {
@@ -57,7 +57,7 @@ describe('BASEURL', () => {
   it('uses VITE_API_PORT in dev mode', async () => {
     mockLocation('localhost', '5173');
     import.meta.env.DEV = true;
-    import.meta.env.VITE_API_PORT = '9000';
+    (import.meta.env as { VITE_API_PORT?: string }).VITE_API_PORT = '9000';
     const baseurl = await loadBaseurl();
     expect(baseurl).toBe('http://localhost:9000');
   });

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { ProjectObj, DocumentObj } from '../src/objects/ProjectObj';
 import { ProjectEntire } from '../src/shared/types';

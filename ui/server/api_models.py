@@ -11,6 +11,26 @@ class JupyterStartPayload(BaseModel):
     dark: bool = False
 
 
+class LlmChatPair(BaseModel):
+    question: str
+    answer: str
+
+
+class LlmChatPayload(BaseModel):
+    question: str
+    # False sends only the found doc pieces, with no LLM answer.
+    llm: bool
+    # The open project, summed up in the prompt; None leaves it out.
+    projectName: Optional[str] = None
+    # The earlier pairs of the chat, oldest first; the server keeps no chat.
+    history: List[LlmChatPair] = []
+
+
+class LlmChatFile(BaseModel):
+    # The chat's turns as the client's ChatObj keeps them; the server does not look inside a turn.
+    turns: List[Any]
+
+
 class RunWorkflowPayload(BaseModel):
     projectName: str
     # The whole workflow document (desc.workflow, desc.workflowName, resource, ...).
@@ -81,6 +101,10 @@ class DeleteProjectPayload(BaseModel):
     projectName: str
     # Also remove the files under the project's own files directory.
     deleteFiles: bool = False
+
+
+class ExportProjectPayload(BaseModel):
+    projectName: str
 
 
 class DetectNotebooksPayload(BaseModel):

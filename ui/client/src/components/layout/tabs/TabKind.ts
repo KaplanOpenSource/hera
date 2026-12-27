@@ -6,4 +6,5 @@ export enum TabKind {
   Preview = 'preview',
   Canvas = 'canvas',
   Output = 'output',
+  Chat = 'chat',
 }

@@ -1,4 +1,4 @@
-"""Everything the UI needs at startup, gathered in one call (see ui/client/INIT_ENTRYPOINT_PLAN.md).
+"""Everything the UI needs at startup, gathered in one call (see plans/ui/client/INIT_ENTRYPOINT_PLAN.md).
 
 Each piece is collected on its own, so one broken piece (a toolkit document
 without desc.classpath, a project whose documents fail to load) leaves the rest

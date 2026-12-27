@@ -1,4 +1,9 @@
 import { vi } from 'vitest';
+import { dropEmotionCss } from './helpers/emotionCss';
+import { autoLoadStylesheets } from './helpers/stylesheetAutoLoad';
+
+autoLoadStylesheets();
+dropEmotionCss();
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}

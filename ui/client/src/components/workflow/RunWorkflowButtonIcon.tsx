@@ -21,7 +21,8 @@ export const RunWorkflowButtonIcon = ({
     icon = (
       <Box sx={{ position: 'relative', display: 'inline-flex' }}>
         <PlayArrow />
-        <Save sx={{ position: 'absolute', right: -5, bottom: -5, fontSize: 12 }} />
+        {/* Scaled from the main icon's size, whatever that size is. */}
+        <Save sx={{ position: 'absolute', right: -4, bottom: -4, transform: 'scale(0.65)', transformOrigin: 'bottom right' }} />
       </Box>
     );
   }

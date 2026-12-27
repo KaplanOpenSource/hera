@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
 import { NO_PROJECT, useProjectStore } from '../src/stores/useProjectStore';
 import { DocumentFieldsMutator } from '../src/shared/workflowMutators/DocumentFieldsMutator';
@@ -188,7 +189,7 @@ describe('DocumentFieldsMutator.mutate', () => {
   it('preserves a top-level (unnested) block', () => {
     const desc = { workflow: { nodeList: ['A'], nodes: { A: { Execution: { input_parameters: { x: 1 } } } } } };
     const result = DocumentFieldsMutator.mutate(desc);
-    expect(result.workflow?.nodeList).toEqual(['A']);
+    expect(result.workflow).toHaveProperty('nodeList', ['A']);
     expect(result.parameters).toEqual({ A: { x: 1 } });
   });
 
