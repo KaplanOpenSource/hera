@@ -129,18 +129,28 @@ def compareDataframeConfigurations(data,datasetName="datasetName",parameterName=
     else:
         # make sure to have the same structure, we don't have columns since no dataset has anything unique
         return pandas.DataFrame()
-    
+
     if longFormat is False:
             ret = ret.pivot(index=indexList+[parameterName], columns=datasetName, values=valueName)
 
     if changeDotToUnderscore:
         if longFormat:
             # In long format the parameter path is a column, not the index.
-            ret[parameterName] = ret[parameterName].str.replace(".", "_", regex=False)
+            if parameterName in ret.columns:
+                # Ensure values are strings before replace
+                ret[parameterName] = ret[parameterName].astype(str).str.replace(".", "_", regex=False)
         else:
-            newColNames = [(oldName,oldName.replace(".","_")) for oldName in ret.T.columns]
-            ret_tmp = ret.T.rename(columns=dict(newColNames))
-            ret = ret_tmp.T
-    
+            # Rename columns that may contain dots, safely handling non-string column names
+            ret = ret.rename(columns=lambda col: col.replace(".", "_") if isinstance(col, str) else col)
+            # Also replace dots in the index (parameter names) if they are strings
+            if isinstance(ret.index, pandas.Index):
+                ret.index = ret.index.map(lambda val: val.replace(".", "_") if isinstance(val, str) else val)
+            elif isinstance(ret.index, pandas.MultiIndex):
+                # For MultiIndex, replace in each level
+                new_levels = []
+                for level in ret.index.levels:
+                    new_levels.append(level.map(lambda val: val.replace(".", "_") if isinstance(val, str) else val))
+                ret.index = pandas.MultiIndex(levels=new_levels, codes=ret.index.codes, names=ret.index.names)
+
     return ret
 

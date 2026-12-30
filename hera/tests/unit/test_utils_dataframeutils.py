@@ -95,33 +95,19 @@ class TestOutputShapes:
         assert set(result["datasetName"]) == {"s1", "s2"}
         assert set(result["value"]) == {2, 99}
 
-    def test_change_dot_to_underscore_rewrites_the_index(self, first, second):
-        """So the result can be fed to DataFrame.query, which rejects dots."""
+    def test_change_dot_to_underscore_rewrites_wide_index(self, first, second):
+        """Result index rewritten when changeDotToUnderscore=True in wide format."""
         result = compareDataframeConfigurations(
             [("s1", first), ("s2", second)], changeDotToUnderscore=True
         )
         assert result.index.tolist() == ["x_b"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="B139: with longFormat=True, changeDotToUnderscore calls "
-               ".replace('.','_') on ret.T.columns -- the integer row index in "
-               "long format -- so the combination dies with AttributeError: "
-               "'int' object has no attribute 'replace'. "
-               "See the consolidated findings issue.",
-    )
-    def test_change_dot_to_underscore_should_rewrite_the_long_format_names(self, first, second):
+    def test_change_dot_to_underscore_rewrites_long_format(self, first, second):
+        """Result parameterName rewritten when changeDotToUnderscore=True in long format."""
         result = compareDataframeConfigurations(
             [("s1", first), ("s2", second)], longFormat=True, changeDotToUnderscore=True
         )
         assert set(result["parameterName"]) == {"x_b"}
-
-    def test_change_dot_to_underscore_in_long_format_currently_raises(self, first, second):
-        """Characterisation of B139."""
-        with pytest.raises(AttributeError, match="'int' object has no attribute 'replace'"):
-            compareDataframeConfigurations(
-                [("s1", first), ("s2", second)], longFormat=True, changeDotToUnderscore=True
-            )
 
 
 @pytest.mark.unit
