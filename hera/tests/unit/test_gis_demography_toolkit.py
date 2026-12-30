@@ -87,6 +87,10 @@ class TestLoadData:
         assert sources[0]["dataFormat"] == datatypes.GEOPANDAS
         assert sources[0]["version"] == [0, 0, 1]
 
+    def test_the_requested_version_is_the_one_registered(self, demography, tmp_path):
+        demography.loadData("myRegion", str(tmp_path / "data.geojson"), version=(2, 1, 0))
+        assert demography.getDataSourceMap()[0]["version"] == [2, 1, 0]
+
     def test_extra_metadata_is_passed_through_to_the_datasource(self, demography, tmp_path):
         demography.loadData(
             "myRegion", str(tmp_path / "data.geojson"), metadata={"population_year": 2020}

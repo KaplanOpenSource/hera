@@ -96,6 +96,8 @@ class Agent:
 		self._effectParameters["tenbergeCoefficient"] = float(value)
 		for effectname,effectconfig in self._agentconfig["effects"].items():
 			self._effects[effectname] = injuryfactory.getInjury(effectname,effectconfig,**self._effectParameters)
+		# agent.<effect> reads the instance dict, so it has to be given the rebuilt effects too.
+		self.__dict__.update(self._effects)
 
 
 	@property

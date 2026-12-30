@@ -151,6 +151,23 @@ class TestProjectAngleDispatch:
         assert len(result) == 2
 
 
+    @pytest.mark.parametrize("angles", [
+        dict(meteorological_angle=[0, 90]),
+        dict(mathematical_angle=[0, 45]),
+        dict(meteorological_angle=90),
+    ])
+    def test_the_population_columns_reach_the_projection_whatever_the_angle_form(self, monkeypatch, angles):
+        seen = []
+
+        def fake_project(self, **kwargs):
+            seen.append(kwargs.get("population"))
+            return pandas.DataFrame({"casualties": [1]})
+
+        monkeypatch.setattr(thresholdGeoDataFrame, "_project", fake_project)
+        _single_polygon_frame().project(demographic="demog", loc=(0, 0), population="children", **angles)
+        assert set(seen) == {"children"}
+
+
 @pytest.mark.unit
 class TestCalculatePopulationInPolygonIsBroken:
     """B108: see the module docstring."""

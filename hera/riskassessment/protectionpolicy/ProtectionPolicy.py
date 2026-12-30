@@ -131,7 +131,7 @@ class ProtectionPolicy(object):
 				with open(jsonStrOrFile,"r") as jsonFile: 
 					jsonFile = json.load(jsonFile)
 			else: 
-				jsonFile = json.load(jsonStrOrFile)
+				jsonFile = json.loads(jsonStrOrFile)
 		else:
 			jsonFile = jsonStrOrFile
 

@@ -139,6 +139,11 @@ class TestActionDispatch:
         policy.addActions(str(jsonfile))
         assert len(policy._actionList) == 1
 
+    def test_addactions_from_a_json_string_that_is_not_a_file_parses_it(self):
+        policy = ProtectionPolicy()
+        policy.addActions('{"actions": [{"name": "Masks", "params": {"protectionFactor": 10}}]}')
+        assert len(policy._actionList) == 1
+
 
 @pytest.mark.unit
 class TestActionIndoor:

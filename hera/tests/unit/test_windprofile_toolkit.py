@@ -307,6 +307,23 @@ class TestPlotWindDirections:
         ax = fig.axes[0]
         assert len(ax.patches) == 4
 
+    @pytest.mark.parametrize("windFrom, downwind", [
+        (270.0, (1, 0)),    # westerly wind blows to the east
+        (0.0, (0, -1)),     # northerly wind blows to the south
+        (90.0, (-1, 0)),    # easterly wind blows to the west
+    ])
+    def test_the_arrows_point_downwind(self, tk, landcover, monkeypatch, windFrom, downwind):
+        import matplotlib.axes
+
+        drawn = []
+        monkeypatch.setattr(matplotlib.axes.Axes, "arrow",
+                            lambda self, x, y, dx, dy, **kwargs: drawn.append((dx, dy)))
+        landcover["wd"] = (("i", "j"), numpy.full((2, 2), windFrom))
+        tk.presentation.plotWindDirections(_FakePlot(), landcover, show_photo=False)
+        dx, dy = drawn[0]
+        length = numpy.hypot(dx, dy)
+        assert (dx / length, dy / length) == pytest.approx(downwind, abs=1e-9)
+
     def test_the_axes_are_clamped_to_the_underlying_image_extent(self, tk, landcover):
         fig = tk.presentation.plotWindDirections(_FakePlot(), landcover, show_photo=False)
         ax = fig.axes[0]

@@ -151,6 +151,7 @@ class DemographyToolkit(toolkit.VectorToolkit):
             dataSourceName=regionaName,
             resource=dataOrFileName,
             dataFormat=datatypes.GEOPANDAS,
+            version=version,
             overwrite=overwrite,  # ✅ מוסיפים את זה
             **metadata
         )
